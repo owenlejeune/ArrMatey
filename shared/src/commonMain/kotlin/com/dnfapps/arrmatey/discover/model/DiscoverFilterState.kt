@@ -7,7 +7,9 @@ import com.dnfapps.arrmatey.shared.rating
 import com.dnfapps.arrmatey.shared.release_date
 import com.dnfapps.arrmatey.shared.title
 import dev.icerock.moko.resources.StringResource
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class DiscoverSortBy(val resource: StringResource) {
     POPULARITY(MR.strings.popularity),
     RATING(MR.strings.rating),
@@ -15,6 +17,7 @@ enum class DiscoverSortBy(val resource: StringResource) {
     TITLE(MR.strings.title),
 }
 
+@Serializable
 data class DiscoverFilterState(
     val sortBy: DiscoverSortBy = DiscoverSortBy.POPULARITY,
     val sortOrder: SortOrder = SortOrder.Desc,
