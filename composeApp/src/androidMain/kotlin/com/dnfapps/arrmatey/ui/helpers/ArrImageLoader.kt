@@ -8,7 +8,9 @@ import coil3.intercept.Interceptor
 import coil3.memory.MemoryCache
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
+import com.dnfapps.arrmatey.arr.api.client.HttpClientFactory
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
@@ -19,6 +21,7 @@ class ArrImageLoader(
     private val context: Context,
     private val instanceManager: InstanceManager,
     private val mediaServerManager: MediaServerManager,
+    private val httpClientFactory: HttpClientFactory,
 ) {
     private val apiKeyInterceptor = Interceptor { chain ->
         val request = chain.request
@@ -172,6 +175,9 @@ class ArrImageLoader(
         ImageLoader
             .Builder(context)
             .components {
+                add(KtorNetworkFetcherFactory(httpClient = {
+                    httpClientFactory.createGeneric()
+                }))
                 add(apiKeyInterceptor)
             }
             .memoryCache {

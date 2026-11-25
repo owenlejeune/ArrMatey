@@ -76,6 +76,7 @@ import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
 import com.dnfapps.arrmatey.ui.components.ConfirmableButton
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
+import com.dnfapps.arrmatey.ui.components.SecurityTlsArea
 import com.dnfapps.arrmatey.ui.screens.CustomHeaderSection
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
@@ -261,6 +262,13 @@ private fun MediaServerConfigurationContent(
             onHeadersChanged = { viewModel.updateHeaders(it) },
             localNetworkSsids = state.localNetworkSsids,
             localNetworkConfigured = state.localNetworkEnabled,
+        )
+
+        SecurityTlsArea(
+            tlsTrustMode = state.tlsTrustMode,
+            customCaCertificate = state.customCaCertificate,
+            onTlsTrustModeChanged = { viewModel.updateTlsTrustMode(it) },
+            onCustomCaCertificateChanged = { viewModel.updateCustomCaCertificate(it) },
         )
 
         Spacer(Modifier.height(8.dp))

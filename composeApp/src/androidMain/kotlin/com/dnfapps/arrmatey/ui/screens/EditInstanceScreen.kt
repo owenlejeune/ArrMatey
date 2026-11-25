@@ -167,6 +167,8 @@ fun EditInstanceScreen(
                     onStartPlexSignIn = { onOpenUrl -> viewModel.startPlexSignIn(onOpenUrl) },
                     onCancelPlexSignIn = { viewModel.cancelPlexSignIn() },
                     onClearAuthSession = { viewModel.clearAuthSession() },
+                    onTlsTrustModeChanged = { viewModel.setTlsTrustMode(it) },
+                    onCustomCaCertificateChanged = { viewModel.setCustomCaCertificate(it) },
                 )
             }
 

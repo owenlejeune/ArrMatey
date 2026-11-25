@@ -79,6 +79,14 @@ class MediaServerSettingsViewModelS: ObservableObject {
         viewModel.updateHeaders(headers: headers)
     }
 
+    func updateTlsTrustMode(_ mode: TlsTrustMode) {
+        viewModel.updateTlsTrustMode(mode: mode)
+    }
+
+    func updateCustomCaCertificate(_ cert: String?) {
+        viewModel.updateCustomCaCertificate(cert: cert)
+    }
+
     func selectDiscoveredPlexServer(_ server: PlexServerResource) {
         viewModel.selectDiscoveredPlexServer(server: server)
     }

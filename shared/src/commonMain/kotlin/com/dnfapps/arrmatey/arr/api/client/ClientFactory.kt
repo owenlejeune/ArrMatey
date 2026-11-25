@@ -35,6 +35,9 @@ fun createInstanceClient(
     customLogger: Logger,
 ) = HttpClient {
     expectSuccess = true
+    engine {
+        configureTls(instance)
+    }
     install(ContentNegotiation) {
         json(json)
     }
@@ -113,6 +116,9 @@ open class HttpClientFactory(
 
     fun createDownloadClient(downloadClient: DownloadClient): HttpClient = HttpClient {
         expectSuccess = true
+        engine {
+            configureTls(downloadClient)
+        }
         install(ContentNegotiation) {
             json(json)
         }
@@ -181,6 +187,9 @@ open class HttpClientFactory(
 
     open fun createMediaServerClient(integration: MediaServerIntegration): HttpClient = HttpClient {
         expectSuccess = true
+        engine {
+            configureTls(integration)
+        }
         install(ContentNegotiation) {
             json(json)
         }

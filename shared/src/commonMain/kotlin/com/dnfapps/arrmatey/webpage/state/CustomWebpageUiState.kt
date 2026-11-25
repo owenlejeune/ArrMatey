@@ -2,6 +2,7 @@ package com.dnfapps.arrmatey.webpage.state
 
 import com.dnfapps.arrmatey.database.dao.InsertResult
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 
 data class CustomWebpageUiState(
     val id: Long = 0,
@@ -9,6 +10,8 @@ data class CustomWebpageUiState(
     val url: String = "",
     val headers: List<InstanceHeader> = emptyList(),
     val allowSelfSignedCerts: Boolean = false,
+    val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+    val customCaCertificate: String? = null,
     val isEditing: Boolean = false,
     val error: String? = null,
     val saveButtonEnabled: Boolean = false,

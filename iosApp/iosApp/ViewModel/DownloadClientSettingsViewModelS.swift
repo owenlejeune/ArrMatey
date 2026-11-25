@@ -9,10 +9,10 @@ import SwiftUI
 @MainActor
 class DownloadClientSettingsViewModelS: ObservableObject {
     private let viewModel: DownloadClientSettingsViewModel
-    
+
     @Published private(set) var uiState: DownloadClientConfigurationUiState = DownloadClientConfigurationUiState()
     @Published private(set) var downloadClient: DownloadClient? = nil
-    
+
     @Published private(set) var mutationSuccess: Bool = false
 
     init(id: Int64? = nil) {
@@ -31,31 +31,31 @@ class DownloadClientSettingsViewModelS: ObservableObject {
     func updateLabel(_ label: String) {
         viewModel.updateLabel(label: label)
     }
-    
+
     func updateSelectedType(_ type: DownloadClientType) {
         viewModel.updateSelectedType(type: type)
     }
-    
+
     func updateUrl(_ url: String) {
         viewModel.updateUrl(url: url)
     }
-    
+
     func updateUsername(_ username: String) {
         viewModel.updateUsername(username: username)
     }
-    
+
     func updatePassword(_ password: String) {
         viewModel.updatePassword(password: password)
     }
-    
+
     func updateApiKey(_ apiKey: String) {
         viewModel.updateApiKey(apiKey: apiKey)
     }
-    
+
     func updateNoApiKeyRequired(_ enabled: Bool) {
         viewModel.updateNoApiKeyRequired(enabled: enabled)
     }
-    
+
     func updateHeadrs(_ headers: [InstanceHeader]) {
         viewModel.updateHeaders(headers: headers)
     }
@@ -76,6 +76,14 @@ class DownloadClientSettingsViewModelS: ObservableObject {
         viewModel.updateShowExternalIpAddress(enabled: enabled)
     }
 
+    func updateTlsTrustMode(_ mode: TlsTrustMode) {
+        viewModel.updateTlsTrustMode(mode: mode)
+    }
+
+    func updateCustomCaCertificate(_ cert: String?) {
+        viewModel.updateCustomCaCertificate(cert: cert)
+    }
+
     func testConnection() {
         viewModel.testConnection()
     }
@@ -83,11 +91,11 @@ class DownloadClientSettingsViewModelS: ObservableObject {
     func testLocalConnection() {
         viewModel.testLocalConnection()
     }
-    
+
     func deleteClient() {
         viewModel.deleteClient()
     }
-    
+
     func submit() {
         viewModel.submit()
     }

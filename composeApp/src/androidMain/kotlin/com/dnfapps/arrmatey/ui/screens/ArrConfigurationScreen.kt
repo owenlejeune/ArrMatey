@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -35,7 +37,10 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandCircleDown
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.WifiFind
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -83,6 +88,7 @@ import com.dnfapps.arrmatey.permissions.rememberNotificationPermissionHandler
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
+import com.dnfapps.arrmatey.ui.components.SecurityTlsArea
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledCheckbox
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
@@ -120,6 +126,8 @@ fun ArrConfigurationScreen(
     onStartPlexSignIn: ((onOpenUrl: (String) -> Unit) -> Unit)? = null,
     onCancelPlexSignIn: (() -> Unit)? = null,
     onClearAuthSession: (() -> Unit)? = null,
+    onTlsTrustModeChanged: (TlsTrustMode) -> Unit = {},
+    onCustomCaCertificateChanged: (String?) -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -615,6 +623,13 @@ fun ArrConfigurationScreen(
             localNetworkConfigured = uiState.localNetworkConfigured,
             headers = headers,
             onHeadersChanged = onHeadersChanged,
+        )
+
+        SecurityTlsArea(
+            tlsTrustMode = uiState.tlsTrustMode,
+            customCaCertificate = uiState.customCaCertificate,
+            onTlsTrustModeChanged = onTlsTrustModeChanged,
+            onCustomCaCertificateChanged = onCustomCaCertificateChanged,
         )
     }
 }

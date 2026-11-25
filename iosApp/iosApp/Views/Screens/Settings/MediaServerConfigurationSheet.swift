@@ -10,6 +10,8 @@ struct MediaServerConfigurationSheet: View {
     @ObservedObject var viewModel: MediaServerSettingsViewModelS
     @Environment(\.dismiss) private var dismiss
 
+    @State private var showFileImporter: Bool = false
+
     var body: some View {
         NavigationStack {
             if let state = viewModel.configState {
@@ -51,6 +53,8 @@ struct MediaServerConfigurationSheet: View {
                     } header: {
                         Text(MR.strings().local_network_switching.localized())
                     }
+
+                    securityTlsSection(state: state)
 
                     if let error = state.errorMessage {
                         Section {
@@ -301,6 +305,51 @@ struct MediaServerConfigurationSheet: View {
             get: { state.token },
             set: { viewModel.updateToken($0) }
         ))
+    }
+
+    @ViewBuilder
+    private func securityTlsSection(state: MediaServerConfigState) -> some View {
+        Section {
+            Picker(MR.strings().tls_trust_mode.localized(), selection: Binding(
+                get: { state.tlsTrustMode },
+                set: { viewModel.updateTlsTrustMode($0) }
+            )) {
+                ForEach(TlsTrustMode.allCases, id: \.self) { mode in
+                    Text(mode.resource.localized()).tag(mode)
+                }
+            }
+            .tint(.primary)
+
+            if state.tlsTrustMode == .customCaCertificate {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(MR.strings().pem_certificate_content.localized())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextEditor(text: Binding(
+                        get: { state.customCaCertificate ?? "" },
+                        set: { viewModel.updateCustomCaCertificate($0.isEmpty ? nil : $0) }
+                    ))
+                    .frame(minHeight: 100)
+                    .font(.system(.body, design: .monospaced))
+
+                    Button(action: { showFileImporter = true }) {
+                        Label(MR.strings().import_certificate_file.localized(), systemImage: "doc.badge.plus")
+                    }
+                }
+            }
+        } header: {
+            Text(MR.strings().security_tls_settings.localized())
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result {
+                if url.startAccessingSecurityScopedResource() {
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    if let content = try? String(contentsOf: url, encoding: .utf8) {
+                        viewModel.updateCustomCaCertificate(content)
+                    }
+                }
+            }
+        }
     }
 }
 

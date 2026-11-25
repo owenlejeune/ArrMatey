@@ -76,6 +76,7 @@ import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledCheckbox
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
+import com.dnfapps.arrmatey.ui.components.SecurityTlsArea
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.utils.MokoStrings
 import com.dnfapps.arrmatey.utils.getNetworkUtils
@@ -420,6 +421,13 @@ fun AddEditDownloadClientScreen(
                     onLocalNetworkUrlChanged = { viewModel.updateLocalNetworkUrl(it) },
                     onLocalNetworkSsidChanged = { viewModel.updateLocalNetworkSsid(it) },
                     onTestLocalConnection = { viewModel.testLocalConnection() },
+                )
+
+                SecurityTlsArea(
+                    tlsTrustMode = uiState.tlsTrustMode,
+                    customCaCertificate = uiState.customCaCertificate,
+                    onTlsTrustModeChanged = { viewModel.updateTlsTrustMode(it) },
+                    onCustomCaCertificateChanged = { viewModel.updateCustomCaCertificate(it) },
                 )
             }
         }

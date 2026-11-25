@@ -6,6 +6,7 @@ import com.dnfapps.arrmatey.instances.model.HeaderRestrictionType
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.utils.isValidUrl
 
 data class AddInstanceUiState(
@@ -40,6 +41,8 @@ data class AddInstanceUiState(
     val plexToken: String = "",
     val plexAuthUrl: String? = null,
     val isPlexWaiting: Boolean = false,
+    val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+    val customCaCertificate: String? = null,
 ) {
     constructor() : this("") // helper for iOS
 

@@ -8,6 +8,7 @@ import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.instances.state.AddInstanceUiState
 import com.dnfapps.arrmatey.instances.usecase.CreateInstanceUseCase
 import com.dnfapps.arrmatey.instances.usecase.DismissInfoCardUseCase
@@ -135,6 +136,16 @@ class AddInstanceViewModel(
     fun setLocalNetworkSsid(ssids: List<String>) {
         cancelActiveTesting()
         _uiState.update { it.copy(localNetworkSsids = ssids, localTestResult = null).validate() }
+    }
+
+    fun setTlsTrustMode(mode: TlsTrustMode) {
+        cancelActiveTesting()
+        _uiState.update { it.copy(tlsTrustMode = mode, testResult = null).validate() }
+    }
+
+    fun setCustomCaCertificate(pem: String?) {
+        cancelActiveTesting()
+        _uiState.update { it.copy(customCaCertificate = pem, testResult = null).validate() }
     }
 
     fun toggleNotificationsEnabled() {
@@ -477,6 +488,8 @@ class AddInstanceViewModel(
                     state.headers,
                     state.noApiKeyRequired,
                     state.sessionToken,
+                    state.tlsTrustMode,
+                    state.customCaCertificate,
                 )
 
             _uiState.update {
@@ -509,6 +522,8 @@ class AddInstanceViewModel(
                     state.headers,
                     state.noApiKeyRequired,
                     state.sessionToken,
+                    state.tlsTrustMode,
+                    state.customCaCertificate,
                 )
 
             _uiState.update {
@@ -540,6 +555,8 @@ class AddInstanceViewModel(
                     s.headers,
                     s.noApiKeyRequired,
                     s.sessionToken,
+                    s.tlsTrustMode,
+                    s.customCaCertificate,
                 )
 
             if (!success) {
@@ -567,6 +584,8 @@ class AddInstanceViewModel(
                     localNetworkSsids = s.localNetworkSsids.filter { it.isNotBlank() },
                     seerrAuthType = s.seerrAuthType,
                     sessionToken = EncryptedString(s.sessionToken),
+                    tlsTrustMode = s.tlsTrustMode,
+                    customCaCertificate = s.customCaCertificate,
                 )
 
             val result = createInstanceUseCase(instance)

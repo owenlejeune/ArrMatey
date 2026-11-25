@@ -14,6 +14,7 @@ struct AddEditCustomWebpageScreen: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var confirmDelete: Bool = false
+    @State private var showFileImporter: Bool = false
 
     init(id: Int64? = nil) {
         _viewModel = StateObject(wrappedValue: CustomWebpageConfigurationViewModelS(webpageId: id))
@@ -23,6 +24,7 @@ struct AddEditCustomWebpageScreen: View {
         Form {
             infoSection
             headersSection
+            securityTlsSection
         }
         .toolbar { toolbarContent }
         .onChange(of: viewModel.mutationSuccess) { _, newSuccess in
@@ -85,11 +87,6 @@ struct AddEditCustomWebpageScreen: View {
                         .foregroundColor(.red)
                 }
             }
-
-            Toggle(MR.strings().allow_self_signed_certs.localized(), isOn: Binding(
-                get: { viewModel.uiState.allowSelfSignedCerts },
-                set: { viewModel.setAllowSelfSignedCerts($0) }
-            ))
         }
     }
 
@@ -126,6 +123,51 @@ struct AddEditCustomWebpageScreen: View {
             Text(MR.strings().custom_headers.localized())
         } footer: {
             Text(MR.strings().custom_headers_description.localized())
+        }
+    }
+
+    @ViewBuilder
+    private var securityTlsSection: some View {
+        Section {
+            Picker(MR.strings().tls_trust_mode.localized(), selection: Binding(
+                get: { viewModel.uiState.tlsTrustMode },
+                set: { viewModel.setTlsTrustMode($0) }
+            )) {
+                ForEach(TlsTrustMode.allCases, id: \.self) { mode in
+                    Text(mode.resource.localized()).tag(mode)
+                }
+            }
+            .tint(.primary)
+
+            if viewModel.uiState.tlsTrustMode == .customCaCertificate {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(MR.strings().pem_certificate_content.localized())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextEditor(text: Binding(
+                        get: { viewModel.uiState.customCaCertificate ?? "" },
+                        set: { viewModel.setCustomCaCertificate($0.isEmpty ? nil : $0) }
+                    ))
+                    .frame(minHeight: 100)
+                    .font(.system(.body, design: .monospaced))
+
+                    Button(action: { showFileImporter = true }) {
+                        Label(MR.strings().import_certificate_file.localized(), systemImage: "doc.badge.plus")
+                    }
+                }
+            }
+        } header: {
+            Text(MR.strings().security_tls_settings.localized())
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result {
+                if url.startAccessingSecurityScopedResource() {
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    if let content = try? String(contentsOf: url, encoding: .utf8) {
+                        viewModel.setCustomCaCertificate(content)
+                    }
+                }
+            }
         }
     }
 
