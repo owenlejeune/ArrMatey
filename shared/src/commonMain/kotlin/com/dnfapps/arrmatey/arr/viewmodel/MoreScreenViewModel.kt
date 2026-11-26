@@ -215,6 +215,14 @@ class MoreScreenViewModel(
                 initialValue = true,
             )
 
+    val trustUserCertificates =
+        preferencesStore.trustUserCertificates
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = false,
+            )
+
     val discoverSectionPreferences =
         preferencesStore.discoverSectionPreferences
             .stateIn(
@@ -406,6 +414,14 @@ class MoreScreenViewModel(
 
     fun toggleUseColoredCalendarCards() {
         preferencesStore.toggleUseColoredCalendarCards()
+    }
+
+    fun toggleTrustUserCertificates() {
+        preferencesStore.toggleTrustUserCertificates()
+    }
+
+    fun setTrustUserCertificates(value: Boolean) {
+        preferencesStore.setTrustUserCertificates(value)
     }
 
     fun toggleStartOfWeekMonday() {

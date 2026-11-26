@@ -43,6 +43,8 @@ struct CustomWebpageViewerScreen: View {
                         url: page.url,
                         headers: page.headers.reduce(into: [:]) { $0[$1.key] = $1.value },
                         allowSelfSignedCerts: page.allowSelfSignedCerts,
+                        tlsTrustMode: page.tlsTrustMode,
+                        trustUserCertificates: viewModel.trustUserCertificates,
                         canGoBack: $canGoBack,
                         canGoForward: $canGoForward,
                         webView: $webView,

@@ -13,6 +13,8 @@ struct WebViewContainer: UIViewRepresentable {
     let url: String
     let headers: [String: String]
     let allowSelfSignedCerts: Bool
+    var tlsTrustMode: TlsTrustMode = .systemDefault
+    var trustUserCertificates: Bool = false
     @Binding var canGoBack: Bool
     @Binding var canGoForward: Bool
     @Binding var webView: WKWebView?
@@ -109,7 +111,8 @@ struct WebViewContainer: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-            if parent.allowSelfSignedCerts && challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
+            let allowTrust = parent.allowSelfSignedCerts || parent.tlsTrustMode == .customCaCertificate || parent.trustUserCertificates
+            if allowTrust && challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
                 if let serverTrust = challenge.protectionSpace.serverTrust {
                     completionHandler(.useCredential, URLCredential(trust: serverTrust))
                     return
@@ -119,7 +122,8 @@ struct WebViewContainer: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-            if parent.allowSelfSignedCerts && challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
+            let allowTrust = parent.allowSelfSignedCerts || parent.tlsTrustMode == .customCaCertificate || parent.trustUserCertificates
+            if allowTrust && challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
                 if let serverTrust = challenge.protectionSpace.serverTrust {
                     completionHandler(.useCredential, URLCredential(trust: serverTrust))
                     return

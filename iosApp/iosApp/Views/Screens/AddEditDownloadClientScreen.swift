@@ -5,6 +5,7 @@
 
 import SwiftUI
 import Shared
+import UniformTypeIdentifiers
 
 struct AddEditDownloadClientScreen: View {
 
@@ -14,6 +15,7 @@ struct AddEditDownloadClientScreen: View {
     @State private var confirmDelete: Bool = false
     @State private var showFileImporter: Bool = false
 
+    @StateObject private var preferencesViewModel = PreferencesViewModel()
     @StateObject private var permissionHandler = LocationPermissionHandler()
     @State private var showRationale = false
 
@@ -376,19 +378,31 @@ struct AddEditDownloadClientScreen: View {
     }
 
     @ViewBuilder
+    private var effectiveTlsTrustMode: TlsTrustMode {
+        if preferencesViewModel.trustUserCertificates && viewModel.uiState.tlsTrustMode != .customCaCertificate {
+            return .trustUserCerts
+        } else {
+            return viewModel.uiState.tlsTrustMode
+        }
+    }
+
     private var securityTlsSection: some View {
         Section {
-            Picker(MR.strings().tls_trust_mode.localized(), selection: Binding(
-                get: { viewModel.uiState.tlsTrustMode },
+            Picker(selection: Binding(
+                get: { effectiveTlsTrustMode },
                 set: { viewModel.updateTlsTrustMode($0) }
             )) {
                 ForEach(TlsTrustMode.allCases, id: \.self) { mode in
-                    Text(mode.resource.localized()).tag(mode)
+                    Text(mode.resource.localized())
+                        .tag(mode)
+                        .disabled(preferencesViewModel.trustUserCertificates && (mode == .systemDefault || mode == .trustUserCerts))
                 }
+            } label: {
+                EmptyView()
             }
-            .tint(.primary)
+            .pickerStyle(.segmented)
 
-            if viewModel.uiState.tlsTrustMode == .customCaCertificate {
+            if effectiveTlsTrustMode == .customCaCertificate {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MR.strings().pem_certificate_content.localized())
                         .font(.caption)
@@ -407,13 +421,18 @@ struct AddEditDownloadClientScreen: View {
             }
         } header: {
             Text(MR.strings().security_tls_settings.localized())
+        } footer: {
+            Text(MR.strings().tls_trust_mode_description.localized())
         }
-        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item]) { result in
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.x509Certificate, UTType(filenameExtension: "crt") ?? .data, UTType(filenameExtension: "pem") ?? .data]) { result in
             if case .success(let url) = result {
                 if url.startAccessingSecurityScopedResource() {
                     defer { url.stopAccessingSecurityScopedResource() }
-                    if let content = try? String(contentsOf: url, encoding: .utf8) {
-                        viewModel.updateCustomCaCertificate(content)
+                    let ext = url.pathExtension.lowercased()
+                    if ext == "crt" || ext == "pem" || ext == "cer" {
+                        if let content = try? String(contentsOf: url, encoding: .utf8) {
+                            viewModel.updateCustomCaCertificate(content)
+                        }
                     }
                 }
             }

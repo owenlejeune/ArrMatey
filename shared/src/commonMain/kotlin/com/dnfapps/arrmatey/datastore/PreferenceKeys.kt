@@ -53,6 +53,7 @@ internal object PreferenceKeys {
     val CREDENTIALS_MIGRATED = booleanPreferencesKey("credentialsMigrated")
     val LOCAL_NETWORK_NOTICE_SEEN = booleanPreferencesKey("localNetworkNoticeSeen")
     val LOCAL_NETWORK_PERMISSION_INFO_DISMISSED = booleanPreferencesKey("localNetworkPermissionInfoDismissed")
+    val TRUST_USER_CERTIFICATES = booleanPreferencesKey("trustUserCertificates")
 
     val SEARCH_SHOW_BANNERS = booleanPreferencesKey("searchShowBanners")
     val DUAL_PANEL_SUPPORT = booleanPreferencesKey("dualPanelSupport")

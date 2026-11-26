@@ -5,12 +5,14 @@
 
 import SwiftUI
 import Shared
+import UniformTypeIdentifiers
 
 struct MediaServerConfigurationSheet: View {
     @ObservedObject var viewModel: MediaServerSettingsViewModelS
     @Environment(\.dismiss) private var dismiss
 
     @State private var showFileImporter: Bool = false
+    @StateObject private var preferencesViewModel = PreferencesViewModel()
 
     var body: some View {
         NavigationStack {
@@ -309,18 +311,24 @@ struct MediaServerConfigurationSheet: View {
 
     @ViewBuilder
     private func securityTlsSection(state: MediaServerConfigState) -> some View {
+        let effectiveMode: TlsTrustMode = (preferencesViewModel.trustUserCertificates && state.tlsTrustMode != .customCaCertificate) ? .trustUserCerts : state.tlsTrustMode
+
         Section {
-            Picker(MR.strings().tls_trust_mode.localized(), selection: Binding(
-                get: { state.tlsTrustMode },
+            Picker(selection: Binding(
+                get: { effectiveMode },
                 set: { viewModel.updateTlsTrustMode($0) }
             )) {
                 ForEach(TlsTrustMode.allCases, id: \.self) { mode in
-                    Text(mode.resource.localized()).tag(mode)
+                    Text(mode.resource.localized())
+                        .tag(mode)
+                        .disabled(preferencesViewModel.trustUserCertificates && (mode == .systemDefault || mode == .trustUserCerts))
                 }
+            } label: {
+                EmptyView()
             }
-            .tint(.primary)
+            .pickerStyle(.segmented)
 
-            if state.tlsTrustMode == .customCaCertificate {
+            if effectiveMode == .customCaCertificate {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MR.strings().pem_certificate_content.localized())
                         .font(.caption)
@@ -339,13 +347,18 @@ struct MediaServerConfigurationSheet: View {
             }
         } header: {
             Text(MR.strings().security_tls_settings.localized())
+        } footer: {
+            Text(MR.strings().tls_trust_mode_description.localized())
         }
-        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item]) { result in
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.x509Certificate, UTType(filenameExtension: "crt") ?? .data, UTType(filenameExtension: "pem") ?? .data]) { result in
             if case .success(let url) = result {
                 if url.startAccessingSecurityScopedResource() {
                     defer { url.stopAccessingSecurityScopedResource() }
-                    if let content = try? String(contentsOf: url, encoding: .utf8) {
-                        viewModel.updateCustomCaCertificate(content)
+                    let ext = url.pathExtension.lowercased()
+                    if ext == "crt" || ext == "pem" || ext == "cer" {
+                        if let content = try? String(contentsOf: url, encoding: .utf8) {
+                            viewModel.updateCustomCaCertificate(content)
+                        }
                     }
                 }
             }

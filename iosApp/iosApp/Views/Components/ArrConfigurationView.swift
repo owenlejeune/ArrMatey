@@ -7,6 +7,7 @@
 
 import Shared
 import SwiftUI
+import UniformTypeIdentifiers
 import UserNotifications
 
 struct ArrConfigurationView: View {
@@ -52,6 +53,7 @@ struct ArrConfigurationView: View {
     @State private var copiedPlexLink: Bool = false
     @State private var showFileImporter: Bool = false
 
+    @StateObject private var preferencesViewModel = PreferencesViewModel()
     @StateObject private var permissionHandler = LocationPermissionHandler()
     @State private var showRationale = false
 
@@ -764,20 +766,32 @@ struct ArrConfigurationView: View {
         }
     }
 
+    private var effectiveTlsTrustMode: TlsTrustMode {
+        if preferencesViewModel.trustUserCertificates && uiState.tlsTrustMode != .customCaCertificate {
+            return .trustUserCerts
+        } else {
+            return uiState.tlsTrustMode
+        }
+    }
+
     @ViewBuilder
     private var securityTlsSection: some View {
         Section {
-            Picker(MR.strings().tls_trust_mode.localized(), selection: Binding(
-                get: { uiState.tlsTrustMode },
+            Picker(selection: Binding(
+                get: { effectiveTlsTrustMode },
                 set: { onTlsTrustModeChanged?($0) }
             )) {
                 ForEach(TlsTrustMode.allCases, id: \.self) { mode in
-                    Text(mode.resource.localized()).tag(mode)
+                    Text(mode.resource.localized())
+                        .tag(mode)
+                        .disabled(preferencesViewModel.trustUserCertificates && (mode == .systemDefault || mode == .trustUserCerts))
                 }
+            } label: {
+                EmptyView()
             }
-            .tint(.primary)
+            .pickerStyle(.segmented)
 
-            if uiState.tlsTrustMode == .customCaCertificate {
+            if effectiveTlsTrustMode == .customCaCertificate {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MR.strings().pem_certificate_content.localized())
                         .font(.caption)
@@ -796,13 +810,18 @@ struct ArrConfigurationView: View {
             }
         } header: {
             Text(MR.strings().security_tls_settings.localized())
+        } footer: {
+            Text(MR.strings().tls_trust_mode_description.localized())
         }
-        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item]) { result in
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.x509Certificate, UTType(filenameExtension: "crt") ?? .data, UTType(filenameExtension: "pem") ?? .data]) { result in
             if case .success(let url) = result {
                 if url.startAccessingSecurityScopedResource() {
                     defer { url.stopAccessingSecurityScopedResource() }
-                    if let content = try? String(contentsOf: url, encoding: .utf8) {
-                        onCustomCaCertificateChanged?(content)
+                    let ext = url.pathExtension.lowercased()
+                    if ext == "crt" || ext == "pem" || ext == "cer" {
+                        if let content = try? String(contentsOf: url, encoding: .utf8) {
+                            onCustomCaCertificateChanged?(content)
+                        }
                     }
                 }
             }

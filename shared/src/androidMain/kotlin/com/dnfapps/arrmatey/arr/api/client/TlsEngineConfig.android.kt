@@ -18,23 +18,51 @@ import javax.net.ssl.X509TrustManager
 actual fun HttpClientEngineConfig.configureTlsMode(
     tlsTrustMode: TlsTrustMode,
     customCaCertificate: String?,
+    trustUserCertificates: Boolean,
 ) {
     if (this !is OkHttpConfig) return
 
-    when (tlsTrustMode) {
-        TlsTrustMode.SystemDefault -> {
-            // Uses system default trust manager
-        }
-        TlsTrustMode.CustomCaCertificate -> {
-            if (!customCaCertificate.isNullOrBlank()) {
-                val pair = createCustomCaTrustManager(customCaCertificate)
-                if (pair != null) {
-                    config {
-                        sslSocketFactory(pair.first, pair.second)
-                    }
+    val shouldTrustUserCerts = trustUserCertificates || tlsTrustMode == TlsTrustMode.TrustUserCerts
+
+    when {
+        tlsTrustMode == TlsTrustMode.CustomCaCertificate && !customCaCertificate.isNullOrBlank() -> {
+            val pair = createCustomCaTrustManager(customCaCertificate)
+            if (pair != null) {
+                config {
+                    sslSocketFactory(pair.first, pair.second)
                 }
             }
         }
+        shouldTrustUserCerts -> {
+            val pair = createUserCaTrustManager()
+            if (pair != null) {
+                config {
+                    sslSocketFactory(pair.first, pair.second)
+                }
+            }
+        }
+        else -> {
+            // Default system trust
+        }
+    }
+}
+
+private fun createUserCaTrustManager(): Pair<SSLSocketFactory, X509TrustManager>? {
+    return try {
+        val userKeyStore = KeyStore.getInstance("AndroidCAStore").apply {
+            load(null, null)
+        }
+        val tmfAlgorithm = TrustManagerFactory.getDefaultAlgorithm()
+        val tmf = TrustManagerFactory.getInstance(tmfAlgorithm).apply {
+            init(userKeyStore)
+        }
+        val trustManager = tmf.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull() ?: return null
+        val sslContext = SSLContext.getInstance("TLS").apply {
+            init(null, arrayOf<TrustManager>(trustManager), SecureRandom())
+        }
+        Pair(sslContext.socketFactory, trustManager)
+    } catch (e: Exception) {
+        null
     }
 }
 

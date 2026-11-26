@@ -1420,10 +1420,15 @@
     <!-- Security & TLS Settings -->
     <string name="security_tls_settings">Security &amp; TLS Settings</string>
     <string name="tls_trust_mode">TLS Trust Mode</string>
+    <string name="tls_trust_mode_description">Choose how SSL/TLS certificates are verified for this connection. System Default uses standard trusted Certificate Authorities, while Custom CA allows importing a specific CA certificate.</string>
     <string name="tls_system_default">System Default</string>
     <string name="tls_custom_ca">Custom CA (.crt / .pem)</string>
     <string name="pem_certificate_content">PEM Certificate Content</string>
     <string name="import_certificate_file">Import Certificate File (.crt / .pem)</string>
     <string name="read_cert_file_failed">Failed to read certificate file</string>
     <string name="invalid_cert_file_type">Only .crt and .pem files are supported</string>
+    <string name="trust_user_certificates">Trust user certificates</string>
+    <string name="trust_user_certificates_description">Allow connections to trust user-installed CA certificates on this device</string>
+    <string name="network_security">Network &amp; Security</string>
+    <string name="network_security_description">Configure TLS certificates and user CA trust settings</string>
 </resources>

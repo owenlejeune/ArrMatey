@@ -31,14 +31,14 @@ import platform.Security.SecTrustSetAnchorCertificatesOnly
 actual fun HttpClientEngineConfig.configureTlsMode(
     tlsTrustMode: TlsTrustMode,
     customCaCertificate: String?,
+    trustUserCertificates: Boolean,
 ) {
     if (this !is DarwinClientEngineConfig) return
 
-    when (tlsTrustMode) {
-        TlsTrustMode.SystemDefault -> return
-        TlsTrustMode.CustomCaCertificate -> {
-            if (customCaCertificate.isNullOrBlank()) return
+    val shouldTrustUserCerts = trustUserCertificates || tlsTrustMode == TlsTrustMode.TrustUserCerts
 
+    when {
+        tlsTrustMode == TlsTrustMode.CustomCaCertificate && !customCaCertificate.isNullOrBlank() -> {
             handleChallenge { _, _, challenge, completionHandler ->
                 if (challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust) {
                     val serverTrust: SecTrustRef? = challenge.protectionSpace.serverTrust
@@ -54,6 +54,26 @@ actual fun HttpClientEngineConfig.configureTlsMode(
                     completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
                 }
             }
+        }
+        shouldTrustUserCerts -> {
+            handleChallenge { _, _, challenge, completionHandler ->
+                if (challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust) {
+                    val serverTrust: SecTrustRef? = challenge.protectionSpace.serverTrust
+                    if (serverTrust != null) {
+                        completionHandler(
+                            NSURLSessionAuthChallengeUseCredential,
+                            NSURLCredential.credentialForTrust(serverTrust),
+                        )
+                    } else {
+                        completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
+                    }
+                } else {
+                    completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
+                }
+            }
+        }
+        else -> {
+            // Default handling
         }
     }
 }

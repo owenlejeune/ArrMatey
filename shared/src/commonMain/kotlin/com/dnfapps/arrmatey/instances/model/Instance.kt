@@ -28,12 +28,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
 
-@Serializable
-enum class TlsTrustMode(val resource: StringResource) {
-    SystemDefault(MR.strings.tls_system_default),
-    CustomCaCertificate(MR.strings.tls_custom_ca),
-}
-
 @Entity(
     tableName = "instances",
     indices = [
