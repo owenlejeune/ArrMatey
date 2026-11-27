@@ -1,8 +1,3 @@
-//
-//  DownloadQueueFilterMenu.swift
-//  iosApp
-//
-
 import Shared
 import SwiftUI
 
@@ -10,7 +5,8 @@ struct DownloadQueueFilterMenu: View {
     let filterState: DownloadQueueFilterState
     @Binding var sortBy: SortBy
     @Binding var sortOrder: Shared.SortOrder
-    
+    @Binding var layoutMode: DownloadLayoutMode
+
     let availableTags: [String]
     let onToggleStatus: (DownloadItemStatus) -> Void
     let onToggleTag: (String) -> Void
@@ -37,7 +33,7 @@ struct DownloadQueueFilterMenu: View {
                 } label: {
                     Label(MR.strings().active_only.localized(), systemImage: filterState.activeOnly ? "checkmark.circle.fill" : "circle")
                 }
-                
+
                 Button {
                     onUpdateCompletedOnly(!filterState.completedOnly)
                 } label: {
@@ -54,7 +50,7 @@ struct DownloadQueueFilterMenu: View {
                             Label(MR.strings().exclude.localized(), systemImage: filterState.excludeStatuses ? "checkmark.circle.fill" : "circle")
                         }
                     }
-                    
+
                     Section {
                         ForEach(DownloadItemStatus.allCases, id: \.self) { status in
                             Button {
@@ -72,7 +68,7 @@ struct DownloadQueueFilterMenu: View {
                         Image(systemName: "info.circle")
                     }
                 }
-                
+
                 if !availableTags.isEmpty {
                     Menu {
                         Section {
@@ -82,7 +78,7 @@ struct DownloadQueueFilterMenu: View {
                                 Label(MR.strings().exclude.localized(), systemImage: filterState.excludeTags ? "checkmark.circle.fill" : "circle")
                             }
                         }
-                        
+
                         Section {
                             ForEach(availableTags, id: \.self) { tag in
                                 Button {
@@ -120,7 +116,21 @@ struct DownloadQueueFilterMenu: View {
                     }
                 }
             }
-            
+
+            Section {
+                Menu {
+                    ForEach(DownloadLayoutMode.allCases, id: \.self) { mode in
+                        Button {
+                            layoutMode = mode
+                        } label: {
+                            Label(mode.resource.localized(), systemImage: layoutMode == mode ? "checkmark" : "")
+                        }
+                    }
+                } label: {
+                    Label(MR.strings().layout_mode.localized(), systemImage: "rectangle.grid.2x2")
+                }
+            }
+
             if activeFiltersCount > 0 {
                 Section {
                     Button(role: .destructive, action: onClearFilters) {

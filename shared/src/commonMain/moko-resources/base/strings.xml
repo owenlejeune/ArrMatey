@@ -930,6 +930,10 @@
     <string name="grid_density_large">Large</string>
     <string name="grid_density_xlarge">Huge</string>
 
+    <string name="download_card_compact">Compact</string>
+    <string name="download_card_standard">Standard</string>
+    <string name="download_card_detailed_grid">Detailed Grid</string>
+
     <!-- Banner Blur -->
     <string name="banner_blur_off">Off</string>
     <string name="banner_blur_low">Low</string>
@@ -1052,6 +1056,13 @@
     <string name="downloading_file">Downloading %1$s</string>
     <string name="downloading_progress">In progress…</string>
     <string name="download_complete">Download complete</string>
+    <string name="session_uploaded">Session Uploaded</string>
+    <string name="session_downloaded">Session Downloaded</string>
+    <string name="session_up">Sess Up: %1$s</string>
+    <string name="session_dl">Sess Dl: %1$s</string>
+    <string name="downloads_count">Downloads (%1$d)</string>
+    <string name="category">Category</string>
+    <string name="layout_mode">Layout Mode</string>
 
     <!-- Instance Actions Menu -->
     <string name="view_web_gui">View Web GUI</string>

@@ -15,6 +15,8 @@ struct DownloadsTab: View {
     @State private var deleteTarget: DownloadItem? = nil
     @State private var deleteId: String? = nil
     @State private var showDeleteConfirm: Bool = false
+    @State private var detailsItem: DownloadItem? = nil
+    @State private var layoutMode: DownloadLayoutMode = .standard
     @State private var searchQuery: String = ""
     @State private var toastMessage: String? = nil
 
@@ -104,6 +106,56 @@ struct DownloadsTab: View {
                 Text(deleteTarget?.name ?? "")
             }
         }
+        .sheet(item: $detailsItem) { item in
+            NavigationStack {
+                Form {
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(item.name)
+                                .font(.headline)
+                            ProgressView(value: Double(item.progress))
+                        }
+                    }
+                    Section(header: Text(MR.strings().session_details.localized())) {
+                        HStack {
+                            Text(MR.strings().status.localized())
+                            Spacer()
+                            Text(item.status.resource.localized())
+                        }
+                        HStack {
+                            Text(MR.strings().size.localized())
+                            Spacer()
+                            Text(item.size.bytesAsFileSizeString())
+                        }
+                        HStack {
+                            Text(MR.strings().downloaded.localized())
+                            Spacer()
+                            Text(item.downloaded.bytesAsFileSizeString())
+                        }
+                        HStack {
+                            Text(MR.strings().download_speed.localized())
+                            Spacer()
+                            Text("\(item.downloadSpeed.bytesAsFileSizeString())/s")
+                        }
+                        if let sessionUp = item.uploadedSession?.int64Value {
+                            HStack {
+                                Text(MR.strings().session_uploaded.localized())
+                                Spacer()
+                                Text(sessionUp.bytesAsFileSizeString())
+                            }
+                        }
+                    }
+                }
+                .navigationTitle(MR.strings().session_details.localized())
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(MR.strings().close.localized()) {
+                            detailsItem = nil
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @ToolbarContentBuilder
@@ -153,6 +205,7 @@ struct DownloadsTab: View {
                         get: { viewModel.sortState.sortOrder },
                         set: { viewModel.updateSortOrder($0) }
                     ),
+                    layoutMode: $layoutMode,
                     availableTags: viewModel.downloadQueueState.queueItems.flatMap { $0.tags }.unique().sorted(),
                     onToggleStatus: { viewModel.toggleStatusFilter(status: $0) },
                     onToggleTag: { viewModel.toggleTagFilter(tag: $0) },
@@ -233,6 +286,8 @@ struct DownloadsTab: View {
                             .onTapGesture {
                                 if viewModel.isInSelectionMode {
                                     viewModel.toggleItemSelection(item.id)
+                                } else {
+                                    detailsItem = item
                                 }
                             }
                             .onLongPressGesture {

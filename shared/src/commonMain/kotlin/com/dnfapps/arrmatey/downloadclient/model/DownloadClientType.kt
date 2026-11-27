@@ -86,4 +86,10 @@ enum class DownloadClientType(
 
     val isTorrent: Boolean
         get() = supportsUpload
+
+    val supportsSessionStats: Boolean
+        get() = true
+
+    val supportsTrackerGrouping: Boolean
+        get() = isTorrent
 }

@@ -17,4 +17,9 @@ data class DownloadItem(
     val eta: Long,
     val etaString: String = eta.toFormattedDuration(),
     val tags: List<String> = emptyList(),
+    val uploadedSession: Long? = null,
+    val downloadedSession: Long? = null,
+    val uploadedTotal: Long? = null,
+    val ratio: Double? = null,
+    val tracker: String? = null,
 )

@@ -56,13 +56,14 @@ class SABnzbdClient(
                                 ((totalMb - leftMb) / totalMb).coerceIn(0.0, 1.0)
                             }
 
+                        val downloadedBytes = (totalBytes.toDouble() * progress).toLong()
                         DownloadItem(
                             client = downloadClient,
                             id = slot.nzoId,
                             name = slot.filename,
                             size = totalBytes,
                             progress = progress,
-                            downloaded = (totalBytes.toDouble() * progress).toLong(),
+                            downloaded = downloadedBytes,
                             downloadSpeed = 0,
                             uploadSpeed = 0,
                             eta = slot.timeLeft.toSeconds(),
@@ -70,6 +71,7 @@ class SABnzbdClient(
                             status = DownloadItemStatus.from(slot.status),
                             category = slot.category,
                             addedOn = slot.added,
+                            downloadedSession = downloadedBytes,
                         )
                     }
                 NetworkResult.Success(queueItems)

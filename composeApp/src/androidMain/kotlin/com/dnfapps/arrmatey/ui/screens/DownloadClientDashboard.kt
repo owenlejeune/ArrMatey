@@ -4,9 +4,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -249,7 +251,6 @@ fun DownloadClientDashboard(
                             }
                         }
 
-                        // Activity & Transfer Speeds
                         val activityItems = buildList {
                             add(InfoItem(moko.getString(MR.strings.active_downloads), overview.activeDownloadsCount.toString()))
                             overview.transferInfo?.let { transfer ->
@@ -258,6 +259,47 @@ fun DownloadClientDashboard(
                             }
                         }
                         InfoArea(activityItems, title = MR.strings.activity)
+
+                        if (state.downloads.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = mokoString(MR.strings.downloads_count, state.downloads.size),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = { viewModel.setSort(com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_UPLOADED) }) {
+                                        Text(
+                                            text = if (state.sort == com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_UPLOADED) "${mokoString(MR.strings.session_uploaded)} ▼" else mokoString(MR.strings.session_uploaded),
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    }
+                                    TextButton(onClick = { viewModel.setSort(com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_DOWNLOADED) }) {
+                                        Text(
+                                            text = if (state.sort == com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_DOWNLOADED) "${mokoString(MR.strings.session_downloaded)} ▼" else mokoString(MR.strings.session_downloaded),
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    }
+                                }
+                            }
+
+                            state.downloads.forEach { downloadItem ->
+                                com.dnfapps.arrmatey.ui.components.downloads.CompactDownloadItem(
+                                    item = downloadItem,
+                                    activeSort = state.sort,
+                                )
+                                val history = state.speedHistory[downloadItem.id] ?: emptyList()
+                                if (history.size >= 2) {
+                                    com.dnfapps.arrmatey.ui.components.downloads.SpeedSparklineCanvas(
+                                        speedHistory = history,
+                                        modifier = Modifier.padding(vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
 
                         // Disk Spaces
                         if (overview.diskSpaces.isNotEmpty()) {

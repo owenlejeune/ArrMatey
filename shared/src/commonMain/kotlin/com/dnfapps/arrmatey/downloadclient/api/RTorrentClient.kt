@@ -348,6 +348,9 @@ class RTorrentClient(
         status = DownloadItemStatus.from(this),
         category = custom1.ifBlank { directory },
         addedOn = 0L,
+        uploadedTotal = uploadedTotal,
+        uploadedSession = uploadedTotal,
+        ratio = ratio,
     )
 
     companion object {

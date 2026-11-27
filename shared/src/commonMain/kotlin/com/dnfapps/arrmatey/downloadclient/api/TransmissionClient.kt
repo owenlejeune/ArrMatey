@@ -300,7 +300,7 @@ class TransmissionClient(
             id = id.toString(),
             name = name,
             size = totalSize,
-            downloaded = (totalSize.toDouble() * coercedProgress).toLong(),
+            downloaded = downloadedEver.takeIf { it > 0 } ?: (totalSize.toDouble() * coercedProgress).toLong(),
             progress = coercedProgress,
             downloadSpeed = rateDownload,
             uploadSpeed = rateUpload,
@@ -308,6 +308,9 @@ class TransmissionClient(
             status = status.toDownloadStatus(),
             category = downloadDir,
             addedOn = addedDate,
+            uploadedTotal = uploadedEver,
+            uploadedSession = uploadedEver,
+            ratio = uploadRatio,
         )
     }
 

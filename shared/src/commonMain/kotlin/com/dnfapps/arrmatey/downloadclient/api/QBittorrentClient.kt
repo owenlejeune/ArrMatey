@@ -262,5 +262,9 @@ class QBittorrentClient(
         category = category,
         addedOn = addedOn,
         tags = tags.split(",").map { it.trim() }.filter { it.isNotBlank() },
+        uploadedSession = uploadedSession,
+        downloadedSession = downloadedSession,
+        uploadedTotal = uploadedTotal,
+        ratio = ratio,
     )
 }

@@ -39,7 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueFilterState
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
@@ -61,6 +63,10 @@ fun DownloadQueueFilterMenu(
     onUpdateExcludeStatuses: (Boolean) -> Unit,
     onUpdateExcludeTags: (Boolean) -> Unit,
     onClearFilters: () -> Unit,
+    layoutMode: DownloadLayoutMode = DownloadLayoutMode.STANDARD,
+    onLayoutModeChanged: ((DownloadLayoutMode) -> Unit)? = null,
+    groupByMode: DownloadGroupByMode = DownloadGroupByMode.NONE,
+    onGroupByModeChanged: ((DownloadGroupByMode) -> Unit)? = null,
 ) {
     var showSheet by remember { mutableStateOf(false) }
 
@@ -336,6 +342,34 @@ fun DownloadQueueFilterMenu(
                                     },
                                     shape = MaterialTheme.shapes.small,
                                 )
+                            }
+                        }
+                    }
+
+                    if (onLayoutModeChanged != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = mokoString(MR.strings.layout_mode),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(0.dp),
+                            ) {
+                                DownloadLayoutMode.entries.forEach { mode ->
+                                    val isSelected = layoutMode == mode
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { onLayoutModeChanged(mode) },
+                                        label = { Text(mokoString(mode.resource)) },
+                                        leadingIcon = if (isSelected) {
+                                            { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+                                        } else null,
+                                        shape = MaterialTheme.shapes.small,
+                                    )
+                                }
                             }
                         }
                     }

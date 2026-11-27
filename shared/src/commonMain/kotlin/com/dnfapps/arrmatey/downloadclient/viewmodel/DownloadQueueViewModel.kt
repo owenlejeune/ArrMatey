@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
 import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientRepository
 import com.dnfapps.arrmatey.downloadclient.service.DownloadQueueService
 import com.dnfapps.arrmatey.downloadclient.state.DownloadClientCommandState
@@ -113,6 +115,31 @@ class DownloadQueueViewModel(
 
     private val _commandState = MutableStateFlow<DownloadClientCommandState>(DownloadClientCommandState.Initial)
     val commandState: StateFlow<DownloadClientCommandState> = _commandState.asStateFlow()
+
+    private val _layoutMode = MutableStateFlow(DownloadLayoutMode.STANDARD)
+    val layoutMode: StateFlow<DownloadLayoutMode> = _layoutMode.asStateFlow()
+
+    private val _groupByMode = MutableStateFlow(DownloadGroupByMode.NONE)
+    val groupByMode: StateFlow<DownloadGroupByMode> = _groupByMode.asStateFlow()
+
+    private val _selectedItemForDetails = MutableStateFlow<DownloadItem?>(null)
+    val selectedItemForDetails: StateFlow<DownloadItem?> = _selectedItemForDetails.asStateFlow()
+
+    private val speedHistoryMap = mutableMapOf<String, MutableList<Pair<Long, Long>>>()
+    private val _speedHistory = MutableStateFlow<Map<String, List<Pair<Long, Long>>>>(emptyMap())
+    val speedHistory: StateFlow<Map<String, List<Pair<Long, Long>>>> = _speedHistory.asStateFlow()
+
+    fun setLayoutMode(mode: DownloadLayoutMode) {
+        _layoutMode.value = mode
+    }
+
+    fun setGroupByMode(mode: DownloadGroupByMode) {
+        _groupByMode.value = mode
+    }
+
+    fun selectItemForDetails(item: DownloadItem?) {
+        _selectedItemForDetails.value = item
+    }
 
     private val _isRefreshing = MutableStateFlow(true)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -397,7 +424,9 @@ class DownloadQueueViewModel(
                 SortBy.DownloadSpeed -> compareBy { it.downloadSpeed }
                 SortBy.UploadSpeed -> compareBy { it.uploadSpeed }
                 SortBy.Eta -> compareBy { it.eta }
-                else -> throw IllegalStateException("Unsupport download queue item sort by option: ${sortState.sortBy}")
+                SortBy.SessionUploaded -> compareBy { it.uploadedSession ?: 0L }
+                SortBy.SessionDownloaded -> compareBy { it.downloadedSession ?: 0L }
+                else -> compareBy { it.name }
             }
         return items.orderedSortedWith(sortState.sortOrder, comparator)
     }

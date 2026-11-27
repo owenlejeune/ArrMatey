@@ -101,6 +101,7 @@ fun DashboardTab(
             entry<DashboardScreen.Downloads> {
                 DownloadsTab(
                     wideRailIsVisible = wideRailIsVisible,
+                    windowSizeClass = windowSizeClass,
                     onBack = { navigation.popBackStack() },
                 )
             }

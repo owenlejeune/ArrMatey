@@ -16,4 +16,7 @@ data class TransmissionTorrent(
     @SerialName("downloadDir") val downloadDir: String = "",
     @SerialName("addedDate") val addedDate: Long = 0,
     @SerialName("hashString") val hashString: String = "",
+    @SerialName("uploadedEver") val uploadedEver: Long = 0,
+    @SerialName("downloadedEver") val downloadedEver: Long = 0,
+    @SerialName("uploadRatio") val uploadRatio: Double = 0.0,
 )

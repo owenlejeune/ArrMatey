@@ -409,6 +409,9 @@ class DelugeClient(
             status = DownloadItemStatus.from(state),
             category = label,
             addedOn = timeAdded,
+            uploadedTotal = totalUploaded,
+            uploadedSession = totalUploaded,
+            ratio = ratio,
         )
     }
 

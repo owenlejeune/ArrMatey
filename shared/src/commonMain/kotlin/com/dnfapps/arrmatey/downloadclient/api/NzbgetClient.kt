@@ -71,6 +71,7 @@ class NzbgetClient(
                         addedOn = if (group.maxPostTime > 0) group.maxPostTime else group.minPostTime,
                         eta = eta,
                         etaString = eta.toFormattedDuration(),
+                        downloadedSession = group.downloadedSize,
                     )
                 }
                 NetworkResult.Success(items)
