@@ -107,54 +107,11 @@ struct DownloadsTab: View {
             }
         }
         .sheet(item: $detailsItem) { item in
-            NavigationStack {
-                Form {
-                    Section {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(item.name)
-                                .font(.headline)
-                            ProgressView(value: Double(item.progress))
-                        }
-                    }
-                    Section(header: Text(MR.strings().session_details.localized())) {
-                        HStack {
-                            Text(MR.strings().status.localized())
-                            Spacer()
-                            Text(item.status.resource.localized())
-                        }
-                        HStack {
-                            Text(MR.strings().size.localized())
-                            Spacer()
-                            Text(item.size.bytesAsFileSizeString())
-                        }
-                        HStack {
-                            Text(MR.strings().downloaded.localized())
-                            Spacer()
-                            Text(item.downloaded.bytesAsFileSizeString())
-                        }
-                        HStack {
-                            Text(MR.strings().download_speed.localized())
-                            Spacer()
-                            Text("\(item.downloadSpeed.bytesAsFileSizeString())/s")
-                        }
-                        if let sessionUp = item.uploadedSession?.int64Value {
-                            HStack {
-                                Text(MR.strings().session_uploaded.localized())
-                                Spacer()
-                                Text(sessionUp.bytesAsFileSizeString())
-                            }
-                        }
-                    }
-                }
-                .navigationTitle(MR.strings().session_details.localized())
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(MR.strings().close.localized()) {
-                            detailsItem = nil
-                        }
-                    }
-                }
-            }
+            DownloadDetailsView(
+                item: item,
+                speedHistory: [],
+                onClose: { detailsItem = nil }
+            )
         }
     }
 

@@ -6,8 +6,12 @@ import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentTorrent
 import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentTransferInfoResponse
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientSystemOverview
+import com.dnfapps.arrmatey.downloadclient.model.DownloadFile
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
+import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
+import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safeCall

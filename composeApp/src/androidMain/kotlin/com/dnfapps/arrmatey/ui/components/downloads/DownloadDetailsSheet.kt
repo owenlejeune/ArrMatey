@@ -18,18 +18,36 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
+import com.dnfapps.arrmatey.downloadclient.model.DownloadDetailsTab
+import com.dnfapps.arrmatey.downloadclient.model.DownloadFile
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
+import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
+import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
+import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
 import com.dnfapps.arrmatey.model.InfoItem
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.ui.components.InfoArea
+import com.dnfapps.arrmatey.ui.components.downloads.details.FilesTabContent
+import com.dnfapps.arrmatey.ui.components.downloads.details.OverviewTabContent
+import com.dnfapps.arrmatey.ui.components.downloads.details.PeersTabContent
+import com.dnfapps.arrmatey.ui.components.downloads.details.TrackersTabContent
 import com.dnfapps.arrmatey.utils.mokoString
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,8 +88,15 @@ fun DownloadDetailsContent(
     onResume: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    details: DownloadItemDetails? = null,
+    files: List<DownloadFile> = emptyList(),
+    trackers: List<DownloadTracker> = emptyList(),
+    peers: List<DownloadPeer> = emptyList(),
     onClose: (() -> Unit)? = null,
 ) {
+    var selectedTab by remember { mutableStateOf(DownloadDetailsTab.OVERVIEW) }
+    val tabs = remember { DownloadDetailsTab.entries }
+
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -95,43 +120,32 @@ fun DownloadDetailsContent(
             )
         }
 
-        LinearProgressIndicator(
-            progress = { item.progress.toFloat() },
-            modifier = Modifier.fillMaxWidth().height(8.dp),
-        )
-
-        if (speedHistory.size >= 2) {
-            Text(
-                text = mokoString(MR.strings.activity),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            SpeedSparklineCanvas(
-                speedHistory = speedHistory,
-                modifier = Modifier.fillMaxWidth().height(60.dp),
-            )
-        }
-
-        val details = buildList {
-            add(InfoItem(mokoString(MR.strings.status), mokoString(item.status.resource)))
-            add(InfoItem(mokoString(MR.strings.progress), "${(item.progress * 100).toInt()}%"))
-            add(InfoItem(mokoString(MR.strings.size), item.size.bytesAsFileSizeString()))
-            add(InfoItem(mokoString(MR.strings.downloaded), item.downloaded.bytesAsFileSizeString()))
-            add(InfoItem(mokoString(MR.strings.download_speed), "${item.downloadSpeed.bytesAsFileSizeString()}/s"))
-            add(InfoItem(mokoString(MR.strings.upload_speed), "${item.uploadSpeed.bytesAsFileSizeString()}/s"))
-
-            item.uploadedSession?.let {
-                add(InfoItem(mokoString(MR.strings.session_uploaded), it.bytesAsFileSizeString()))
-            }
-            item.downloadedSession?.let {
-                add(InfoItem(mokoString(MR.strings.session_downloaded), it.bytesAsFileSizeString()))
-            }
-            if (item.category.isNotBlank()) {
-                add(InfoItem(mokoString(MR.strings.category), item.category))
+        PrimaryScrollableTabRow(
+            selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
+            modifier = Modifier.fillMaxWidth(),
+            edgePadding = 16.dp
+        ) {
+            tabs.forEach { tab ->
+                Tab(
+                    selected = selectedTab == tab,
+                    onClick = { selectedTab = tab },
+                    text = {
+                        Text(
+                            text = mokoString(tab.resource),
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
             }
         }
 
-        InfoArea(details, title = MR.strings.session)
+        when (selectedTab) {
+            DownloadDetailsTab.OVERVIEW -> OverviewTabContent(item = item, details = details)
+            DownloadDetailsTab.FILES -> FilesTabContent(files = files)
+            DownloadDetailsTab.TRACKERS -> TrackersTabContent(trackers = trackers)
+            DownloadDetailsTab.PEERS -> PeersTabContent(peers = peers)
+            DownloadDetailsTab.HTTP_SOURCES -> OverviewTabContent(item = item, details = details)
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),

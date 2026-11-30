@@ -1,7 +1,11 @@
 package com.dnfapps.arrmatey.downloadclient.api
 
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientSystemOverview
+import com.dnfapps.arrmatey.downloadclient.model.DownloadFile
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
+import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
+import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
+import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.networking.NetworkResult
 
@@ -22,4 +26,16 @@ interface DownloadClientApi {
     suspend fun getTransferInfo(): NetworkResult<DownloadTransferInfo>
 
     suspend fun getSystemOverview(): NetworkResult<DownloadClientSystemOverview>
+
+    suspend fun getDownloadDetails(id: String): NetworkResult<DownloadItemDetails> =
+        NetworkResult.Error(message = "Not implemented")
+
+    suspend fun getDownloadFiles(id: String): NetworkResult<List<DownloadFile>> =
+        NetworkResult.Error(message = "Not implemented")
+
+    suspend fun getDownloadTrackers(id: String): NetworkResult<List<DownloadTracker>> =
+        NetworkResult.Error(message = "Not implemented")
+
+    suspend fun getDownloadPeers(id: String): NetworkResult<List<DownloadPeer>> =
+        NetworkResult.Error(message = "Not implemented")
 }

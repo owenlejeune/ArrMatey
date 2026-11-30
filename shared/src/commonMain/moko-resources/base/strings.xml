@@ -1063,6 +1063,30 @@
     <string name="downloads_count">Downloads (%1$d)</string>
     <string name="category">Category</string>
     <string name="layout_mode">Layout Mode</string>
+    <string name="trackers">Trackers</string>
+    <string name="peers">Peers</string>
+    <string name="http_sources">HTTP Sources</string>
+    <string name="pieces">Pieces</string>
+    <string name="information">Information</string>
+    <string name="transfer">Transfer</string>
+    <string name="time_active">Time Active</string>
+    <string name="reannounce_in">Reannounce In</string>
+    <string name="last_activity">Last Activity</string>
+    <string name="last_seen_complete">Last Seen Complete</string>
+    <string name="connections">Connections</string>
+    <string name="seeds">Seeds</string>
+    <string name="leeches">Leeches</string>
+    <string name="wasted">Wasted</string>
+    <string name="availability">Availability</string>
+    <string name="popularity">Popularity</string>
+    <string name="total_size">Total Size</string>
+    <string name="added_on_label">Added On</string>
+    <string name="is_private">Private</string>
+    <string name="hash_v1">Hash v1</string>
+    <string name="hash_v2">Hash v2</string>
+    <string name="save_path">Save Path</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
 
     <!-- Instance Actions Menu -->
     <string name="view_web_gui">View Web GUI</string>
