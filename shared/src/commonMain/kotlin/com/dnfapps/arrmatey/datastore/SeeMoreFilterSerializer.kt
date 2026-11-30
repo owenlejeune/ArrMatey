@@ -5,7 +5,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * Stores every See More screen's [DiscoverFilterState] as one JSON map. Keys are
- * `discover:<category>` for the Seerr screens and `newest:<kind>` for Prowlarr's.
+ * `discover:<category>`, one per Discover category, Prowlarr's rows included.
  * Anything unreadable falls back to no saved filters, so each screen starts at its default.
  */
 object SeeMoreFilterSerializer {
@@ -16,8 +16,6 @@ object SeeMoreFilterSerializer {
     }
 
     fun discoverKey(category: String): String = "discover:$category"
-
-    fun newestKey(kind: String): String = "newest:$kind"
 
     fun serialize(filters: Map<String, DiscoverFilterState>): String = json.encodeToString(filters)
 

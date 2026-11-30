@@ -9,7 +9,6 @@ import com.dnfapps.arrmatey.bazarr.api.model.BazarrMediaType
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
-import com.dnfapps.arrmatey.newest.ReleaseKind
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 
 sealed interface MediaScreen : NavKey {
@@ -115,10 +114,6 @@ sealed interface DiscoverScreen : NavKey {
 
     data class Category(
         val category: DiscoverCategory,
-    ) : DiscoverScreen
-
-    data class Prowlarr(
-        val kind: ReleaseKind,
     ) : DiscoverScreen
 }
 

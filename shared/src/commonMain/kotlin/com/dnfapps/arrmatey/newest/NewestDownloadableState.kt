@@ -1,6 +1,7 @@
 package com.dnfapps.arrmatey.newest
 
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
+import com.dnfapps.arrmatey.seerr.api.model.RequestType
 
 /** A grouped release, with its Seerr title when Seerr is configured and found it. */
 data class NewestDownloadableItem(
@@ -19,9 +20,38 @@ data class NewestDownloadableItem(
     val isInLibrary: Boolean
         get() = match?.mediaInfo?.status == AVAILABLE_STATUS
 
+    /**
+     * The Seerr title for list and card views. A release Seerr did not match gets a stand-in
+     * with its parsed title and year, no poster, and a negative id so it cannot be opened.
+     */
+    fun asDiscoverResult(): DiscoverResult = match ?: DiscoverResult(
+        id = -(key.hashCode().toLong() and 0x7fffffffL) - 1,
+        mediaType = if (release.kind == ReleaseKind.Movie) RequestType.Movie else RequestType.Tv,
+        title = release.parsed.title.takeIf { release.kind == ReleaseKind.Movie },
+        name = release.parsed.title.takeIf { release.kind == ReleaseKind.Tv },
+        releaseDate = release.parsed.year?.takeIf { release.kind == ReleaseKind.Movie }?.let { "$it-01-01" },
+        firstAirDate = release.parsed.year?.takeIf { release.kind == ReleaseKind.Tv }?.let { "$it-01-01" },
+    )
+
     companion object {
         /** Seerr's media status for a title that is fully available. */
         const val AVAILABLE_STATUS = 5
+
+        /** True for a stand-in from [asDiscoverResult], which has no details page. */
+        fun isUnmatched(result: DiscoverResult): Boolean = result.id < 0
+
+        /**
+         * The Seerr titles behind [items], once each, in feed order. Several releases (two
+         * seasons of a show, say) can match the same title. With [includeUnmatched], releases
+         * Seerr did not match are kept as stand-ins.
+         */
+        fun asDiscoverResults(
+            items: List<NewestDownloadableItem>,
+            includeUnmatched: Boolean,
+        ): List<DiscoverResult> = items
+            .filter { includeUnmatched || it.match != null }
+            .map { it.asDiscoverResult() }
+            .distinctBy { "${it.mediaType}_${it.id}" }
     }
 }
 

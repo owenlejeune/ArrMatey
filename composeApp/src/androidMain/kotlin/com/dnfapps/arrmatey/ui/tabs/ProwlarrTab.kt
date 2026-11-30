@@ -38,8 +38,8 @@ import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.Navigator
 import com.dnfapps.arrmatey.navigation.ProwlarrScreen
 import com.dnfapps.arrmatey.navigation.toDetails
-import com.dnfapps.arrmatey.newest.NewestDownloadableItem
 import com.dnfapps.arrmatey.newest.NewestDownloadableViewModel
+import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
@@ -119,9 +119,7 @@ fun ProwlarrTab(
     val tvState by newestViewModel.tvState.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(ProwlarrTabSegment.All) }
 
-    val openDetails: (NewestDownloadableItem) -> Unit = { item ->
-        item.match?.let { onOpenDetails(it.id, it.mediaType) }
-    }
+    val openDetails: (DiscoverResult) -> Unit = { onOpenDetails(it.id, it.mediaType) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

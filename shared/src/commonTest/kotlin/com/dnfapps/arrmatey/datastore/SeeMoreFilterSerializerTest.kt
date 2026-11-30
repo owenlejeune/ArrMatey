@@ -1,8 +1,8 @@
 package com.dnfapps.arrmatey.datastore
 
+import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
-import com.dnfapps.arrmatey.discover.model.DiscoverSortOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -19,21 +19,21 @@ class SeeMoreFilterSerializerTest {
     fun testSaveAndRestoreEachScreenSeparately() {
         val trending = DiscoverFilterState(
             sortBy = DiscoverSortBy.RATING,
-            sortOrder = DiscoverSortOrder.ASCENDING,
+            sortOrder = SortOrder.Asc,
             selectedGenreIds = setOf(28, 35),
             selectedLanguages = setOf("en", "ko"),
             hideInLibrary = true,
         )
-        val movies = DiscoverFilterState(sortBy = DiscoverSortBy.UPLOAD_TIME)
+        val movies = DiscoverFilterState(sortBy = DiscoverSortBy.RELEASE_DATE)
         val saved = mapOf(
             SeeMoreFilterSerializer.discoverKey("TRENDING") to trending,
-            SeeMoreFilterSerializer.newestKey("Movie") to movies,
+            SeeMoreFilterSerializer.discoverKey("PROWLARR_MOVIES") to movies,
         )
 
         val restored = SeeMoreFilterSerializer.deserialize(SeeMoreFilterSerializer.serialize(saved))
 
         assertEquals(saved, restored)
-        assertEquals(null, restored[SeeMoreFilterSerializer.newestKey("Tv")])
+        assertEquals(null, restored[SeeMoreFilterSerializer.discoverKey("PROWLARR_SERIES")])
     }
 
     @Test
@@ -46,6 +46,5 @@ class SeeMoreFilterSerializerTest {
     @Test
     fun testKeys() {
         assertEquals("discover:POPULAR_MOVIES", SeeMoreFilterSerializer.discoverKey("POPULAR_MOVIES"))
-        assertEquals("newest:Tv", SeeMoreFilterSerializer.newestKey("Tv"))
     }
 }

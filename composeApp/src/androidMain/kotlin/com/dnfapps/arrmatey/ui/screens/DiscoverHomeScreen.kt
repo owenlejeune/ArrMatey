@@ -59,9 +59,7 @@ import com.dnfapps.arrmatey.discover.model.SearchResult
 import com.dnfapps.arrmatey.discover.viewmodel.DiscoverViewModel
 import com.dnfapps.arrmatey.entensions.isExpanded
 import com.dnfapps.arrmatey.instances.model.InstanceType
-import com.dnfapps.arrmatey.newest.NewestDownloadableItem
 import com.dnfapps.arrmatey.newest.NewestDownloadableViewModel
-import com.dnfapps.arrmatey.newest.ReleaseKind
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
@@ -87,7 +85,6 @@ fun DiscoverHomeScreen(
     onSeeMore: (DiscoverCategory) -> Unit,
     onItemClick: (SearchResult) -> Unit,
     newestViewModel: NewestDownloadableViewModel = koinViewModel(),
-    onSeeMoreProwlarr: (ReleaseKind) -> Unit = {},
 ) {
     val isFloatingBarVisible = LocalFloatingBarVisible.current
 
@@ -105,8 +102,10 @@ fun DiscoverHomeScreen(
     val isInitialLoading by viewModel.isInitialLoading.collectAsStateWithLifecycle()
     val sectionPreferences by viewModel.discoverSectionPreferences.collectAsStateWithLifecycle()
     val hasProwlarr by newestViewModel.hasProwlarr.collectAsStateWithLifecycle()
-    val newestMoviesState by newestViewModel.filteredStateFor(ReleaseKind.Movie).collectAsStateWithLifecycle()
-    val newestTvState by newestViewModel.filteredStateFor(ReleaseKind.Tv).collectAsStateWithLifecycle()
+    val newestMoviesState by newestViewModel.moviesState.collectAsStateWithLifecycle()
+    val newestTvState by newestViewModel.tvState.collectAsStateWithLifecycle()
+    val prowlarrMoviesData by viewModel.prowlarrMoviesState.collectAsStateWithLifecycle()
+    val prowlarrTvData by viewModel.prowlarrTvState.collectAsStateWithLifecycle()
 
     var showMenu by remember { mutableStateOf(false) }
     var showCustomizationSheet by remember { mutableStateOf(false) }
@@ -266,10 +265,6 @@ fun DiscoverHomeScreen(
                         }
                     }
 
-                    val openNewest: (NewestDownloadableItem) -> Unit = { item ->
-                        item.match?.let { onItemClick(SearchResult.SeerrMediaResult(it)) }
-                    }
-
                     Column(
                         modifier =
                         Modifier
@@ -334,9 +329,10 @@ fun DiscoverHomeScreen(
                                         NewestDownloadableRow(
                                             title = category.title,
                                             icon = Icons.Default.Movie,
-                                            state = newestMoviesState,
-                                            onItemClick = openNewest,
-                                            onSeeMore = { onSeeMoreProwlarr(ReleaseKind.Movie) },
+                                            data = prowlarrMoviesData,
+                                            feedState = newestMoviesState,
+                                            onItemClick = handleDiscoverItemClick,
+                                            onSeeMore = { onSeeMore(DiscoverCategory.PROWLARR_MOVIES) },
                                         )
                                     }
                                 }
@@ -345,9 +341,10 @@ fun DiscoverHomeScreen(
                                         NewestDownloadableRow(
                                             title = category.title,
                                             icon = Icons.Default.Tv,
-                                            state = newestTvState,
-                                            onItemClick = openNewest,
-                                            onSeeMore = { onSeeMoreProwlarr(ReleaseKind.Tv) },
+                                            data = prowlarrTvData,
+                                            feedState = newestTvState,
+                                            onItemClick = handleDiscoverItemClick,
+                                            onSeeMore = { onSeeMore(DiscoverCategory.PROWLARR_SERIES) },
                                         )
                                     }
                                 }

@@ -2,9 +2,6 @@ package com.dnfapps.arrmatey.newest
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dnfapps.arrmatey.datastore.PreferencesStore
-import com.dnfapps.arrmatey.datastore.SeeMoreFilterSerializer
-import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
 import com.dnfapps.arrmatey.instances.repository.ProwlarrInstanceRepository
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
@@ -17,14 +14,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class NewestDownloadableViewModel(
     private val instanceManager: InstanceManager,
     private val getNewestDownloadableUseCase: GetNewestDownloadableUseCase,
-    private val preferencesStore: PreferencesStore,
 ) : ViewModel() {
     private val _moviesState = MutableStateFlow<NewestDownloadableState>(NewestDownloadableState.Initial)
     val moviesState: StateFlow<NewestDownloadableState> = _moviesState.asStateFlow()
@@ -43,49 +38,11 @@ class NewestDownloadableViewModel(
     private val _hasSeerr = MutableStateFlow(false)
     val hasSeerr: StateFlow<Boolean> = _hasSeerr.asStateFlow()
 
-    private val filters = ReleaseKind.entries.associateWith { MutableStateFlow(NewestFilter.DEFAULT) }
-
-    /** The See More filter and sort for [kind], shared by its Discover row and Prowlarr sub-tab. */
-    fun filterFor(kind: ReleaseKind): StateFlow<DiscoverFilterState> = filters.getValue(kind).asStateFlow()
-
-    fun updateFilter(
-        kind: ReleaseKind,
-        filter: DiscoverFilterState,
-    ) {
-        filters.getValue(kind).value = filter
-        preferencesStore.saveSeeMoreFilter(SeeMoreFilterSerializer.newestKey(kind.name), filter)
-    }
-
-    fun resetFilter(kind: ReleaseKind) {
-        filters.getValue(kind).value = NewestFilter.DEFAULT
-        preferencesStore.saveSeeMoreFilter(SeeMoreFilterSerializer.newestKey(kind.name), null)
-    }
-
-    /** [moviesState] or [tvState] with [filterFor] applied. */
-    fun filteredStateFor(kind: ReleaseKind): StateFlow<NewestDownloadableState> = filteredStates.getValue(kind)
-
-    private val filteredStates = ReleaseKind.entries.associateWith { kind ->
-        val source = if (kind == ReleaseKind.Movie) _moviesState else _tvState
-        combine(source, filters.getValue(kind), _hasSeerr) { state, filter, seerr ->
-            if (state is NewestDownloadableState.Success) {
-                NewestDownloadableState.Success(NewestFilter.apply(state.items, filter, seerr))
-            } else {
-                state
-            }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, source.value)
-    }
-
     private val jobs = mutableMapOf<ReleaseKind, Job>()
     private var prowlarr: ProwlarrInstanceRepository? = null
     private var seerr: SeerrInstanceRepository? = null
 
     init {
-        viewModelScope.launch {
-            val saved = preferencesStore.seeMoreFilters.first()
-            filters.forEach { (kind, state) ->
-                saved[SeeMoreFilterSerializer.newestKey(kind.name)]?.let { state.value = it }
-            }
-        }
         viewModelScope.launch {
             combine(
                 instanceManager.getSelectedProwlarrRepository(),
