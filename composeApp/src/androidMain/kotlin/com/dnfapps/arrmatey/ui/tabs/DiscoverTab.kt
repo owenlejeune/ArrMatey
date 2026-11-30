@@ -42,7 +42,6 @@ import com.dnfapps.arrmatey.navigation.toArrDetailsOrPreview
 import com.dnfapps.arrmatey.navigation.toDetails
 import com.dnfapps.arrmatey.navigation.toPersonDetails
 import com.dnfapps.arrmatey.newest.NewestDownloadableViewModel
-import com.dnfapps.arrmatey.newest.ReleaseKind
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.MediaInstanceFilterRow
@@ -52,7 +51,6 @@ import com.dnfapps.arrmatey.ui.components.navigation.mediaNavEntries
 import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
 import com.dnfapps.arrmatey.ui.screens.DiscoverCategoryScreen
 import com.dnfapps.arrmatey.ui.screens.DiscoverHomeScreen
-import com.dnfapps.arrmatey.ui.screens.NewestDownloadableGridScreen
 import com.dnfapps.arrmatey.utils.mokoString
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -68,6 +66,12 @@ fun DiscoverTab(
     navigation: Navigator<NavKey> = navigationManager.discover,
 ) {
     val isExpanded = windowSizeClass.isExpandedWidth
+    // Prowlarr's newest releases feed the Prowlarr Discover rows and their See More screens.
+    val newestMovies by newestViewModel.moviesState.collectAsStateWithLifecycle()
+    val newestTv by newestViewModel.tvState.collectAsStateWithLifecycle()
+    LaunchedEffect(newestMovies) { viewModel.updateProwlarrItems(DiscoverCategory.PROWLARR_MOVIES, newestMovies) }
+    LaunchedEffect(newestTv) { viewModel.updateProwlarrItems(DiscoverCategory.PROWLARR_SERIES, newestTv) }
+
     TwoPaneMasterDetailNavDisplay(
         navigation = navigation,
         isExpanded = isExpanded,
@@ -81,9 +85,6 @@ fun DiscoverTab(
                 DiscoverHomeScreen(
                     viewModel = viewModel,
                     newestViewModel = newestViewModel,
-                    onSeeMoreProwlarr = { kind ->
-                        navigation.navigateTo(DiscoverScreen.Prowlarr(kind))
-                    },
                     wideRailIsVisible = wideRailIsVisible,
                     onSeeMore = { category ->
                         navigation.navigateTo(DiscoverScreen.Category(category))
@@ -128,19 +129,6 @@ fun DiscoverTab(
                                 navigation.toPersonDetails(result.result.id)
                             }
                         }
-                    },
-                )
-            }
-            entry<DiscoverScreen.Prowlarr> { entry ->
-                val category = if (entry.kind == ReleaseKind.Movie) DiscoverCategory.PROWLARR_MOVIES else DiscoverCategory.PROWLARR_SERIES
-                val genres by viewModel.getGenresForCategory(category).collectAsStateWithLifecycle()
-                NewestDownloadableGridScreen(
-                    kind = entry.kind,
-                    genres = genres,
-                    viewModel = newestViewModel,
-                    onBack = { navigation.popBackStack() },
-                    onItemClick = { item ->
-                        item.match?.let { navigation.toDetails(tmdbId = it.id, requestType = it.mediaType) }
                     },
                 )
             }

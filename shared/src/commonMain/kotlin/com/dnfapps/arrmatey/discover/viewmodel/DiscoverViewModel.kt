@@ -29,6 +29,8 @@ import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
+import com.dnfapps.arrmatey.newest.NewestDownloadableItem
+import com.dnfapps.arrmatey.newest.NewestDownloadableState
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -263,7 +265,11 @@ class DiscoverViewModel(
             categoryFilter.matchesGenres(item.genreIds) && categoryFilter.matchesLanguage(item.originalLanguage)
         }
 
-        filteredItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
+        // Prowlarr rows keep their newest-first feed order until another sort is chosen.
+        val keepFeedOrder = category.isProwlarr && categoryFilter.sortBy == DiscoverFilterState().sortBy && categoryFilter.sortOrder == DiscoverFilterState().sortOrder
+        if (!keepFeedOrder) {
+            filteredItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
+        }
 
         pagedData.copy(items = filteredItems)
     }.stateIn(
@@ -280,7 +286,8 @@ class DiscoverViewModel(
             DiscoverCategory.UPCOMING_MOVIES -> _upcomingMoviesState
             DiscoverCategory.UPCOMING_SERIES -> _upcomingTvState
             // Prowlarr rows are filtered in NewestDownloadableViewModel.
-            DiscoverCategory.PROWLARR_MOVIES, DiscoverCategory.PROWLARR_SERIES -> emptyState
+            DiscoverCategory.PROWLARR_MOVIES -> _prowlarrMoviesState
+            DiscoverCategory.PROWLARR_SERIES -> _prowlarrTvState
         }
         return combine(
             rawFlow,
@@ -309,6 +316,37 @@ class DiscoverViewModel(
 
     private val _upcomingTvState = MutableStateFlow(PagedData<DiscoverResult>())
     val upcomingTvState: StateFlow<PagedData<DiscoverResult>> = enrichAndFilter(_upcomingTvState, DiscoverCategory.UPCOMING_SERIES)
+
+    private val _prowlarrMoviesState = MutableStateFlow(PagedData<DiscoverResult>())
+    val prowlarrMoviesState: StateFlow<PagedData<DiscoverResult>> = enrichAndFilter(_prowlarrMoviesState, DiscoverCategory.PROWLARR_MOVIES)
+
+    private val _prowlarrTvState = MutableStateFlow(PagedData<DiscoverResult>())
+    val prowlarrTvState: StateFlow<PagedData<DiscoverResult>> = enrichAndFilter(_prowlarrTvState, DiscoverCategory.PROWLARR_SERIES)
+
+    /**
+     * Feeds Prowlarr's newest releases into the Prowlarr Discover rows and their See More
+     * screens, as Seerr titles, so they use the same cards, filters and details as the
+     * other rows. Releases Seerr could not match are not shown there.
+     */
+    fun updateProwlarrItems(
+        category: DiscoverCategory,
+        feed: NewestDownloadableState,
+    ) {
+        val items = (feed as? NewestDownloadableState.Success)
+            ?.let { NewestDownloadableItem.asDiscoverResults(it.items, includeUnmatched = false) }
+            .orEmpty()
+        val state = PagedData(
+            items = items,
+            totalItemCount = items.size,
+            isLoading = feed is NewestDownloadableState.Loading,
+            error = (feed as? NewestDownloadableState.Error)?.message,
+        )
+        when (category) {
+            DiscoverCategory.PROWLARR_MOVIES -> _prowlarrMoviesState.value = state
+            DiscoverCategory.PROWLARR_SERIES -> _prowlarrTvState.value = state
+            else -> Unit
+        }
+    }
 
     val isInitialLoading: StateFlow<Boolean> =
         combine(
@@ -353,8 +391,6 @@ class DiscoverViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = false,
         )
-
-    private val emptyState: StateFlow<PagedData<DiscoverResult>> = MutableStateFlow(PagedData<DiscoverResult>()).asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -574,7 +610,8 @@ class DiscoverViewModel(
         DiscoverCategory.UPCOMING_MOVIES -> upcomingMoviesState
         DiscoverCategory.UPCOMING_SERIES -> upcomingTvState
         // Prowlarr rows are drawn from NewestDownloadableViewModel.
-        DiscoverCategory.PROWLARR_MOVIES, DiscoverCategory.PROWLARR_SERIES -> emptyState
+        DiscoverCategory.PROWLARR_MOVIES -> prowlarrMoviesState
+        DiscoverCategory.PROWLARR_SERIES -> prowlarrTvState
     }
 
     fun loadNextPageForCategory(category: DiscoverCategory) {
