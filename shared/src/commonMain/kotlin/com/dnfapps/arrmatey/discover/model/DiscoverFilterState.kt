@@ -45,6 +45,16 @@ data class DiscoverFilterState(
         return copy(selectedLanguages = if (code in selectedLanguages) selectedLanguages - code else selectedLanguages + code)
     }
 
+    fun isGenreSelected(genreId: Int): Boolean = genreId in selectedGenreIds
+
+    fun isLanguageSelected(language: String): Boolean = language.lowercase() in selectedLanguages
+
+    /** Back to all genres. */
+    fun clearGenres(): DiscoverFilterState = copy(selectedGenreIds = emptySet())
+
+    /** Back to all languages. */
+    fun clearLanguages(): DiscoverFilterState = copy(selectedLanguages = emptySet())
+
     fun matchesGenres(genreIds: List<Int>): Boolean = selectedGenreIds.isEmpty() || genreIds.any { it in selectedGenreIds }
 
     fun matchesLanguage(language: String?): Boolean = selectedLanguages.isEmpty() || language?.lowercase() in selectedLanguages
