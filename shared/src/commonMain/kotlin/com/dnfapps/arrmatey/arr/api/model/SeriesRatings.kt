@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SeriesRatings(
-    val votes: Int,
-    val value: Double,
+    val votes: Int = 0,
+    val value: Double = 0.0,
 ) : ArrRatings

@@ -73,7 +73,11 @@ data class Author(
         fun fromJson(value: String): Author = ArrMedia.json.decodeFromString(value)
     }
 
-    override val guid: Long get() = id ?: ((foreignAuthorId?.hashCode()?.toLong() ?: title?.hashCode()?.toLong() ?: 0L) + 200_000)
+    override val guid: Long
+        get() = id
+            ?: foreignAuthorId?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 100_000 }
+            ?: title?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 200_000 }
+            ?: 100_000L
 
     override val isMissing: Boolean
         get() = statistics?.let { it.bookFileCount < it.totalBookCount } ?: false

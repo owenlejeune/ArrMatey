@@ -43,7 +43,7 @@ data class ArrSeries(
     val useSceneNumbering: Boolean,
     val imdbId: String? = null,
     val tmdbId: Long? = null,
-    val tvdbId: Long,
+    val tvdbId: Long = 0,
     val tvRageId: Int? = null,
     val tvMazeId: Int? = null,
     val seriesType: SeriesType,
@@ -68,7 +68,11 @@ data class ArrSeries(
     override fun withLocalImages(instance: Instance): ArrSeries = copy(images = images.map { it.rebuildWithLocalUrls(instance) })
 
     override val guid: Long
-        get() = id ?: tvdbId.plus(100_000)
+        get() = id ?: tvdbId.takeIf { it > 0 }?.plus(100_000)
+            ?: tmdbId?.takeIf { it > 0 }?.plus(200_000)
+            ?: imdbId?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 300_000 }
+            ?: (titleSlug ?: cleanTitle ?: title)?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 400_000 }
+            ?: 100_000L
 
     override fun ratingScore(): Double = ratings?.value ?: 0.toDouble()
 

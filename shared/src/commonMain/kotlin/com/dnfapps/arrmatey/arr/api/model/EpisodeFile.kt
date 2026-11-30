@@ -19,7 +19,7 @@ data class EpisodeFile(
     override val customFormatScore: Int? = null,
     override val indexerFlags: Int? = null,
     override val mediaInfo: MediaInfo? = null,
-    override val qualityCutoffNotMet: Boolean,
+    override val qualityCutoffNotMet: Boolean = false,
     override val originalFilePath: String? = null,
     val seriesId: Long,
     val seasonNumber: Int,

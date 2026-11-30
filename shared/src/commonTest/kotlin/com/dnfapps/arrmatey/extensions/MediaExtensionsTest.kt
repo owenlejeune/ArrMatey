@@ -79,6 +79,18 @@ class MediaExtensionsTest {
     )
 
     @Test
+    fun testArrSeriesGuid_WhenTvdbIdIsZero_UsesFallbackAndDoesNotCollide() {
+        val series1 = createSeries(title = "Wir in Bayern", tvdbId = 0L, tmdbId = 111730L, id = null)
+        val series2 = createSeries(title = "Wir Kinder vom Bahnhof Zoo", tvdbId = 0L, tmdbId = 104543L, id = null)
+        val series3 = createSeries(title = "Wir", tvdbId = 0L, tmdbId = null, id = null)
+
+        kotlin.test.assertNotEquals(100_000L, series1.guid)
+        kotlin.test.assertNotEquals(series1.guid, series2.guid)
+        kotlin.test.assertNotEquals(series1.guid, series3.guid)
+        kotlin.test.assertNotEquals(series2.guid, series3.guid)
+    }
+
+    @Test
     fun testFormatAirTime_24h() {
         assertEquals("14:30", formatAirTime("14:30", is24Hour = true))
         assertEquals("00:00", formatAirTime("00:00", is24Hour = true))

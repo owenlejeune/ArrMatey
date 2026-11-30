@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +68,8 @@ fun PosterGrid(
     val isInSelectionMode by multiSelectState.isInSelectionMode.collectAsStateWithLifecycle()
     val selectedItems by multiSelectState.selectedItems.collectAsStateWithLifecycle()
 
+    val distinctItems = remember(items) { items.distinctBy { it.guid } }
+
     LazyVerticalGrid(
         state = lazyGridState,
         modifier = modifier,
@@ -83,7 +86,7 @@ fun PosterGrid(
         userScrollEnabled = userScrollEnabled,
     ) {
         items(
-            items = items,
+            items = distinctItems,
             key = { item -> item.guid },
             contentType = { "poster_grid_item" },
         ) { item ->

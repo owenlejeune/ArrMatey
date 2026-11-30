@@ -178,6 +178,7 @@ fun InteractiveSearchScreen(
                     )
                 }
                 is ReleaseLibrary.Success -> {
+                    val distinctItems = remember(state.items) { state.items.distinctBy { it.guid } }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -188,7 +189,7 @@ fun InteractiveSearchScreen(
                         ),
                     ) {
                         items(
-                            items = state.items,
+                            items = distinctItems,
                             key = { item -> item.guid },
                             contentType = { "release_item" },
                         ) { item ->
