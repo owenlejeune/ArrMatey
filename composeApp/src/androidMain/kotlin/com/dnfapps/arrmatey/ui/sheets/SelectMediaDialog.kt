@@ -203,6 +203,7 @@ fun SelectMediaDialog(
                         )
                     }
                 } else {
+                    val distinctFilteredList = remember(filteredList) { filteredList.distinctBy { it.guid } }
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -210,7 +211,7 @@ fun SelectMediaDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         items(
-                            items = filteredList,
+                            items = distinctFilteredList,
                             key = { it.guid },
                             contentType = { "select_media_row" },
                         ) { media ->

@@ -64,7 +64,10 @@ data class ComicVolume(
         get() = if (issuesDownloaded >= issueCount && issueCount > 0) MediaStatus.Ended else MediaStatus.Continuing
 
     override val guid: Long
-        get() = id ?: comicvineId ?: ((title?.hashCode()?.toLong() ?: 0L) + 300_000)
+        get() = id
+            ?: comicvineId?.takeIf { it > 0 }?.plus(100_000)
+            ?: title?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 200_000 }
+            ?: 100_000L
 
     override fun ratingScore(): Double = 0.0
 

@@ -48,7 +48,7 @@ data class ArrMovie(
     val tmdbId: Long,
     val originalTitle: String? = null,
     val secondaryYear: Int? = null,
-    val secondaryYearSourceId: Int,
+    val secondaryYearSourceId: Int = 0,
     val sizeOnDisk: Long = 0,
     @Contextual val inCinemas: Instant? = null,
     @Contextual val physicalRelease: Instant? = null,
@@ -92,7 +92,10 @@ data class ArrMovie(
         get() = closestFutureRelease?.first
 
     override val guid: Long
-        get() = id ?: tmdbId.plus(100_000)
+        get() = id ?: tmdbId.takeIf { it > 0 }?.plus(100_000)
+            ?: imdbId?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 200_000 }
+            ?: (titleSlug ?: cleanTitle ?: title)?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 300_000 }
+            ?: 100_000L
 
     val isWaiting: Boolean
         get() =

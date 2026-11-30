@@ -20,7 +20,7 @@ data class MovieFile(
     override val indexerFlags: Int? = null,
     override val mediaInfo: MediaInfo? = null,
     override val originalFilePath: String? = null,
-    override val qualityCutoffNotMet: Boolean,
+    override val qualityCutoffNotMet: Boolean = false,
     val movieId: Int,
     val edition: String? = null,
 ) : MediaFile

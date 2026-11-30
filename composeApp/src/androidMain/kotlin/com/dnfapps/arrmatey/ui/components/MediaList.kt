@@ -108,6 +108,8 @@ fun <T : ArrMedia> MediaList(
     val isSelectionModeAvailable by multiSelectState.isSelectionModeAvailable.collectAsStateWithLifecycle()
     val selectedItems by multiSelectState.selectedItems.collectAsStateWithLifecycle()
 
+    val distinctItems = remember(items) { items.distinctBy { it.guid } }
+
     LazyColumn(
         state = lazyListState,
         modifier = modifier,
@@ -122,7 +124,7 @@ fun <T : ArrMedia> MediaList(
         ),
     ) {
         items(
-            items = items,
+            items = distinctItems,
             key = { item -> item.guid },
             contentType = { "media_item" },
         ) { item ->
@@ -169,6 +171,8 @@ fun SearchResultList(
     }
 
     val bottomPadding = LocalFloatingBarBottomPadding.current
+    val distinctItems = remember(items) { items.distinctBy { it.id } }
+
     LazyColumn(
         state = lazyListState,
         modifier = modifier,
@@ -182,7 +186,7 @@ fun SearchResultList(
         ),
     ) {
         items(
-            items = items,
+            items = distinctItems,
             key = { it.id },
             contentType = { "search_result" },
         ) { item ->

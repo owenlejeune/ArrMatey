@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class LidarrRatings(
-    val votes: Int,
-    val value: Float,
+    val votes: Int = 0,
+    val value: Float = 0f,
 ) : ArrRatings

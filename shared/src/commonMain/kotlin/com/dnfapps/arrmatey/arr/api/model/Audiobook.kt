@@ -134,7 +134,10 @@ data class Audiobook(
         }
 
     override val guid: Long
-        get() = id ?: (asin?.hashCode()?.toLong() ?: 0L)
+        get() = id
+            ?: asin?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 100_000 }
+            ?: title?.hashCode()?.toLong()?.let { (it and 0x7FFFFFFF) + 200_000 }
+            ?: 100_000L
 
     override fun ratingScore(): Double = 0.0
 

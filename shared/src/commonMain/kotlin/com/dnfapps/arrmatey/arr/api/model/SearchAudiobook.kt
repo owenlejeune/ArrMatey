@@ -100,7 +100,7 @@ data class SearchAudiobook(
         get() = MediaStatus.Released
 
     override val guid: Long
-        get() = asin.hashCode().toLong()
+        get() = (asin.ifBlank { null } ?: title).hashCode().toLong().let { it and 0x7FFFFFFF }
 
     override fun ratingScore(): Double = 0.0
 
