@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
+import com.dnfapps.arrmatey.downloadclient.model.DownloadSort
 import com.dnfapps.arrmatey.downloadclient.state.DownloadClientDashboardUiState
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientDashboardViewModel
 import com.dnfapps.arrmatey.entensions.openLink
@@ -60,6 +61,8 @@ import com.dnfapps.arrmatey.ui.components.DiskSpaceSection
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.InfoArea
 import com.dnfapps.arrmatey.ui.components.UpdateCard
+import com.dnfapps.arrmatey.ui.components.downloads.CompactDownloadItem
+import com.dnfapps.arrmatey.ui.components.downloads.SpeedSparklineCanvas
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
@@ -271,15 +274,15 @@ fun DownloadClientDashboard(
                                     style = MaterialTheme.typography.headlineSmall,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    TextButton(onClick = { viewModel.setSort(com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_UPLOADED) }) {
+                                    TextButton(onClick = { viewModel.setSort(DownloadSort.SESSION_UPLOADED) }) {
                                         Text(
-                                            text = if (state.sort == com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_UPLOADED) "${mokoString(MR.strings.session_uploaded)} ▼" else mokoString(MR.strings.session_uploaded),
+                                            text = if (state.sort == DownloadSort.SESSION_UPLOADED) "${mokoString(MR.strings.session_uploaded)} ▼" else mokoString(MR.strings.session_uploaded),
                                             style = MaterialTheme.typography.labelMedium,
                                         )
                                     }
-                                    TextButton(onClick = { viewModel.setSort(com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_DOWNLOADED) }) {
+                                    TextButton(onClick = { viewModel.setSort(DownloadSort.SESSION_DOWNLOADED) }) {
                                         Text(
-                                            text = if (state.sort == com.dnfapps.arrmatey.downloadclient.model.DownloadSort.SESSION_DOWNLOADED) "${mokoString(MR.strings.session_downloaded)} ▼" else mokoString(MR.strings.session_downloaded),
+                                            text = if (state.sort == DownloadSort.SESSION_DOWNLOADED) "${mokoString(MR.strings.session_downloaded)} ▼" else mokoString(MR.strings.session_downloaded),
                                             style = MaterialTheme.typography.labelMedium,
                                         )
                                     }
@@ -287,13 +290,13 @@ fun DownloadClientDashboard(
                             }
 
                             state.downloads.forEach { downloadItem ->
-                                com.dnfapps.arrmatey.ui.components.downloads.CompactDownloadItem(
+                                CompactDownloadItem(
                                     item = downloadItem,
                                     activeSort = state.sort,
                                 )
                                 val history = state.speedHistory[downloadItem.id] ?: emptyList()
                                 if (history.size >= 2) {
-                                    com.dnfapps.arrmatey.ui.components.downloads.SpeedSparklineCanvas(
+                                    SpeedSparklineCanvas(
                                         speedHistory = history,
                                         modifier = Modifier.padding(vertical = 4.dp),
                                     )
@@ -301,7 +304,6 @@ fun DownloadClientDashboard(
                             }
                         }
 
-                        // Disk Spaces
                         if (overview.diskSpaces.isNotEmpty()) {
                             Text(
                                 text = mokoString(MR.strings.disk_space),
@@ -311,7 +313,6 @@ fun DownloadClientDashboard(
                             DiskSpaceSection(overview.diskSpaces)
                         }
 
-                        // System Information
                         val systemItems = buildList {
                             add(InfoItem(moko.getString(MR.strings.host_endpoint), client?.url ?: ""))
                             overview.version?.let {

@@ -49,6 +49,7 @@ import com.dnfapps.arrmatey.ui.components.ContainerCard
 import com.dnfapps.arrmatey.ui.components.SwipeDirection
 import com.dnfapps.arrmatey.ui.components.SwipeToDismissCard
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.eta
 import com.dnfapps.arrmatey.shared.session_uploaded
 import com.dnfapps.arrmatey.ui.theme.ArrBlue
 import com.dnfapps.arrmatey.ui.theme.ArrGreen
@@ -305,7 +306,7 @@ fun DownloadQueueItem(
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
                                 Text(
-                                    text = "ETA: ${item.etaString}",
+                                    text = "${mokoString(MR.strings.eta)}: ${item.etaString}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

@@ -10,6 +10,8 @@ import com.dnfapps.arrmatey.arr.state.ContentFilter
 import com.dnfapps.arrmatey.compose.DashboardCards
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
+import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
 import com.dnfapps.arrmatey.features.ReleaseNotes
 import com.dnfapps.arrmatey.instances.model.InstanceType
@@ -325,6 +327,20 @@ class DefaultPreferencesStore(
             preferences[PreferenceKeys.DOWNLOAD_CLIENT_SORT_ORDER]?.let {
                 runCatching { SortOrder.valueOf(it) }.getOrNull()
             } ?: PreferenceDefaults.DOWNLOAD_CLIENT_SORT_ORDER
+        }
+
+    private val downloadClientLayoutMode: Flow<DownloadLayoutMode> =
+        dataStore.data.map { preferences ->
+            preferences[PreferenceKeys.DOWNLOAD_CLIENT_LAYOUT_MODE]?.let {
+                runCatching { DownloadLayoutMode.valueOf(it) }.getOrNull()
+            } ?: PreferenceDefaults.DOWNLOAD_CLIENT_LAYOUT_MODE
+        }
+
+    private val downloadClientGroupByMode: Flow<DownloadGroupByMode> =
+        dataStore.data.map { preferences ->
+            preferences[PreferenceKeys.DOWNLOAD_CLIENT_GROUP_BY_MODE]?.let {
+                runCatching { DownloadGroupByMode.valueOf(it) }.getOrNull()
+            } ?: PreferenceDefaults.DOWNLOAD_CLIENT_GROUP_BY_MODE
         }
 
     override fun observeCalendarFilterState(): Flow<CalendarFilterState> = combine(
@@ -672,14 +688,18 @@ class DefaultPreferencesStore(
     override fun observeDownloadClientUiState(): Flow<DownloadQueueSortState> = combine(
         downloadClientSortBy,
         downloadClientSortOrder,
-    ) { sortBy, sortOrder ->
-        DownloadQueueSortState(sortBy, sortOrder)
+        downloadClientLayoutMode,
+        downloadClientGroupByMode,
+    ) { sortBy, sortOrder, layoutMode, groupByMode ->
+        DownloadQueueSortState(sortBy, sortOrder, layoutMode, groupByMode)
     }
 
     override suspend fun saveDownloadClientUiState(state: DownloadQueueSortState) {
         dataStore.edit {
             it[PreferenceKeys.DOWNLOAD_CLIENT_SORT_BY] = state.sortBy.name
             it[PreferenceKeys.DOWNLOAD_CLIENT_SORT_ORDER] = state.sortOrder.name
+            it[PreferenceKeys.DOWNLOAD_CLIENT_LAYOUT_MODE] = state.layoutMode.name
+            it[PreferenceKeys.DOWNLOAD_CLIENT_GROUP_BY_MODE] = state.groupByMode.name
         }
     }
 

@@ -1,14 +1,21 @@
 package com.dnfapps.arrmatey.downloadclient.api
 
 import com.dnfapps.arrmatey.arr.api.model.ArrDiskSpace
+import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
+import com.dnfapps.arrmatey.downloadclient.api.model.TransmissionDetailsTorrent
 import com.dnfapps.arrmatey.downloadclient.api.model.TransmissionRpcRequest
 import com.dnfapps.arrmatey.downloadclient.api.model.TransmissionRpcResponse
 import com.dnfapps.arrmatey.downloadclient.api.model.TransmissionSessionStats
 import com.dnfapps.arrmatey.downloadclient.api.model.TransmissionTorrent
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientSystemOverview
+import com.dnfapps.arrmatey.downloadclient.model.DownloadFile
+import com.dnfapps.arrmatey.downloadclient.model.DownloadFilePriority
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
+import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
+import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safeCall
@@ -198,6 +205,130 @@ class TransmissionClient(
                 alltimeUploaded = alltimeUl,
             ),
         )
+    }
+
+    private suspend fun getTransmissionTorrentDetails(id: String, fields: List<String>): NetworkResult<TransmissionDetailsTorrent> {
+        val arguments = buildJsonObject {
+            put(
+                "ids",
+                buildJsonArray {
+                    add(id.toTransmissionId())
+                },
+            )
+            put(
+                "fields",
+                buildJsonArray {
+                    fields.forEach { add(JsonPrimitive(it)) }
+                },
+            )
+        }
+
+        return when (val result = executeTransmissionRequest<JsonObject>(method = "torrent-get", arguments = arguments)) {
+            is NetworkResult.Success -> {
+                when (val rpcResult = result.data.argumentsResultOrError()) {
+                    is NetworkResult.Success -> {
+                        val torrentsElement = rpcResult.data["torrents"] ?: buildJsonArray {}
+                        val torrents = json.decodeFromJsonElement<List<TransmissionDetailsTorrent>>(torrentsElement)
+                        val torrent = torrents.firstOrNull()
+                        if (torrent != null) {
+                            NetworkResult.Success(torrent)
+                        } else {
+                            NetworkResult.Error(message = "Torrent $id not found")
+                        }
+                    }
+                    is NetworkResult.Error -> rpcResult
+                    is NetworkResult.Loading -> rpcResult
+                }
+            }
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> result
+        }
+    }
+
+    override suspend fun getDownloadDetails(id: String): NetworkResult<DownloadItemDetails> {
+        val fields = listOf(
+            "id", "hashString", "comment", "creator", "dateCreated", "downloadDir",
+            "isPrivate", "pieceCount", "pieceSize", "secondsDownloading", "secondsSeeding",
+            "peersConnected", "uploadedEver", "downloadedEver",
+        )
+        return getTransmissionTorrentDetails(id, fields).map { t ->
+            DownloadItemDetails(
+                id = id,
+                hashV1 = t.hashString.takeIf { it.isNotBlank() } ?: id,
+                savePath = t.downloadDir.takeIf { it.isNotBlank() },
+                comment = t.comment.takeIf { it.isNotBlank() },
+                pieces = if (t.pieceCount > 0) "${t.pieceCount} pieces (${t.pieceSize.bytesAsFileSizeString()})" else null,
+                createdBy = t.creator.takeIf { it.isNotBlank() },
+                createdOn = t.dateCreated.takeIf { it > 0 },
+                isPrivate = t.isPrivate,
+                timeActive = t.secondsDownloading.takeIf { it > 0 },
+                seedingTime = t.secondsSeeding.takeIf { it > 0 },
+                uploadedSession = t.uploadedEver.takeIf { it > 0 },
+                downloadedSession = t.downloadedEver.takeIf { it > 0 },
+                peersConnected = t.peersConnected,
+            )
+        }
+    }
+
+    override suspend fun getDownloadFiles(id: String): NetworkResult<List<DownloadFile>> {
+        val fields = listOf("id", "files", "fileStats")
+        return getTransmissionTorrentDetails(id, fields).map { t ->
+            t.files.mapIndexed { index, file ->
+                val stat = t.fileStats.getOrNull(index)
+                val priority = when {
+                    stat?.wanted == false -> DownloadFilePriority.DONT_DOWNLOAD
+                    (stat?.priority ?: 0) > 0 -> DownloadFilePriority.HIGH
+                    (stat?.priority ?: 0) < 0 -> DownloadFilePriority.LOW
+                    else -> DownloadFilePriority.NORMAL
+                }
+                val downloaded = stat?.bytesCompleted ?: file.bytesCompleted
+                val progress = if (file.length > 0) (downloaded.toDouble() / file.length.toDouble()).coerceIn(0.0, 1.0) else 0.0
+                DownloadFile(
+                    id = index.toString(),
+                    name = file.name.substringAfterLast('/'),
+                    path = file.name,
+                    size = file.length,
+                    downloaded = downloaded,
+                    progress = progress,
+                    priority = priority,
+                )
+            }
+        }
+    }
+
+    override suspend fun getDownloadTrackers(id: String): NetworkResult<List<DownloadTracker>> {
+        val fields = listOf("id", "trackers", "trackerStats")
+        return getTransmissionTorrentDetails(id, fields).map { t ->
+            t.trackerStats.map { stat ->
+                DownloadTracker(
+                    url = stat.announce,
+                    status = stat.lastAnnounceResult,
+                    message = stat.lastAnnounceResult,
+                    peers = stat.seederCount + stat.leecherCount,
+                    seeds = stat.seederCount,
+                    leeches = stat.leecherCount,
+                    downloaded = stat.downloadCount,
+                )
+            }
+        }
+    }
+
+    override suspend fun getDownloadPeers(id: String): NetworkResult<List<DownloadPeer>> {
+        val fields = listOf("id", "peers")
+        return getTransmissionTorrentDetails(id, fields).map { t ->
+            t.peers.map { peer ->
+                DownloadPeer(
+                    ip = peer.address,
+                    port = peer.port,
+                    client = peer.clientName,
+                    country = "",
+                    downloadSpeed = peer.rateToClient,
+                    uploadSpeed = peer.rateToPeer,
+                    progress = peer.progress,
+                    flags = peer.flagStr,
+                )
+            }
+        }
     }
 
     private suspend fun executeTorrentAction(

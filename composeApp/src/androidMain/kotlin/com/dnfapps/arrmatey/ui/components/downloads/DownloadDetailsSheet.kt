@@ -14,41 +14,38 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.downloadclient.model.DownloadDetailsTab
-import com.dnfapps.arrmatey.downloadclient.model.DownloadFile
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
-import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
-import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
-import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
-import com.dnfapps.arrmatey.model.InfoItem
-import com.dnfapps.arrmatey.shared.*
-import com.dnfapps.arrmatey.ui.components.InfoArea
+import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsUiState
+import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsViewModel
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.close
+import com.dnfapps.arrmatey.shared.delete
+import com.dnfapps.arrmatey.shared.pause
+import com.dnfapps.arrmatey.shared.resume
 import com.dnfapps.arrmatey.ui.components.downloads.details.FilesTabContent
 import com.dnfapps.arrmatey.ui.components.downloads.details.OverviewTabContent
 import com.dnfapps.arrmatey.ui.components.downloads.details.PeersTabContent
 import com.dnfapps.arrmatey.ui.components.downloads.details.TrackersTabContent
 import com.dnfapps.arrmatey.utils.mokoString
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +57,10 @@ fun DownloadDetailsSheet(
     onResume: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: DownloadDetailsViewModel = koinViewModel(
+        key = "${item.client.id}:${item.id}",
+        parameters = { parametersOf(item) },
+    ),
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -72,6 +73,7 @@ fun DownloadDetailsSheet(
             onPause = onPause,
             onResume = onResume,
             onDelete = onDelete,
+            viewModel = viewModel,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
@@ -88,14 +90,20 @@ fun DownloadDetailsContent(
     onResume: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    details: DownloadItemDetails? = null,
-    files: List<DownloadFile> = emptyList(),
-    trackers: List<DownloadTracker> = emptyList(),
-    peers: List<DownloadPeer> = emptyList(),
+    viewModel: DownloadDetailsViewModel = koinViewModel(
+        key = "${item.client.id}:${item.id}",
+        parameters = { parametersOf(item) },
+    ),
     onClose: (() -> Unit)? = null,
 ) {
-    var selectedTab by remember { mutableStateOf(DownloadDetailsTab.OVERVIEW) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val successState = uiState as? DownloadDetailsUiState.Success
+    val selectedTab = successState?.activeTab ?: DownloadDetailsTab.OVERVIEW
     val tabs = remember { DownloadDetailsTab.entries }
+    val details = successState?.details
+    val files = successState?.files ?: emptyList()
+    val trackers = successState?.trackers ?: emptyList()
+    val peers = successState?.peers ?: emptyList()
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
@@ -123,12 +131,12 @@ fun DownloadDetailsContent(
         PrimaryScrollableTabRow(
             selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
             modifier = Modifier.fillMaxWidth(),
-            edgePadding = 16.dp
+            edgePadding = 16.dp,
         ) {
             tabs.forEach { tab ->
                 Tab(
                     selected = selectedTab == tab,
-                    onClick = { selectedTab = tab },
+                    onClick = { viewModel.selectTab(tab) },
                     text = {
                         Text(
                             text = mokoString(tab.resource),

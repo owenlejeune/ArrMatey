@@ -1,8 +1,3 @@
-//
-//  DownloadsTab.swift
-//  iosApp
-//
-
 import SwiftUI
 import Shared
 
@@ -11,12 +6,12 @@ struct DownloadsTab: View {
     @StateObject private var viewModel = DownloadQueueViewModelS()
     @StateObject private var clientsViewModel = DownloadClientsViewModelS()
     @EnvironmentObject private var navigation: NavigationManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var deleteTarget: DownloadItem? = nil
     @State private var deleteId: String? = nil
     @State private var showDeleteConfirm: Bool = false
     @State private var detailsItem: DownloadItem? = nil
-    @State private var layoutMode: DownloadLayoutMode = .standard
     @State private var searchQuery: String = ""
     @State private var toastMessage: String? = nil
 
@@ -33,6 +28,20 @@ struct DownloadsTab: View {
                 } else if !viewModel.hasLoaded {
                     ProgressView()
                         .scaleEffect(2)
+                } else if horizontalSizeClass == .regular {
+                    HStack(spacing: 0) {
+                        queueContent
+                            .frame(maxWidth: detailsItem != nil ? 440 : .infinity)
+                        if let selected = detailsItem {
+                            Divider()
+                            DownloadDetailsView(
+                                item: selected,
+                                speedHistory: viewModel.speedHistory[selected.id] ?? [],
+                                onClose: { detailsItem = nil }
+                            )
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
                 } else {
                     queueContent
                 }
@@ -57,7 +66,7 @@ struct DownloadsTab: View {
         .onChange(of: viewModel.isCommandError) { _, isError in
             if isError {
                 let error = viewModel.commandState as? DownloadClientCommandStateError
-                toastMessage = error?.message ?? MR.strings().error.localized()
+                toastMessage = error?.messageResource?.localized() ?? error?.message ?? MR.strings().error.localized()
                 deleteTarget = nil
                 deleteId = nil
                 viewModel.resetCommandState()
@@ -106,10 +115,13 @@ struct DownloadsTab: View {
                 Text(deleteTarget?.name ?? "")
             }
         }
-        .sheet(item: $detailsItem) { item in
+        .sheet(item: Binding(
+            get: { horizontalSizeClass == .regular ? nil : detailsItem },
+            set: { detailsItem = $0 }
+        )) { item in
             DownloadDetailsView(
                 item: item,
-                speedHistory: [],
+                speedHistory: viewModel.speedHistory[item.id] ?? [],
                 onClose: { detailsItem = nil }
             )
         }
@@ -162,7 +174,10 @@ struct DownloadsTab: View {
                         get: { viewModel.sortState.sortOrder },
                         set: { viewModel.updateSortOrder($0) }
                     ),
-                    layoutMode: $layoutMode,
+                    layoutMode: Binding(
+                        get: { viewModel.layoutMode },
+                        set: { viewModel.setLayoutMode($0) }
+                    ),
                     availableTags: viewModel.downloadQueueState.queueItems.flatMap { $0.tags }.unique().sorted(),
                     onToggleStatus: { viewModel.toggleStatusFilter(status: $0) },
                     onToggleTag: { viewModel.toggleTagFilter(tag: $0) },
@@ -223,6 +238,84 @@ struct DownloadsTab: View {
             if viewModel.downloadQueueState.queueItems.isEmpty {
                 emptyView
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if horizontalSizeClass == .regular && viewModel.layoutMode == .table {
+                ScrollView([.horizontal, .vertical]) {
+                    VStack(spacing: 0) {
+                        HStack(spacing: 12) {
+                            Text(MR.strings().name.localized()).bold().frame(minWidth: 200, alignment: .leading)
+                            Text(MR.strings().status.localized()).bold().frame(width: 90, alignment: .leading)
+                            Text(MR.strings().progress.localized()).bold().frame(width: 140, alignment: .leading)
+                            Text(MR.strings().speeds.localized()).bold().frame(width: 130, alignment: .leading)
+                            Text(MR.strings().eta_ratio.localized()).bold().frame(width: 100, alignment: .leading)
+                            if clientsViewModel.downloadClientsState.downloadClients.count > 1 {
+                                Text(MR.strings().client.localized()).bold().frame(width: 90, alignment: .leading)
+                            }
+                        }
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground))
+
+                        Divider()
+
+                        ForEach(viewModel.downloadQueueState.queueItems, id: \.id) { item in
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.name).font(.subheadline.bold()).lineLimit(1)
+                                    if !item.category.isEmpty {
+                                        Text(item.category).font(.caption2).foregroundColor(.secondary)
+                                    }
+                                }
+                                .frame(minWidth: 200, alignment: .leading)
+
+                                Text(item.status.resource.localized())
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.accentColor.opacity(0.15))
+                                    .foregroundColor(.accentColor)
+                                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                                    .frame(width: 90, alignment: .leading)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    ProgressView(value: item.progress)
+                                    Text("\(Int(item.progress * 100))% • \(item.size.bytesAsFileSizeString())")
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                }
+                                .frame(width: 140, alignment: .leading)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("↓ \(item.downloadSpeed.bytesAsFileSizeString())/s").font(.caption2.bold()).foregroundColor(.primary)
+                                    Text("↑ \(item.uploadSpeed.bytesAsFileSizeString())/s").font(.caption2).foregroundColor(.secondary)
+                                }
+                                .frame(width: 130, alignment: .leading)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.eta > 0 ? (item.etaString.isEmpty ? "\(item.eta)s" : item.etaString) : "—").font(.caption2).foregroundColor(.secondary)
+                                    if let r = item.ratio, r > 0 {
+                                        Text("\(MR.strings().ratio.localized()): \(String(format: "%.2f", r))").font(.caption2).foregroundColor(.secondary)
+                                    }
+                                }
+                                .frame(width: 100, alignment: .leading)
+
+                                if clientsViewModel.downloadClientsState.downloadClients.count > 1 {
+                                    Text(item.client.label).font(.caption2).foregroundColor(.secondary).frame(width: 90, alignment: .leading)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(detailsItem?.id == item.id ? Color.accentColor.opacity(0.1) : Color.clear)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                detailsItem = item
+                            }
+
+                            Divider()
+                        }
+                    }
+                }
             } else {
                 List {
                     ForEach(viewModel.downloadQueueState.queueItems, id: \.id) { item in
@@ -236,20 +329,59 @@ struct DownloadsTab: View {
                                     }
                             }
 
-                            DownloadQueueItemView(
-                                item: item,
-                                showClientInfo: clientsViewModel.downloadClientsState.downloadClients.count > 1
-                            )
-                            .onTapGesture {
-                                if viewModel.isInSelectionMode {
-                                    viewModel.toggleItemSelection(item.id)
-                                } else {
-                                    detailsItem = item
+                            if viewModel.layoutMode == .compact {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(item.name)
+                                            .font(.subheadline.bold())
+                                            .lineLimit(1)
+                                        Spacer()
+                                        Text("\(Int(item.progress * 100))%")
+                                            .font(.caption.bold())
+                                            .foregroundColor(.accentColor)
+                                    }
+                                    ProgressView(value: item.progress)
+                                    HStack {
+                                        Text("\(item.size.bytesAsFileSizeString()) | \(item.downloadSpeed.bytesAsFileSizeString())/s")
+                                            .font(.caption2)
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        if let sessionUp = item.uploadedSession?.int64Value, sessionUp > 0 {
+                                            Text("↑ \(sessionUp.bytesAsFileSizeString())")
+                                                .font(.caption2)
+                                                .foregroundColor(.orange)
+                                        }
+                                    }
                                 }
-                            }
-                            .onLongPressGesture {
-                                viewModel.toggleItemSelection(item.id)
-                                viewModel.enterSelectionMode()
+                                .padding(.vertical, 4)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    if viewModel.isInSelectionMode {
+                                        viewModel.toggleItemSelection(item.id)
+                                    } else {
+                                        detailsItem = item
+                                    }
+                                }
+                                .onLongPressGesture {
+                                    viewModel.toggleItemSelection(item.id)
+                                    viewModel.enterSelectionMode()
+                                }
+                            } else {
+                                DownloadQueueItemView(
+                                    item: item,
+                                    showClientInfo: clientsViewModel.downloadClientsState.downloadClients.count > 1
+                                )
+                                .onTapGesture {
+                                    if viewModel.isInSelectionMode {
+                                        viewModel.toggleItemSelection(item.id)
+                                    } else {
+                                        detailsItem = item
+                                    }
+                                }
+                                .onLongPressGesture {
+                                    viewModel.toggleItemSelection(item.id)
+                                    viewModel.enterSelectionMode()
+                                }
                             }
                         }
                         .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
@@ -264,7 +396,7 @@ struct DownloadsTab: View {
                                         viewModel.pauseDownload(item.id)
                                     }
                                 } label: {
-                                    Label(item.status.isPaused ? "Resume" : "Pause", systemImage: item.status.isPaused ? "play.fill" : "pause.fill")
+                                    Label(item.status.isPaused ? MR.strings().resume.localized() : MR.strings().pause.localized(), systemImage: item.status.isPaused ? "play.fill" : "pause.fill")
                                 }
                                 .tint(.blue)
                             }
@@ -276,7 +408,7 @@ struct DownloadsTab: View {
                                     deleteId = item.id
                                     showDeleteConfirm = true
                                 } label: {
-                                    Label("Delete", systemImage: "trash.fill")
+                                    Label(MR.strings().delete.localized(), systemImage: "trash.fill")
                                 }
                             }
                         }

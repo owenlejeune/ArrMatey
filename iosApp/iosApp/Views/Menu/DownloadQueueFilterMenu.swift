@@ -16,6 +16,8 @@ struct DownloadQueueFilterMenu: View {
     let onUpdateExcludeTags: (Bool) -> Void
     let onClearFilters: () -> Void
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     private var activeFiltersCount: Int {
         var count = 0
         if filterState.activeOnly { count += 1 }
@@ -119,11 +121,12 @@ struct DownloadQueueFilterMenu: View {
 
             Section {
                 Menu {
-                    ForEach(DownloadLayoutMode.allCases, id: \.self) { mode in
+                    let effectiveLayoutMode: DownloadLayoutMode = (layoutMode.isLargeScreenOnly && horizontalSizeClass != .regular) ? .standard : layoutMode
+                    ForEach(DownloadLayoutMode.allCases.filter { !$0.isLargeScreenOnly || horizontalSizeClass == .regular }, id: \.self) { mode in
                         Button {
                             layoutMode = mode
                         } label: {
-                            Label(mode.resource.localized(), systemImage: layoutMode == mode ? "checkmark" : "")
+                            Label(mode.resource.localized(), systemImage: effectiveLayoutMode == mode ? "checkmark" : "")
                         }
                     }
                 } label: {

@@ -4,12 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,7 +24,28 @@ import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
 import com.dnfapps.arrmatey.model.InfoItem
-import com.dnfapps.arrmatey.shared.*
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.added_on_label
+import com.dnfapps.arrmatey.shared.availability
+import com.dnfapps.arrmatey.shared.comment
+import com.dnfapps.arrmatey.shared.duration_minutes
+import com.dnfapps.arrmatey.shared.hash_v1
+import com.dnfapps.arrmatey.shared.hash_v2
+import com.dnfapps.arrmatey.shared.information
+import com.dnfapps.arrmatey.shared.is_private
+import com.dnfapps.arrmatey.shared.no
+import com.dnfapps.arrmatey.shared.peers
+import com.dnfapps.arrmatey.shared.pieces
+import com.dnfapps.arrmatey.shared.popularity
+import com.dnfapps.arrmatey.shared.save_path
+import com.dnfapps.arrmatey.shared.seeds
+import com.dnfapps.arrmatey.shared.session_downloaded
+import com.dnfapps.arrmatey.shared.session_uploaded
+import com.dnfapps.arrmatey.shared.time_active
+import com.dnfapps.arrmatey.shared.total
+import com.dnfapps.arrmatey.shared.total_size
+import com.dnfapps.arrmatey.shared.transfer
+import com.dnfapps.arrmatey.shared.yes
 import com.dnfapps.arrmatey.ui.components.InfoArea
 import com.dnfapps.arrmatey.utils.mokoString
 
@@ -40,7 +59,6 @@ fun OverviewTabContent(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Top Status Progress Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -85,8 +103,7 @@ fun OverviewTabContent(
             }
         }
 
-        // Pieces Visualizer
-        details?.pieces?.let { pieces ->
+        details?.pieces?.let {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -114,7 +131,6 @@ fun OverviewTabContent(
             }
         }
 
-        // Information Section
         val infoList = buildList {
             add(InfoItem(mokoString(MR.strings.total_size), item.size.bytesAsFileSizeString()))
             add(InfoItem(mokoString(MR.strings.added_on_label), "${item.addedOn}"))
@@ -130,13 +146,12 @@ fun OverviewTabContent(
             InfoArea(infoList, title = MR.strings.information)
         }
 
-        // Transfer Section
         val transferList = buildList {
-            details?.timeActive?.let { add(InfoItem(mokoString(MR.strings.time_active), "${it / 60}m")) }
+            details?.timeActive?.let { add(InfoItem(mokoString(MR.strings.time_active), mokoString(MR.strings.duration_minutes, (it / 60).toInt()))) }
             item.downloadedSession?.let { add(InfoItem(mokoString(MR.strings.session_downloaded), it.bytesAsFileSizeString())) }
             item.uploadedSession?.let { add(InfoItem(mokoString(MR.strings.session_uploaded), it.bytesAsFileSizeString())) }
-            details?.seedsConnected?.let { add(InfoItem(mokoString(MR.strings.seeds), "$it (${details.seedsTotal ?: 0} total)")) }
-            details?.peersConnected?.let { add(InfoItem(mokoString(MR.strings.peers), "$it (${details.peersTotal ?: 0} total)")) }
+            details?.seedsConnected?.let { add(InfoItem(mokoString(MR.strings.seeds), "$it (${details.seedsTotal ?: 0} ${mokoString(MR.strings.total).lowercase()})")) }
+            details?.peersConnected?.let { add(InfoItem(mokoString(MR.strings.peers), "$it (${details.peersTotal ?: 0} ${mokoString(MR.strings.total).lowercase()})")) }
             details?.availability?.let { add(InfoItem(mokoString(MR.strings.availability), String.format("%.2f", it))) }
             details?.popularity?.let { add(InfoItem(mokoString(MR.strings.popularity), String.format("%.2f", it))) }
         }

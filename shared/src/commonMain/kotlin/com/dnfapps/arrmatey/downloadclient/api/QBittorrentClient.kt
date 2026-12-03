@@ -1,12 +1,18 @@
 package com.dnfapps.arrmatey.downloadclient.api
 
 import com.dnfapps.arrmatey.arr.api.model.ArrDiskSpace
+import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
+import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentFile
+import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentPeersResponse
+import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentProperties
 import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentSyncMetadataResponse
 import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentTorrent
+import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentTracker
 import com.dnfapps.arrmatey.downloadclient.api.model.QBittorrentTransferInfoResponse
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientSystemOverview
 import com.dnfapps.arrmatey.downloadclient.model.DownloadFile
+import com.dnfapps.arrmatey.downloadclient.model.DownloadFilePriority
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
@@ -173,6 +179,101 @@ class QBittorrentClient(
                 alltimeUploaded = serverState?.alltimeUl,
             ),
         )
+    }
+
+    override suspend fun getDownloadDetails(id: String): NetworkResult<DownloadItemDetails> = authenticatedCall {
+        httpClient.safeGet<QBittorrentProperties>("api/v2/torrents/properties?hash=$id").map { props ->
+            DownloadItemDetails(
+                id = id,
+                hashV1 = id,
+                savePath = props.savePath.takeIf { it.isNotBlank() },
+                comment = props.comment.takeIf { it.isNotBlank() },
+                pieces = if (props.piecesNum > 0) "${props.piecesHave} / ${props.piecesNum} (${props.pieceSize.bytesAsFileSizeString()})" else null,
+                completedOn = props.completionDate.takeIf { it > 0 },
+                createdBy = props.createdBy.takeIf { it.isNotBlank() },
+                createdOn = props.creationDate.takeIf { it > 0 },
+                timeActive = props.timeElapsed.takeIf { it > 0 },
+                seedingTime = props.seedingTime.takeIf { it > 0 },
+                downloadedSession = props.totalDownloadedSession.takeIf { it > 0 },
+                uploadedSession = props.totalUploadedSession.takeIf { it > 0 },
+                reannounceIn = props.reannounce.takeIf { it > 0 },
+                connections = props.nbConnections,
+                maxConnections = props.nbConnectionsLimit,
+                seedsConnected = props.seeds,
+                seedsTotal = props.seedsTotal,
+                peersConnected = props.peers,
+                peersTotal = props.peersTotal,
+                wastedBytes = props.totalWasted.takeIf { it > 0 },
+                availability = props.shareRatio,
+            )
+        }
+    }
+
+    override suspend fun getDownloadFiles(id: String): NetworkResult<List<DownloadFile>> = authenticatedCall {
+        httpClient.safeGet<List<QBittorrentFile>>("api/v2/torrents/files?hash=$id").map { files ->
+            files.map { file ->
+                DownloadFile(
+                    id = file.index.toString(),
+                    name = file.name.substringAfterLast('/'),
+                    path = file.name,
+                    size = file.size,
+                    downloaded = (file.size.toDouble() * file.progress).toLong(),
+                    progress = file.progress,
+                    priority = when (file.priority) {
+                        0 -> DownloadFilePriority.DONT_DOWNLOAD
+                        6, 7 -> DownloadFilePriority.HIGH
+                        else -> DownloadFilePriority.NORMAL
+                    },
+                )
+            }
+        }
+    }
+
+    override suspend fun getDownloadTrackers(id: String): NetworkResult<List<DownloadTracker>> = authenticatedCall {
+        httpClient.safeGet<List<QBittorrentTracker>>("api/v2/torrents/trackers?hash=$id").map { trackers ->
+            trackers
+                .filter { it.url.startsWith("http") || it.url.startsWith("udp") }
+                .map { tracker ->
+                    DownloadTracker(
+                        url = tracker.url,
+                        status = when (tracker.status) {
+                            0 -> "Disabled"
+                            1 -> "Not contacted"
+                            2 -> "Working"
+                            3 -> "Updating"
+                            else -> tracker.msg.ifBlank { "Unknown" }
+                        },
+                        message = tracker.msg,
+                        peers = tracker.numPeers,
+                        seeds = tracker.numSeeds,
+                        leeches = tracker.numLeeches,
+                        downloaded = tracker.numDownloaded,
+                    )
+                }
+        }
+    }
+
+    override suspend fun getDownloadPeers(id: String): NetworkResult<List<DownloadPeer>> = authenticatedCall {
+        val result = httpClient.safeGet<QBittorrentPeersResponse>("api/v2/sync/torrentPeers?rid=0&hash=$id")
+        when (result) {
+            is NetworkResult.Success -> {
+                val peers = result.data.peers.values.map { peer ->
+                    DownloadPeer(
+                        ip = peer.ip,
+                        port = peer.port,
+                        client = peer.client,
+                        country = peer.country,
+                        downloadSpeed = peer.downSpeed,
+                        uploadSpeed = peer.upSpeed,
+                        progress = peer.progress,
+                        flags = peer.flags,
+                    )
+                }
+                NetworkResult.Success(peers)
+            }
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> result
+        }
     }
 
     // Re-login and retry once on 401/403 so an expired session cookie recovers automatically.

@@ -102,6 +102,7 @@ import com.dnfapps.arrmatey.discover.viewmodel.UnifiedSearchViewModel
 import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientManager
 import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientRepository
 import com.dnfapps.arrmatey.downloadclient.service.DownloadQueueService
+import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.usecase.CreateDownloadClientUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.DeleteDownloadClientUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.DeleteDownloadUseCase
@@ -119,6 +120,7 @@ import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientUseCase
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientDashboardViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientSettingsViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientsViewModel
+import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadQueueViewModel
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
@@ -628,6 +630,9 @@ val viewModelModule =
         viewModelOf(::ProwlarrIndexersViewModel)
         viewModelOf(::ProwlarrSearchViewModel)
         viewModelOf(::DownloadQueueViewModel)
+        viewModel { (item: DownloadItem) ->
+            DownloadDetailsViewModel(item, get())
+        }
         viewModel { (clientId: Long?) ->
             DownloadClientSettingsViewModel(clientId, get(), get(), get(), get(), get(), get())
         }

@@ -6,6 +6,8 @@ import com.dnfapps.arrmatey.arr.state.ContentFilter
 import com.dnfapps.arrmatey.compose.DashboardCards
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
+import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
 
@@ -41,6 +43,8 @@ object PreferenceDefaults {
     // Download Client
     val DOWNLOAD_CLIENT_SORT_BY: SortBy = SortBy.Title
     val DOWNLOAD_CLIENT_SORT_ORDER: SortOrder = SortOrder.Asc
+    val DOWNLOAD_CLIENT_LAYOUT_MODE: DownloadLayoutMode = DownloadLayoutMode.STANDARD
+    val DOWNLOAD_CLIENT_GROUP_BY_MODE: DownloadGroupByMode = DownloadGroupByMode.NONE
     const val DOWNLOAD_DELETE_FILES: Boolean = false
 
     // Queue Item Removal

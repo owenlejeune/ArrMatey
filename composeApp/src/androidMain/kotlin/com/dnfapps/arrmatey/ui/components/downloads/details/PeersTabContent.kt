@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
+import com.dnfapps.arrmatey.entensions.ARROW_DOWN
+import com.dnfapps.arrmatey.entensions.ARROW_UP
 
 @Composable
 fun PeersTabContent(
@@ -54,7 +56,7 @@ fun PeersTabContent(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "↓ ${peer.downloadSpeed.bytesAsFileSizeString()}/s  ↑ ${peer.uploadSpeed.bytesAsFileSizeString()}/s  •  ${(peer.progress * 100).toInt()}%",
+                        text = "$ARROW_DOWN ${peer.downloadSpeed.bytesAsFileSizeString()}/s  $ARROW_UP ${peer.uploadSpeed.bytesAsFileSizeString()}/s  •  ${(peer.progress * 100).toInt()}%",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )

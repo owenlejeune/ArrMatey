@@ -1,8 +1,3 @@
-//
-//  DownloadQueueViewModelS.swift
-//  iosApp
-//
-
 import Shared
 import SwiftUI
 
@@ -25,6 +20,8 @@ class DownloadQueueViewModelS: ObservableObject {
     @Published private(set) var selectionCount: Int32 = 0
     @Published private(set) var selectedItems: Set<String> = []
     @Published private(set) var selectedItem: DownloadItem? = nil
+    @Published private(set) var layoutMode: DownloadLayoutMode = .standard
+    @Published private(set) var speedHistory: [String: [Pair<KotlinLong, KotlinLong>]] = [:]
 
     init() {
         self.viewModel = KoinBridge.shared.getDownloadQueueViewModel()
@@ -59,6 +56,18 @@ class DownloadQueueViewModelS: ObservableObject {
             owner.selectedItems = Set(items.compactMap { $0 as? String })
         }
         viewModel.selectedItem.observeAsync(on: self, to: \.selectedItem)
+        viewModel.layoutMode.observeAsync(on: self, to: \.layoutMode)
+        viewModel.speedHistory.observeAsync(on: self) { owner, map in
+            owner.speedHistory = map as? [String: [Pair<KotlinLong, KotlinLong>]] ?? [:]
+        }
+    }
+
+    func setLayoutMode(_ mode: DownloadLayoutMode) {
+        viewModel.setLayoutMode(mode: mode)
+    }
+
+    func setGroupByMode(_ mode: DownloadGroupByMode) {
+        viewModel.setGroupByMode(mode: mode)
     }
     
     func refresh() {

@@ -21,6 +21,10 @@ import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientPreferenc
 import com.dnfapps.arrmatey.extensions.orderedSortedWith
 import com.dnfapps.arrmatey.instances.usecase.ObserveDownloadClientPreferencesUseCase
 import com.dnfapps.arrmatey.model.OperationStatus
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.download_item_no_longer_available
+import com.dnfapps.arrmatey.shared.no_items_available_for_action
+import com.dnfapps.arrmatey.shared.operation_failed
 import com.dnfapps.arrmatey.utils.MultiSelectState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,6 +35,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -116,11 +123,23 @@ class DownloadQueueViewModel(
     private val _commandState = MutableStateFlow<DownloadClientCommandState>(DownloadClientCommandState.Initial)
     val commandState: StateFlow<DownloadClientCommandState> = _commandState.asStateFlow()
 
-    private val _layoutMode = MutableStateFlow(DownloadLayoutMode.STANDARD)
-    val layoutMode: StateFlow<DownloadLayoutMode> = _layoutMode.asStateFlow()
+    val layoutMode: StateFlow<DownloadLayoutMode> =
+        sortState
+            .map { it.layoutMode }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = DownloadLayoutMode.STANDARD,
+            )
 
-    private val _groupByMode = MutableStateFlow(DownloadGroupByMode.NONE)
-    val groupByMode: StateFlow<DownloadGroupByMode> = _groupByMode.asStateFlow()
+    val groupByMode: StateFlow<DownloadGroupByMode> =
+        sortState
+            .map { it.groupByMode }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = DownloadGroupByMode.NONE,
+            )
 
     private val _selectedItemForDetails = MutableStateFlow<DownloadItem?>(null)
     val selectedItemForDetails: StateFlow<DownloadItem?> = _selectedItemForDetails.asStateFlow()
@@ -130,11 +149,11 @@ class DownloadQueueViewModel(
     val speedHistory: StateFlow<Map<String, List<Pair<Long, Long>>>> = _speedHistory.asStateFlow()
 
     fun setLayoutMode(mode: DownloadLayoutMode) {
-        _layoutMode.value = mode
+        safeSavePreference { it.copy(layoutMode = mode) }
     }
 
     fun setGroupByMode(mode: DownloadGroupByMode) {
-        _groupByMode.value = mode
+        safeSavePreference { it.copy(groupByMode = mode) }
     }
 
     fun selectItemForDetails(item: DownloadItem?) {
@@ -170,6 +189,19 @@ class DownloadQueueViewModel(
         )
 
     init {
+        downloadQueueService.allTransfers
+            .onEach { bundle ->
+                bundle.queueItems.forEach { item ->
+                    val history = speedHistoryMap.getOrPut(item.id) { mutableListOf() }
+                    history.add(Pair(item.downloadSpeed, item.uploadSpeed))
+                    if (history.size > 30) {
+                        history.removeAt(0)
+                    }
+                }
+                _speedHistory.value = speedHistoryMap.mapValues { it.value.toList() }
+            }
+            .launchIn(viewModelScope)
+
         viewModelScope.launch {
             _isRefreshing.value = true
             downloadQueueService.manualRefresh()
@@ -222,7 +254,7 @@ class DownloadQueueViewModel(
             if (clientId == null) {
                 _commandState.value =
                     DownloadClientCommandState.Error(
-                        message = "Download item no longer available",
+                        messageResource = MR.strings.download_item_no_longer_available,
                     )
                 return@launch
             }
@@ -290,7 +322,7 @@ class DownloadQueueViewModel(
             if (idsByClient.isEmpty()) {
                 _commandState.value =
                     DownloadClientCommandState.Error(
-                        message = "No items available for this action",
+                        messageResource = MR.strings.no_items_available_for_action,
                     )
                 exitSelectionMode()
                 return@launch
@@ -322,7 +354,8 @@ class DownloadQueueViewModel(
                             errors
                                 .mapNotNull { it.message }
                                 .joinToString("; ")
-                                .ifBlank { "Operation failed" },
+                                .ifBlank { null },
+                            messageResource = if (errors.any { !it.message.isNullOrBlank() }) null else MR.strings.operation_failed,
                             cause = errors.first().cause,
                         )
                 }
