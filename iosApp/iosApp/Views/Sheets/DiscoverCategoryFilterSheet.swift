@@ -53,8 +53,8 @@ struct DiscoverCategoryFilterSheet: View {
                                     onFilterStateChanged(DiscoverFilterState(
                                         sortBy: filterState.sortBy,
                                         sortOrder: newOrder,
-                                        selectedGenreId: filterState.selectedGenreId,
-                                        selectedLanguage: filterState.selectedLanguage,
+                                        selectedGenreIds: filterState.selectedGenreIds,
+                                        selectedLanguages: filterState.selectedLanguages,
                                         hideInLibrary: filterState.hideInLibrary
                                     ))
                                 }
@@ -72,8 +72,8 @@ struct DiscoverCategoryFilterSheet: View {
                                         onFilterStateChanged(DiscoverFilterState(
                                             sortBy: option,
                                             sortOrder: filterState.sortOrder,
-                                            selectedGenreId: filterState.selectedGenreId,
-                                            selectedLanguage: filterState.selectedLanguage,
+                                            selectedGenreIds: filterState.selectedGenreIds,
+                                            selectedLanguages: filterState.selectedLanguages,
                                             hideInLibrary: filterState.hideInLibrary
                                         ))
                                     }
@@ -89,37 +89,24 @@ struct DiscoverCategoryFilterSheet: View {
                                 .font(.headline)
 
                             FlowLayout(spacing: 8) {
-                                let isAllGenresSelected = filterState.selectedGenreId == nil
+                                let isAllGenresSelected = filterState.selectedGenreIds.isEmpty
                                 FilterChipView(
                                     title: MR.strings().all_genres.localized(),
                                     icon: isAllGenresSelected ? "checkmark" : nil,
                                     isSelected: isAllGenresSelected,
                                     action: {
-                                        onFilterStateChanged(DiscoverFilterState(
-                                            sortBy: filterState.sortBy,
-                                            sortOrder: filterState.sortOrder,
-                                            selectedGenreId: nil,
-                                            selectedLanguage: filterState.selectedLanguage,
-                                            hideInLibrary: filterState.hideInLibrary
-                                        ))
+                                        onFilterStateChanged(filterState.clearGenres())
                                     }
                                 )
 
                                 ForEach(displayGenres, id: \.id) { genre in
-                                    let isSelected = filterState.selectedGenreId?.intValue == genre.id
+                                    let isSelected = filterState.isGenreSelected(genreId: Int32(genre.id))
                                     FilterChipView(
                                         title: genre.name,
                                         icon: isSelected ? "checkmark" : nil,
                                         isSelected: isSelected,
                                         action: {
-                                            let newGenreId: KotlinInt? = isSelected ? nil : KotlinInt(integerLiteral: genre.id)
-                                            onFilterStateChanged(DiscoverFilterState(
-                                                sortBy: filterState.sortBy,
-                                                sortOrder: filterState.sortOrder,
-                                                selectedGenreId: newGenreId,
-                                                selectedLanguage: filterState.selectedLanguage,
-                                                hideInLibrary: filterState.hideInLibrary
-                                            ))
+                                            onFilterStateChanged(filterState.toggleGenre(genreId: Int32(genre.id)))
                                         }
                                     )
                                 }
@@ -134,37 +121,24 @@ struct DiscoverCategoryFilterSheet: View {
                                 .font(.headline)
 
                             FlowLayout(spacing: 8) {
-                                let isAllLangsSelected = filterState.selectedLanguage == nil
+                                let isAllLangsSelected = filterState.selectedLanguages.isEmpty
                                 FilterChipView(
                                     title: MR.strings().all_languages.localized(),
                                     icon: isAllLangsSelected ? "checkmark" : nil,
                                     isSelected: isAllLangsSelected,
                                     action: {
-                                        onFilterStateChanged(DiscoverFilterState(
-                                            sortBy: filterState.sortBy,
-                                            sortOrder: filterState.sortOrder,
-                                            selectedGenreId: filterState.selectedGenreId,
-                                            selectedLanguage: nil,
-                                            hideInLibrary: filterState.hideInLibrary
-                                        ))
+                                        onFilterStateChanged(filterState.clearLanguages())
                                     }
                                 )
 
                                 ForEach(displayLanguages, id: \.code) { lang in
-                                    let isSelected = filterState.selectedLanguage?.caseInsensitiveCompare(lang.code) == .orderedSame
+                                    let isSelected = filterState.isLanguageSelected(language: lang.code)
                                     FilterChipView(
                                         title: lang.name,
                                         icon: isSelected ? "checkmark" : nil,
                                         isSelected: isSelected,
                                         action: {
-                                            let newLang: String? = isSelected ? nil : lang.code
-                                            onFilterStateChanged(DiscoverFilterState(
-                                                sortBy: filterState.sortBy,
-                                                sortOrder: filterState.sortOrder,
-                                                selectedGenreId: filterState.selectedGenreId,
-                                                selectedLanguage: newLang,
-                                                hideInLibrary: filterState.hideInLibrary
-                                            ))
+                                            onFilterStateChanged(filterState.toggleLanguage(language: lang.code))
                                         }
                                     )
                                 }
@@ -180,8 +154,8 @@ struct DiscoverCategoryFilterSheet: View {
                                 onFilterStateChanged(DiscoverFilterState(
                                     sortBy: filterState.sortBy,
                                     sortOrder: filterState.sortOrder,
-                                    selectedGenreId: filterState.selectedGenreId,
-                                    selectedLanguage: filterState.selectedLanguage,
+                                    selectedGenreIds: filterState.selectedGenreIds,
+                                    selectedLanguages: filterState.selectedLanguages,
                                     hideInLibrary: newValue
                                 ))
                             }
