@@ -34,5 +34,20 @@ data class DownloadClientConfigurationUiState(
     val localNetworkConfigured: Boolean
         get() = localNetworkEnabled && localNetworkSsids.isNotEmpty() && localNetworkEndpoint.isNotBlank()
 
+    val hasUnsavedDraft: Boolean
+        get() = label.isNotBlank() ||
+            url.isNotBlank() ||
+            username.isNotBlank() ||
+            password.isNotBlank() ||
+            apiKey.isNotBlank() ||
+            noApiKeyRequired ||
+            headers.isNotEmpty() ||
+            localNetworkEnabled ||
+            localNetworkEndpoint.isNotBlank() ||
+            localNetworkSsids.isNotEmpty() ||
+            showExternalIpAddress ||
+            tlsTrustMode != TlsTrustMode.SystemDefault ||
+            !customCaCertificate.isNullOrBlank()
+
     constructor() : this(label = "") // ios overload
 }

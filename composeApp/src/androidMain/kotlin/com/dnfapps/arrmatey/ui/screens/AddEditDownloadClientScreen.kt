@@ -104,19 +104,19 @@ fun AddEditDownloadClientScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var conflictFields by remember { mutableStateOf<List<DownloadClientConflictField>>(emptyList()) }
 
-    // Add mode reuses one ViewModel (key = null), so clear the last attempt on each new visit. rememberSaveable
-    // keeps a config change (rotation, fold/unfold) from wiping a half-filled form.
-    var formCleared by rememberSaveable { mutableStateOf(false) }
+    // Keep unsaved form fields across rotation and navigating away; clear only on save or Clear button.
     LaunchedEffect(Unit) {
-        if (clientId == null && !formCleared) viewModel.reset()
-        formCleared = true
         viewModel.resetMutationState()
     }
 
     LaunchedEffect(uiState.mutationState) {
         when (val state = uiState.mutationState) {
             is DownloadClientMutationState.Success -> {
-                viewModel.resetMutationState()
+                if (clientId == null) {
+                    viewModel.reset()
+                } else {
+                    viewModel.resetMutationState()
+                }
                 onBack()
             }
             is DownloadClientMutationState.Conflict -> {
@@ -169,6 +169,13 @@ fun AddEditDownloadClientScreen(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = null,
                             )
+                        }
+                    } else if (uiState.hasUnsavedDraft) {
+                        TextButton(
+                            onClick = { viewModel.reset() },
+                            enabled = !uiState.isTesting,
+                        ) {
+                            Text(text = mokoString(MR.strings.clear))
                         }
                     }
                     FilledTonalButton(
@@ -332,7 +339,7 @@ fun AddEditDownloadClientScreen(
                             enabled = !uiState.noApiKeyRequired,
                         )
 
-                        var showPassword by remember { mutableStateOf(false) }
+                        var showPassword by rememberSaveable { mutableStateOf(false) }
                         AMOutlinedTextField(
                             value = uiState.password,
                             onValueChange = { viewModel.updatePassword(it) },

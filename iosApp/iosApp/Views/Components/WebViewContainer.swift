@@ -111,7 +111,7 @@ struct WebViewContainer: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-            let allowTrust = parent.allowSelfSignedCerts || parent.tlsTrustMode == .customCaCertificate || parent.trustUserCertificates
+            let allowTrust = parent.allowSelfSignedCerts || parent.tlsTrustMode != .systemDefault || parent.trustUserCertificates
             if allowTrust && challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
                 if let serverTrust = challenge.protectionSpace.serverTrust {
                     completionHandler(.useCredential, URLCredential(trust: serverTrust))
@@ -122,7 +122,7 @@ struct WebViewContainer: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-            let allowTrust = parent.allowSelfSignedCerts || parent.tlsTrustMode == .customCaCertificate || parent.trustUserCertificates
+            let allowTrust = parent.allowSelfSignedCerts || parent.tlsTrustMode != .systemDefault || parent.trustUserCertificates
             if allowTrust && challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
                 if let serverTrust = challenge.protectionSpace.serverTrust {
                     completionHandler(.useCredential, URLCredential(trust: serverTrust))

@@ -175,9 +175,11 @@ class ArrImageLoader(
         ImageLoader
             .Builder(context)
             .components {
-                add(KtorNetworkFetcherFactory(httpClient = {
-                    httpClientFactory.createGeneric()
-                }))
+                add(
+                    KtorNetworkFetcherFactory(httpClient = {
+                        httpClientFactory.createGeneric()
+                    }),
+                )
                 add(apiKeyInterceptor)
             }
             .memoryCache {

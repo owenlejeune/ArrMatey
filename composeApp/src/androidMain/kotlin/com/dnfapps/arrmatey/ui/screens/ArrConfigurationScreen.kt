@@ -4,8 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -37,10 +35,7 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandCircleDown
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.WifiFind
-import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +77,7 @@ import com.dnfapps.arrmatey.instances.model.HeaderRestrictionType
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.instances.state.AddInstanceUiState
 import com.dnfapps.arrmatey.isDebug
 import com.dnfapps.arrmatey.permissions.rememberLocationPermissionHandler
@@ -88,10 +85,10 @@ import com.dnfapps.arrmatey.permissions.rememberNotificationPermissionHandler
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
-import com.dnfapps.arrmatey.ui.components.SecurityTlsArea
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledCheckbox
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
+import com.dnfapps.arrmatey.ui.components.SecurityTlsArea
 import com.dnfapps.arrmatey.utils.MokoStrings
 import com.dnfapps.arrmatey.utils.getNetworkUtils
 import com.dnfapps.arrmatey.utils.isValidUrl
@@ -131,10 +128,10 @@ fun ArrConfigurationScreen(
 ) {
     val context = LocalContext.current
 
-    var localEmail by remember { mutableStateOf("") }
-    var localPassword by remember { mutableStateOf("") }
-    var jellyfinUsername by remember { mutableStateOf("") }
-    var jellyfinPassword by remember { mutableStateOf("") }
+    var localEmail by rememberSaveable { mutableStateOf("") }
+    var localPassword by rememberSaveable { mutableStateOf("") }
+    var jellyfinUsername by rememberSaveable { mutableStateOf("") }
+    var jellyfinPassword by rememberSaveable { mutableStateOf("") }
 
     val apiEndpoint = uiState.apiEndpoint
     val apiKey = uiState.apiKey

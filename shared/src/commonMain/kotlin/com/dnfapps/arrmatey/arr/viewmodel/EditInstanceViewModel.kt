@@ -217,7 +217,7 @@ class EditInstanceViewModel(
         }
         _uiState.update { it.copy(isAuthenticating = true, authError = null) }
         viewModelScope.launch {
-            when (val res = seerrAuthUseCase.loginLocal(state.apiEndpoint, state.headers, email, pass)) {
+            when (val res = seerrAuthUseCase.loginLocal(state.apiEndpoint, state.headers, email, pass, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -320,7 +320,7 @@ class EditInstanceViewModel(
         }
         _uiState.update { it.copy(isAuthenticating = true, authError = null) }
         viewModelScope.launch {
-            when (val res = seerrAuthUseCase.loginPlex(state.apiEndpoint, state.headers, token)) {
+            when (val res = seerrAuthUseCase.loginPlex(state.apiEndpoint, state.headers, token, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -352,7 +352,7 @@ class EditInstanceViewModel(
         }
         _uiState.update { it.copy(isAuthenticating = true, authError = null) }
         viewModelScope.launch {
-            when (val res = seerrAuthUseCase.loginJellyfin(state.apiEndpoint, state.headers, username, pass)) {
+            when (val res = seerrAuthUseCase.loginJellyfin(state.apiEndpoint, state.headers, username, pass, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -392,7 +392,7 @@ class EditInstanceViewModel(
             )
         }
         quickConnectJob = viewModelScope.launch {
-            when (val initRes = seerrAuthUseCase.initiateJellyfinQuickConnect(state.apiEndpoint, state.headers)) {
+            when (val initRes = seerrAuthUseCase.initiateJellyfinQuickConnect(state.apiEndpoint, state.headers, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     val secret = initRes.data.secret
                     _uiState.update {
@@ -405,7 +405,7 @@ class EditInstanceViewModel(
                     val startTime = Clock.System.now().toEpochMilliseconds()
                     while (!authenticated && (Clock.System.now().toEpochMilliseconds() - startTime < 300_000)) {
                         delay(3000)
-                        when (val checkRes = seerrAuthUseCase.checkJellyfinQuickConnect(state.apiEndpoint, state.headers, secret)) {
+                        when (val checkRes = seerrAuthUseCase.checkJellyfinQuickConnect(state.apiEndpoint, state.headers, secret, state.tlsTrustMode, state.customCaCertificate)) {
                             is NetworkResult.Success -> {
                                 if (checkRes.data.authenticated) {
                                     authenticated = true
@@ -417,7 +417,7 @@ class EditInstanceViewModel(
                         }
                     }
                     if (authenticated) {
-                        when (val authRes = seerrAuthUseCase.authenticateJellyfinQuickConnect(state.apiEndpoint, state.headers, secret)) {
+                        when (val authRes = seerrAuthUseCase.authenticateJellyfinQuickConnect(state.apiEndpoint, state.headers, secret, state.tlsTrustMode, state.customCaCertificate)) {
                             is NetworkResult.Success -> {
                                 _uiState.update {
                                     it.copy(

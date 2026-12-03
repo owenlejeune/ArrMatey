@@ -18,5 +18,13 @@ data class CustomWebpageUiState(
     val saveResult: InsertResult? = null,
     val endpointError: Boolean = false,
 ) {
+    val hasUnsavedDraft: Boolean
+        get() = name.isNotBlank() ||
+            url.isNotBlank() ||
+            headers.isNotEmpty() ||
+            allowSelfSignedCerts ||
+            tlsTrustMode != TlsTrustMode.SystemDefault ||
+            !customCaCertificate.isNullOrBlank()
+
     constructor() : this(0) // empty ios constructor
 }

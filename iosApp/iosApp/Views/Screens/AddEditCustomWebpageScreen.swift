@@ -141,12 +141,18 @@ struct AddEditCustomWebpageScreen: View {
         Section {
             Picker(selection: Binding(
                 get: { effectiveTlsTrustMode },
-                set: { viewModel.setTlsTrustMode($0) }
+                set: { newMode in
+                    if preferencesViewModel.trustUserCertificates && newMode == .systemDefault {
+                        viewModel.setTlsTrustMode(.trustUserCerts)
+                    } else {
+                        viewModel.setTlsTrustMode(newMode)
+                    }
+                }
             )) {
                 ForEach(TlsTrustMode.allCases, id: \.self) { mode in
                     Text(mode.resource.localized())
                         .tag(mode)
-                        .disabled(preferencesViewModel.trustUserCertificates && (mode == .systemDefault || mode == .trustUserCerts))
+                        .disabled(preferencesViewModel.trustUserCertificates && mode == .systemDefault)
                 }
             } label: {
                 EmptyView()
@@ -167,6 +173,10 @@ struct AddEditCustomWebpageScreen: View {
 
                     Button(action: { showFileImporter = true }) {
                         Label(MR.strings().import_certificate_file.localized(), systemImage: "doc.badge.plus")
+                    }
+
+                    if let pem = viewModel.uiState.customCaCertificate, !pem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        CertificateDetailsView(pem: pem)
                     }
                 }
             }

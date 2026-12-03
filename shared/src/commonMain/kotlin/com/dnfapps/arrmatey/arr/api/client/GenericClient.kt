@@ -8,7 +8,6 @@ import com.dnfapps.arrmatey.instances.model.SeerrAuthType
 import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safeGet
-import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 
 class GenericClient(

@@ -316,12 +316,18 @@ struct MediaServerConfigurationSheet: View {
         Section {
             Picker(selection: Binding(
                 get: { effectiveMode },
-                set: { viewModel.updateTlsTrustMode($0) }
+                set: { newMode in
+                    if preferencesViewModel.trustUserCertificates && newMode == .systemDefault {
+                        viewModel.updateTlsTrustMode(.trustUserCerts)
+                    } else {
+                        viewModel.updateTlsTrustMode(newMode)
+                    }
+                }
             )) {
                 ForEach(TlsTrustMode.allCases, id: \.self) { mode in
                     Text(mode.resource.localized())
                         .tag(mode)
-                        .disabled(preferencesViewModel.trustUserCertificates && (mode == .systemDefault || mode == .trustUserCerts))
+                        .disabled(preferencesViewModel.trustUserCertificates && mode == .systemDefault)
                 }
             } label: {
                 EmptyView()
@@ -342,6 +348,10 @@ struct MediaServerConfigurationSheet: View {
 
                     Button(action: { showFileImporter = true }) {
                         Label(MR.strings().import_certificate_file.localized(), systemImage: "doc.badge.plus")
+                    }
+
+                    if let pem = state.customCaCertificate, !pem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        CertificateDetailsView(pem: pem)
                     }
                 }
             }

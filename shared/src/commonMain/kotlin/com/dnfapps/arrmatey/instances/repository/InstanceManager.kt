@@ -53,13 +53,20 @@ class InstanceManager(
         }
     }
 
+    private var lastTrustUserCertificates: Boolean? = null
+
     private fun observeInstances() {
         scope.launch {
-            instanceRepository
-                .observeAllInstances()
-                .collect { instances ->
-                    updateRepositories(instances)
-                }
+            combine(
+                instanceRepository.observeAllInstances(),
+                httpClientFactory.trustUserCertificates,
+            ) { instances, trustUserCerts ->
+                instances to trustUserCerts
+            }.collect { (instances, trustUserCerts) ->
+                val forceRebuild = lastTrustUserCertificates != null && lastTrustUserCertificates != trustUserCerts
+                lastTrustUserCertificates = trustUserCerts
+                updateRepositories(instances, forceRebuild)
+            }
         }
     }
 
@@ -78,9 +85,14 @@ class InstanceManager(
         old.localNetworkSsids != new.localNetworkSsids ||
         old.localNetworkEndpoint != new.localNetworkEndpoint ||
         old.seerrAuthType != new.seerrAuthType ||
-        old.sessionToken != new.sessionToken
+        old.sessionToken != new.sessionToken ||
+        old.tlsTrustMode != new.tlsTrustMode ||
+        old.customCaCertificate != new.customCaCertificate
 
-    private fun updateRepositories(instances: List<Instance>) {
+    private fun updateRepositories(
+        instances: List<Instance>,
+        forceRebuild: Boolean = false,
+    ) {
         val currentRepos = _instanceRepositories.value.toMutableMap()
         val instanceIds = instances.map { it.id }.toSet()
 
@@ -102,7 +114,7 @@ class InstanceManager(
                 } catch (e: Exception) {
                     logger.error(e) { "Failed to create repository for instance ${instance.id} (${instance.type}): ${instance.label}" }
                 }
-            } else if (hasConnectionConfigChanged(existingRepo.instance, instance)) {
+            } else if (forceRebuild || hasConnectionConfigChanged(existingRepo.instance, instance)) {
                 try {
                     existingRepo.close()
                     val httpClient = httpClientFactory.create(instance)
