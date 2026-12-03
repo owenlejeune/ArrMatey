@@ -133,6 +133,12 @@ object ReleaseNotes {
                 title = MR.strings.v21_title,
                 androidContentFile = MR.files.release_1_2_1_txt,
             ),
+            FeatureUpdate(
+                buildCode = 24,
+                version = "1.2.2",
+                title = MR.strings.v22_title,
+                androidContentFile = MR.files.release_1_2_2_txt,
+            ),
         ).sortedByDescending { it.buildCode }
 
     val latestUpdate = updates.maxBy { it.buildCode }

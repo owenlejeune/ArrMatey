@@ -1,0 +1,8 @@
+### New Features
+* Discover Category Filtering & Sorting: Filter Discover "See More" pages by genre, language, and library status, and sort by popularity, rating, release date, or title.
+* Foldable & Desktop Enhancements: Added foldable posture detection, improved two-pane master-detail back navigation, global keyboard shortcuts, pointer hover support, and drag-and-drop backup restore.
+
+### Bug Fixes
+* Search Results: Fixed crashes when search results from intermediary services (such as Mediatrium) return non-library items with non-unique IDs.
+* Sonarr Integration: Fixed Sonarr release date serialization and ensured API version detection runs consistently before all network requests.
+* Chaptarr Library: Fixed a crash when loading Chaptarr libraries with missing or unknown author monitor options.
