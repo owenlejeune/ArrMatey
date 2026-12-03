@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class AuthorAddOptions(
-    val monitor: AuthorMonitorType,
+    val monitor: AuthorMonitorType? = AuthorMonitorType.Unknown,
     val searchForMissingBooks: Boolean = false,
 )
