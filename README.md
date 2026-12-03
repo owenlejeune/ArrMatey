@@ -55,6 +55,7 @@
 
 ### Discover & Requests (Seerr)
 - Dedicated Discover tab to browse trending, popular, and upcoming movies and TV shows
+- Filter and sort Discover category pages by genre, language, library status, popularity, rating, release date, and title
 - Search across movies, shows, and people with full credit filmography and backdrop previews
 - Filter search results by instance, media type, status, and monitoring state
 - Submit requests, view pending requests, and manage media issues directly in the app
@@ -97,7 +98,7 @@
 - **Interactive Onboarding**: Guided setup wizard to configure your initial instances, media servers, and app preferences
 - **Android App Shortcuts & Monochrome Icon**: Jump to services directly from your home screen with Material You icon support
 - **Local Network Switching**: Automatically use local URLs when connected to home Wi-Fi
-- **Large Screen & Adaptive Layouts**: Responsive dual-panel layouts for tablets and large screens
+- **Large Screen, Foldable & Desktop Support**: Responsive two-pane layouts with foldable posture awareness, keyboard shortcuts, pointer hover support, and drag-and-drop backup import
 - **Custom Webpages**: Pin your favorite status pages or secondary dashboards directly in the app
 - **Custom Headers**: Add custom HTTP headers per instance
 - **Slow Instance Mode**: Configurable timeout for remote or slower instances
