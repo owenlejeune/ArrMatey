@@ -77,9 +77,7 @@ open class BaseNavigator<T : NavKey>(
 
     override fun popToRoot() {
         if (backStack.size > 1) {
-            val root = backStack.first()
-            backStack.clear()
-            backStack.add(root)
+            backStack.removeRange(1, backStack.size)
         }
     }
 }
@@ -217,7 +215,11 @@ fun Navigator<*>.toMediaDetails(
     media: ArrMedia,
     type: InstanceType? = null,
     instanceId: Long? = null,
+    clearBackStack: Boolean = false,
 ) {
+    if (clearBackStack) {
+        popToRoot()
+    }
     val tmdbId =
         when (media) {
             is ArrMovie -> media.tmdbId.takeIf { it > 0 }
@@ -265,6 +267,7 @@ fun Navigator<*>.navigateToMediaServerItem(
     item: UnifiedMediaItem,
     scope: CoroutineScope,
     resolveEpisodeUseCase: ResolveSonarrEpisodeUseCase,
+    clearBackStack: Boolean = false,
 ) {
     if (item.type == MediaType.EPISODE) {
         if (isResolvingMediaServerItem) return
@@ -272,6 +275,9 @@ fun Navigator<*>.navigateToMediaServerItem(
         scope.launch {
             try {
                 val match = resolveEpisodeUseCase(item)
+                if (clearBackStack) {
+                    popToRoot()
+                }
                 if (match != null) {
                     toDetails(
                         id = match.series.id,
@@ -296,6 +302,9 @@ fun Navigator<*>.navigateToMediaServerItem(
             }
         }
     } else {
+        if (clearBackStack) {
+            popToRoot()
+        }
         toMediaDetails(item)
     }
 }
@@ -490,4 +499,10 @@ fun Navigator<BazarrScreen>.toDetails(
 fun Navigator<BazarrScreen>.openDetails(
     id: Long,
     type: BazarrMediaType,
-) = toDetails(id, type)
+    clearBackStack: Boolean = false,
+) {
+    if (clearBackStack) {
+        popToRoot()
+    }
+    toDetails(id, type)
+}

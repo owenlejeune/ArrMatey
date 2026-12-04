@@ -250,6 +250,7 @@ struct ArrLibraryView: View {
         let isSortByTitle = prefs.sortBy.isTitleSort
         let alphabet = FastScrollUtils.shared.getAlphabet(sortOrder: prefs.sortOrder)
         let letterIndexMap = FastScrollUtils.shared.buildLetterIndexMap(items: items, sortBy: prefs.sortBy)
+        let filterSortKey = "\(prefs.filterBy)_\(prefs.customFilterId?.int64Value ?? -1)_\(prefs.sortBy)_\(prefs.sortOrder)"
 
         ScrollViewReader { proxy in
             ZStack(alignment: .trailing) {
@@ -368,6 +369,11 @@ struct ArrLibraryView: View {
                     .padding(.vertical, 12)
                     .padding(.trailing, 2)
                     .padding(.bottom, viewModel.isInSelectionMode ? 100 : 0)
+                }
+            }
+            .onChange(of: filterSortKey) { _, _ in
+                if let firstId = items.first?.id?.int64Value {
+                    proxy.scrollTo(firstId, anchor: .top)
                 }
             }
         }

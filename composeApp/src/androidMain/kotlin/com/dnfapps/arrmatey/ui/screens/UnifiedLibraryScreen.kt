@@ -535,6 +535,12 @@ fun UnifiedLibraryScreen(
                                         preferences = preferences,
                                         onItemClick = { onNavigateToMediaServerDetails?.invoke(it) },
                                         onToggleWatched = { unifiedLibraryViewModel.toggleMediaServerWatched(it) },
+                                        scrollResetKey = listOf(
+                                            preferences.sortBy,
+                                            preferences.sortOrder,
+                                            mediaServerWatchedFilter,
+                                            selectedMediaServerLibrary?.id,
+                                        ),
                                     )
                                 }
                             }
@@ -600,6 +606,12 @@ fun UnifiedLibraryScreen(
                                                 multiSelectState = unifiedLibraryViewModel.selectionState,
                                                 qualityProfiles = instanceData?.qualityProfiles ?: emptyList(),
                                                 tags = instanceData?.tags ?: emptyList(),
+                                                scrollResetKey = listOf(
+                                                    state.preferences.filterBy,
+                                                    state.preferences.customFilterId,
+                                                    state.preferences.sortBy,
+                                                    state.preferences.sortOrder,
+                                                ),
                                             )
                                         } else {
                                             EmptySearchResultsView(tabType, textFieldState.text.toString()) {

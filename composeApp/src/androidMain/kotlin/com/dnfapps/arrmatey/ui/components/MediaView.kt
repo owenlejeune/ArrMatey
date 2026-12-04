@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,11 +38,33 @@ fun MediaView(
     multiSelectState: MultiSelectState<Long> = MultiSelectState(selectionModeAvailable = false),
     qualityProfiles: List<QualityProfile> = emptyList(),
     tags: List<Tag> = emptyList(),
+    scrollResetKey: Any? = remember(
+        preferences.filterBy,
+        preferences.customFilterId,
+        preferences.sortBy,
+        preferences.sortOrder,
+    ) {
+        listOf(
+            preferences.filterBy,
+            preferences.customFilterId,
+            preferences.sortBy,
+            preferences.sortOrder,
+        )
+    },
 ) {
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
     val bottomPadding = LocalFloatingBarBottomPadding.current
+
+    var previousScrollResetKey by remember { mutableStateOf(scrollResetKey) }
+    LaunchedEffect(scrollResetKey) {
+        if (scrollResetKey != previousScrollResetKey) {
+            previousScrollResetKey = scrollResetKey
+            listState.scrollToItem(0)
+            gridState.scrollToItem(0)
+        }
+    }
 
     val isSortByTitle = preferences.sortBy.isTitleSort
     val alphabet = remember(preferences.sortOrder) {
