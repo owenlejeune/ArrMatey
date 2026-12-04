@@ -254,6 +254,12 @@ fun MediaLibraryScreen(
                             preferences = preferences,
                             onItemClick = onNavigateToDetails,
                             onToggleWatched = { viewModel.toggleWatched(it) },
+                            scrollResetKey = listOf(
+                                preferences.sortBy,
+                                preferences.sortOrder,
+                                watchedFilter,
+                                selectedLibrary?.id,
+                            ),
                         )
                     }
                 }

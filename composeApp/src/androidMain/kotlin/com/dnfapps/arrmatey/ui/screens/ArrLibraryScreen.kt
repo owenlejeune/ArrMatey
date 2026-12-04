@@ -443,6 +443,12 @@ fun ArrLibraryScreen(
                                     multiSelectState = arrMediaViewModel.selectionState,
                                     qualityProfiles = instanceData?.qualityProfiles ?: emptyList(),
                                     tags = instanceData?.tags ?: emptyList(),
+                                    scrollResetKey = listOf(
+                                        state.preferences.filterBy,
+                                        state.preferences.customFilterId,
+                                        state.preferences.sortBy,
+                                        state.preferences.sortOrder,
+                                    ),
                                 )
                             } else {
                                 EmptySearchResultsView(activeType, textFieldState.text.toString()) {
