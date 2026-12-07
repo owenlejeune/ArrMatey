@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
@@ -84,6 +85,7 @@ fun SettingsScreen(
     viewModel: MoreScreenViewModel = koinViewModel(),
     moko: MokoStrings = koinInject(),
     onNavigateToServices: () -> Unit = {},
+    onNavigateToNetworkSecurity: () -> Unit = {},
     onNavigateToUserInterface: () -> Unit = {},
     onNavigateToIntegrations: () -> Unit = {},
     onNavigateToBackupRestore: () -> Unit = {},
@@ -202,6 +204,15 @@ fun SettingsScreen(
                         title = mokoString(MR.strings.services),
                         subtitle = mokoString(MR.strings.services_description),
                         onClick = onNavigateToServices,
+                        trailingContent = {
+                            Icon(Icons.Default.ChevronRight, null)
+                        },
+                    ),
+                    SettingItem(
+                        icon = IconSource.Vector(Icons.Default.Security),
+                        title = mokoString(MR.strings.network_security),
+                        subtitle = mokoString(MR.strings.network_security_description),
+                        onClick = onNavigateToNetworkSecurity,
                         trailingContent = {
                             Icon(Icons.Default.ChevronRight, null)
                         },

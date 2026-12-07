@@ -21,6 +21,7 @@ import com.dnfapps.arrmatey.navigation.toEditDownloadClient
 import com.dnfapps.arrmatey.navigation.toEditInstance
 import com.dnfapps.arrmatey.navigation.toEditWolDevice
 import com.dnfapps.arrmatey.navigation.toIntegrations
+import com.dnfapps.arrmatey.navigation.toNetworkSecurity
 import com.dnfapps.arrmatey.navigation.toOnboarding
 import com.dnfapps.arrmatey.navigation.toServices
 import com.dnfapps.arrmatey.navigation.toShortcutsPreferences
@@ -42,6 +43,7 @@ import com.dnfapps.arrmatey.ui.screens.TabCustomizationScreen
 import com.dnfapps.arrmatey.ui.screens.onboarding.OnboardingScreen
 import com.dnfapps.arrmatey.ui.screens.settings.BackupRestoreSettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.IntegrationsSettingsScreen
+import com.dnfapps.arrmatey.ui.screens.settings.NetworkSecuritySettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.ServicesSettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.UiSettingsScreen
 import org.koin.compose.koinInject
@@ -65,6 +67,7 @@ fun SettingsTabNavHost(
             entry<SettingsScreen.Landing> {
                 SettingsScreen(
                     onNavigateToServices = { navigation.toServices() },
+                    onNavigateToNetworkSecurity = { navigation.toNetworkSecurity() },
                     onNavigateToUserInterface = { navigation.toUserInterface() },
                     onNavigateToIntegrations = { navigation.toIntegrations() },
                     onNavigateToBackupRestore = { navigation.toBackupRestore() },
@@ -89,6 +92,11 @@ fun SettingsTabNavHost(
                     windowSizeClass = windowSizeClass,
                     onNavigateToTabPreferences = { navigation.toTabPreferences() },
                     onNavigateToShortcutsPreferences = { navigation.toShortcutsPreferences() },
+                    onBack = { navigation.popBackStack() },
+                )
+            }
+            entry<SettingsScreen.NetworkSecurity> {
+                NetworkSecuritySettingsScreen(
                     onBack = { navigation.popBackStack() },
                 )
             }

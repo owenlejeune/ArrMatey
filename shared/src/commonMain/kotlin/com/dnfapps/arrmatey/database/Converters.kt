@@ -13,6 +13,7 @@ import com.dnfapps.arrmatey.arr.api.model.SeriesAddOptions
 import com.dnfapps.arrmatey.arr.api.model.SeriesRatings
 import com.dnfapps.arrmatey.arr.api.model.SeriesStatistics
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
 import com.dnfapps.arrmatey.utils.EncryptionManager
 import kotlinx.serialization.json.Json
@@ -145,4 +146,14 @@ class Converters : KoinComponent {
 
     @TypeConverter
     fun retrieveMediaServerType(value: String): MediaServerType = MediaServerType.valueOf(value)
+
+    @TypeConverter
+    fun storeTlsTrustMode(mode: TlsTrustMode): String = mode.name
+
+    @TypeConverter
+    fun retrieveTlsTrustMode(value: String): TlsTrustMode = try {
+        TlsTrustMode.valueOf(value)
+    } catch (e: Exception) {
+        TlsTrustMode.SystemDefault
+    }
 }

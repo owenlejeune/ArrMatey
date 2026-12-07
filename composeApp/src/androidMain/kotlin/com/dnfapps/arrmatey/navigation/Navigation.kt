@@ -464,6 +464,8 @@ fun Navigator<SettingsScreen>.toEditWolDevice(id: Long) {
 
 fun Navigator<SettingsScreen>.toServices() = navigateTo(SettingsScreen.Services)
 
+fun Navigator<SettingsScreen>.toNetworkSecurity() = navigateTo(SettingsScreen.NetworkSecurity)
+
 fun Navigator<SettingsScreen>.toUserInterface() = navigateTo(SettingsScreen.UserInterface)
 
 fun Navigator<SettingsScreen>.toIntegrations() = navigateTo(SettingsScreen.Integrations)

@@ -21,14 +21,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -54,16 +52,16 @@ fun AddInstanceSheet(
     viewModel: AddInstanceViewModel = koinViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-    var selectedInstanceType by remember(initialType) { mutableStateOf(initialType) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedInstanceType = uiState.selectedInstanceType
 
-    LaunchedEffect(selectedInstanceType) {
-        viewModel.reset()
-        viewModel.setInstanceLabel(selectedInstanceType.name)
+    LaunchedEffect(initialType, isTypeLocked) {
+        viewModel.ensureInitialized(initialType, isTypeLocked)
     }
 
     LaunchedEffect(uiState.createResult) {
         if (uiState.createResult is InsertResult.Success) {
+            viewModel.reset()
             onDismiss()
         }
     }
@@ -102,25 +100,39 @@ fun AddInstanceSheet(
                     )
                 }
 
-                FilledTonalButton(
-                    onClick = {
-                        scope.launch {
-                            viewModel.createInstance(selectedInstanceType)
-                        }
-                    },
-                    enabled = uiState.saveButtonEnabled && !uiState.testing,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AnimatedContent(
-                        targetState = uiState.testing,
-                        label = "save_button",
-                    ) { isTesting ->
-                        if (isTesting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Text(text = mokoString(MR.strings.save))
+                    if (uiState.hasUnsavedDraft) {
+                        TextButton(
+                            onClick = { viewModel.clearForm() },
+                            enabled = !uiState.testing,
+                        ) {
+                            Text(text = mokoString(MR.strings.clear))
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            scope.launch {
+                                viewModel.createInstance(selectedInstanceType)
+                            }
+                        },
+                        enabled = uiState.saveButtonEnabled && !uiState.testing,
+                    ) {
+                        AnimatedContent(
+                            targetState = uiState.testing,
+                            label = "save_button",
+                        ) { isTesting ->
+                            if (isTesting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Text(text = mokoString(MR.strings.save))
+                            }
                         }
                     }
                 }
@@ -140,7 +152,7 @@ fun AddInstanceSheet(
                     modifier = Modifier.fillMaxWidth(),
                     options = InstanceType.entries,
                     selectedOption = selectedInstanceType,
-                    onOptionSelected = { selectedInstanceType = it },
+                    onOptionSelected = { viewModel.selectInstanceType(it) },
                     enabled = !isTypeLocked,
                     label = {
                         Text(
@@ -175,6 +187,8 @@ fun AddInstanceSheet(
                     onStartPlexSignIn = { onOpenUrl -> viewModel.startPlexSignIn(onOpenUrl) },
                     onCancelPlexSignIn = { viewModel.cancelPlexSignIn() },
                     onClearAuthSession = { viewModel.clearAuthSession() },
+                    onTlsTrustModeChanged = { viewModel.setTlsTrustMode(it) },
+                    onCustomCaCertificateChanged = { viewModel.setCustomCaCertificate(it) },
                 )
             }
         }

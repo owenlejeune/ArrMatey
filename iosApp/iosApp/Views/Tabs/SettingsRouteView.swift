@@ -14,6 +14,8 @@ struct SettingsRouteView: View {
         switch route {
         case .services:
             ServicesSettingsView()
+        case .networkSecurity:
+            NetworkSecuritySettingsView()
         case .userInterface:
             UiSettingsView()
         case .integrations:

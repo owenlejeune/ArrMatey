@@ -23,6 +23,7 @@ class PreferencesViewModel: ObservableObject {
     @Published var useColoredActivityCards: Bool = false
     @Published var useColoredCalendarCards: Bool = false
     @Published var startOfWeekMonday: Bool = false
+    @Published var trustUserCertificates: Bool = false
 
     @Published var bottomTabItems: [AnyTabItem] = []
     @Published var drawerTabs: [AnyTabItem] = []
@@ -60,6 +61,9 @@ class PreferencesViewModel: ObservableObject {
         }
         preferenceStore.startOfWeekMonday.observeAsync(on: self) { owner, val in
             owner.startOfWeekMonday = val.boolValue
+        }
+        preferenceStore.trustUserCertificates.observeAsync(on: self) { owner, val in
+            owner.trustUserCertificates = val.boolValue
         }
 
         tabManager.tabConfiguration.observeAsync(on: self) { owner, config in

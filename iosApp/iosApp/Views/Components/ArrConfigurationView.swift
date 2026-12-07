@@ -7,6 +7,7 @@
 
 import Shared
 import SwiftUI
+import UniformTypeIdentifiers
 import UserNotifications
 
 struct ArrConfigurationView: View {
@@ -38,6 +39,8 @@ struct ArrConfigurationView: View {
     var onStartPlexSignIn: (((@escaping (String) -> Void)) -> Void)? = nil
     var onCancelPlexSignIn: (() -> Void)? = nil
     var onClearAuthSession: (() -> Void)? = nil
+    var onTlsTrustModeChanged: ((TlsTrustMode) -> Void)? = nil
+    var onCustomCaCertificateChanged: ((String?) -> Void)? = nil
 
     @State private var apiEndpoint: String = ""
     @State private var instanceLabel: String = ""
@@ -48,7 +51,9 @@ struct ArrConfigurationView: View {
     @State private var jellyfinUsername: String = ""
     @State private var jellyfinPassword: String = ""
     @State private var copiedPlexLink: Bool = false
+    @State private var showFileImporter: Bool = false
 
+    @StateObject private var preferencesViewModel = PreferencesViewModel()
     @StateObject private var permissionHandler = LocationPermissionHandler()
     @State private var showRationale = false
 
@@ -71,6 +76,7 @@ struct ArrConfigurationView: View {
             localNetworkArea
             slowInstanceSection
             headersSection
+            securityTlsSection
         }
         .onChange(of: instanceType, initial: true) { _, newValue in
             instanceLabel = newValue.name
@@ -760,6 +766,77 @@ struct ArrConfigurationView: View {
         }
     }
 
+    private var effectiveTlsTrustMode: TlsTrustMode {
+        if preferencesViewModel.trustUserCertificates && uiState.tlsTrustMode != .customCaCertificate {
+            return .trustUserCerts
+        } else {
+            return uiState.tlsTrustMode
+        }
+    }
+
+    @ViewBuilder
+    private var securityTlsSection: some View {
+        Section {
+            Picker(selection: Binding(
+                get: { effectiveTlsTrustMode },
+                set: { newMode in
+                    if preferencesViewModel.trustUserCertificates && newMode == .systemDefault {
+                        onTlsTrustModeChanged?(.trustUserCerts)
+                    } else {
+                        onTlsTrustModeChanged?(newMode)
+                    }
+                }
+            )) {
+                ForEach(TlsTrustMode.allCases, id: \.self) { mode in
+                    Text(mode.resource.localized())
+                        .tag(mode)
+                        .disabled(preferencesViewModel.trustUserCertificates && mode == .systemDefault)
+                }
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+
+            if effectiveTlsTrustMode == .customCaCertificate {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(MR.strings().pem_certificate_content.localized())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextEditor(text: Binding(
+                        get: { uiState.customCaCertificate ?? "" },
+                        set: { onCustomCaCertificateChanged?($0.isEmpty ? nil : $0) }
+                    ))
+                    .frame(minHeight: 100)
+                    .font(.system(.body, design: .monospaced))
+
+                    Button(action: { showFileImporter = true }) {
+                        Label(MR.strings().import_certificate_file.localized(), systemImage: "doc.badge.plus")
+                    }
+
+                    if let pem = uiState.customCaCertificate, !pem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        CertificateDetailsView(pem: pem)
+                    }
+                }
+            }
+        } header: {
+            Text(MR.strings().security_tls_settings.localized())
+        } footer: {
+            Text(MR.strings().tls_trust_mode_description.localized())
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.x509Certificate, UTType(filenameExtension: "crt") ?? .data, UTType(filenameExtension: "pem") ?? .data]) { result in
+            if case .success(let url) = result {
+                if url.startAccessingSecurityScopedResource() {
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    let ext = url.pathExtension.lowercased()
+                    if ext == "crt" || ext == "pem" || ext == "cer" {
+                        if let content = try? String(contentsOf: url, encoding: .utf8) {
+                            onCustomCaCertificateChanged?(content)
+                        }
+                    }
+                }
+            }
+        }
+    }
     @ViewBuilder
     private var testResultView: some View {
         if let result = uiState.localTestResult?.boolValue {

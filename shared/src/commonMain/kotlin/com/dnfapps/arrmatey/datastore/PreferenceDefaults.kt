@@ -61,6 +61,7 @@ object PreferenceDefaults {
     const val UNIFIED_LIBRARY_SEARCH_ALL_INSTANCES: Boolean = true
 
     // System & Onboarding
+    const val TRUST_USER_CERTIFICATES: Boolean = false
     const val IS_FIRST_LAUNCH: Boolean = true
     const val CREDENTIALS_MIGRATED: Boolean = false
     const val LOCAL_NETWORK_NOTICE_SEEN: Boolean = false

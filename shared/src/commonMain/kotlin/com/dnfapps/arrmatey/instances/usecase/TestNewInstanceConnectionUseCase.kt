@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.instances.usecase
 import com.dnfapps.arrmatey.arr.api.client.GenericClient
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 
 class TestNewInstanceConnectionUseCase(
     private val client: GenericClient,
@@ -14,5 +15,16 @@ class TestNewInstanceConnectionUseCase(
         headers: List<InstanceHeader> = emptyList(),
         noApiKeyRequired: Boolean = false,
         sessionToken: String = "",
-    ): Boolean = client.test(url.trim(), apiKey.trim(), type, headers, noApiKeyRequired, sessionToken)
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): Boolean = client.test(
+        url.trim(),
+        apiKey.trim(),
+        type,
+        headers,
+        noApiKeyRequired,
+        sessionToken,
+        tlsTrustMode,
+        customCaCertificate,
+    )
 }

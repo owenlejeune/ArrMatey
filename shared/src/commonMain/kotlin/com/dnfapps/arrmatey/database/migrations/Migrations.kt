@@ -215,6 +215,36 @@ private val MIGRATION_16_17 =
         }
     }
 
+private val MIGRATION_17_18 =
+    object : Migration(17, 18) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "ALTER TABLE instances ADD COLUMN tlsTrustMode TEXT NOT NULL DEFAULT 'SystemDefault'",
+            )
+            connection.execSQL(
+                "ALTER TABLE instances ADD COLUMN customCaCertificate TEXT DEFAULT NULL",
+            )
+            connection.execSQL(
+                "ALTER TABLE download_clients ADD COLUMN tlsTrustMode TEXT NOT NULL DEFAULT 'SystemDefault'",
+            )
+            connection.execSQL(
+                "ALTER TABLE download_clients ADD COLUMN customCaCertificate TEXT DEFAULT NULL",
+            )
+            connection.execSQL(
+                "ALTER TABLE media_server_integrations ADD COLUMN tlsTrustMode TEXT NOT NULL DEFAULT 'SystemDefault'",
+            )
+            connection.execSQL(
+                "ALTER TABLE media_server_integrations ADD COLUMN customCaCertificate TEXT DEFAULT NULL",
+            )
+            connection.execSQL(
+                "ALTER TABLE custom_webpages ADD COLUMN tlsTrustMode TEXT NOT NULL DEFAULT 'SystemDefault'",
+            )
+            connection.execSQL(
+                "ALTER TABLE custom_webpages ADD COLUMN customCaCertificate TEXT DEFAULT NULL",
+            )
+        }
+    }
+
 val migrations =
     arrayOf(
         MIGRATION_1_2,
@@ -233,4 +263,5 @@ val migrations =
         MIGRATION_14_15,
         MIGRATION_15_16,
         MIGRATION_16_17,
+        MIGRATION_17_18,
     )

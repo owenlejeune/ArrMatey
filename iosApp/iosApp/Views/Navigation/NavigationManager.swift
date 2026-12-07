@@ -841,6 +841,7 @@ enum SeerrRoute: Hashable {
 
 enum SettingsRoute: Hashable {
     case services
+    case networkSecurity
     case userInterface
     case integrations
     case backupRestore

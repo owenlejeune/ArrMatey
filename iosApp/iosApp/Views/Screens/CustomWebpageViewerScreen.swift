@@ -11,14 +11,14 @@ import WebKit
 
 struct CustomWebpageViewerScreen: View {
     let webpageId: Int64
-    
+
     @StateObject private var viewModel: CustomWebpageViewerViewModelS
-    
+
     @State private var webView: WKWebView? = nil
     @State private var canGoBack = false
     @State private var canGoForward = false
     @State private var isToolbarVisible = true
-    
+
     @State private var progress: Double = 0
     @State private var currentUrl: String = ""
     @State private var currentTitle: String = ""
@@ -38,10 +38,13 @@ struct CustomWebpageViewerScreen: View {
                             .progressViewStyle(.linear)
                             .tint(.accentColor)
                     }
-                    
+
                     WebViewContainer(
                         url: page.url,
                         headers: page.headers.reduce(into: [:]) { $0[$1.key] = $1.value },
+                        allowSelfSignedCerts: page.allowSelfSignedCerts,
+                        tlsTrustMode: page.tlsTrustMode,
+                        trustUserCertificates: viewModel.trustUserCertificates,
                         canGoBack: $canGoBack,
                         canGoForward: $canGoForward,
                         webView: $webView,
@@ -123,19 +126,19 @@ struct CustomWebpageViewerScreen: View {
         let urlString = currentUrl.isEmpty ? (viewModel.webpage?.url ?? "") : currentUrl
         guard let url = URL(string: urlString) else { return }
         let av = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        
+
         if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
            let rootVC = windowScene.windows.first?.rootViewController {
             rootVC.present(av, animated: true)
         }
     }
-    
+
     private func openInBrowser() {
         let urlString = currentUrl.isEmpty ? (viewModel.webpage?.url ?? "") : currentUrl
         guard let url = URL(string: urlString) else { return }
         UIApplication.shared.open(url)
     }
-    
+
     private func copyLink() {
         let urlString = currentUrl.isEmpty ? (viewModel.webpage?.url ?? "") : currentUrl
         UIPasteboard.general.string = urlString

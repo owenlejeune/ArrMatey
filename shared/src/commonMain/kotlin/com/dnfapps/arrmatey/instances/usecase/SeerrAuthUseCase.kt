@@ -6,6 +6,7 @@ import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.seerr.api.client.SeerrClientImpl
 import com.dnfapps.arrmatey.seerr.api.model.QuickConnectCheckResponse
 import com.dnfapps.arrmatey.seerr.api.model.QuickConnectInitiateResponse
@@ -15,7 +16,12 @@ import com.dnfapps.networking.NetworkResult
 class SeerrAuthUseCase(
     private val httpClientFactory: HttpClientFactory,
 ) {
-    private fun createClient(url: String, headers: List<InstanceHeader>): SeerrClientImpl {
+    private fun createClient(
+        url: String,
+        headers: List<InstanceHeader>,
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): SeerrClientImpl {
         val tempInstance =
             Instance(
                 type = InstanceType.Seerr,
@@ -24,6 +30,8 @@ class SeerrAuthUseCase(
                 apiKey = EncryptedString(""),
                 headers = headers,
                 seerrAuthType = SeerrAuthType.Local,
+                tlsTrustMode = tlsTrustMode,
+                customCaCertificate = customCaCertificate,
             )
         val httpClient = httpClientFactory.create(tempInstance)
         return SeerrClientImpl(tempInstance, httpClient)
@@ -34,35 +42,47 @@ class SeerrAuthUseCase(
         headers: List<InstanceHeader>,
         email: String,
         password: String,
-    ): NetworkResult<SeerrAuthResult> = createClient(url, headers).loginLocal(email, password)
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): NetworkResult<SeerrAuthResult> = createClient(url, headers, tlsTrustMode, customCaCertificate).loginLocal(email, password)
 
     suspend fun loginPlex(
         url: String,
         headers: List<InstanceHeader>,
         authToken: String,
-    ): NetworkResult<SeerrAuthResult> = createClient(url, headers).loginPlex(authToken)
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): NetworkResult<SeerrAuthResult> = createClient(url, headers, tlsTrustMode, customCaCertificate).loginPlex(authToken)
 
     suspend fun loginJellyfin(
         url: String,
         headers: List<InstanceHeader>,
         username: String,
         password: String,
-    ): NetworkResult<SeerrAuthResult> = createClient(url, headers).loginJellyfin(username, password)
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): NetworkResult<SeerrAuthResult> = createClient(url, headers, tlsTrustMode, customCaCertificate).loginJellyfin(username, password)
 
     suspend fun initiateJellyfinQuickConnect(
         url: String,
         headers: List<InstanceHeader>,
-    ): NetworkResult<QuickConnectInitiateResponse> = createClient(url, headers).initiateJellyfinQuickConnect()
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): NetworkResult<QuickConnectInitiateResponse> = createClient(url, headers, tlsTrustMode, customCaCertificate).initiateJellyfinQuickConnect()
 
     suspend fun checkJellyfinQuickConnect(
         url: String,
         headers: List<InstanceHeader>,
         secret: String,
-    ): NetworkResult<QuickConnectCheckResponse> = createClient(url, headers).checkJellyfinQuickConnect(secret)
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): NetworkResult<QuickConnectCheckResponse> = createClient(url, headers, tlsTrustMode, customCaCertificate).checkJellyfinQuickConnect(secret)
 
     suspend fun authenticateJellyfinQuickConnect(
         url: String,
         headers: List<InstanceHeader>,
         secret: String,
-    ): NetworkResult<SeerrAuthResult> = createClient(url, headers).authenticateJellyfinQuickConnect(secret)
+        tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+        customCaCertificate: String? = null,
+    ): NetworkResult<SeerrAuthResult> = createClient(url, headers, tlsTrustMode, customCaCertificate).authenticateJellyfinQuickConnect(secret)
 }

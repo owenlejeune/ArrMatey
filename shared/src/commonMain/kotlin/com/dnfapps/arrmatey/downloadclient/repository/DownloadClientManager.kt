@@ -17,6 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -39,17 +40,27 @@ class DownloadClientManager(
         observeDownloadClients()
     }
 
+    private var lastTrustUserCertificates: Boolean? = null
+
     private fun observeDownloadClients() {
         scope.launch {
-            downloadClientRepository
-                .observeAllDownloadClients()
-                .collect { downloadClients ->
-                    updateClientApis(downloadClients)
-                }
+            combine(
+                downloadClientRepository.observeAllDownloadClients(),
+                httpClientFactory.trustUserCertificates,
+            ) { downloadClients, trustUserCerts ->
+                downloadClients to trustUserCerts
+            }.collect { (downloadClients, trustUserCerts) ->
+                val forceRebuild = lastTrustUserCertificates != null && lastTrustUserCertificates != trustUserCerts
+                lastTrustUserCertificates = trustUserCerts
+                updateClientApis(downloadClients, forceRebuild)
+            }
         }
     }
 
-    private fun updateClientApis(downloadClients: List<DownloadClient>) {
+    private fun updateClientApis(
+        downloadClients: List<DownloadClient>,
+        forceRebuild: Boolean = false,
+    ) {
         val currentApis = _downloadClientApis.value.toMutableMap()
         val incomingIds = downloadClients.mapTo(mutableSetOf()) { it.id }
 
@@ -60,7 +71,7 @@ class DownloadClientManager(
 
         downloadClients.forEach { downloadClient ->
             val cached = cachedClients[downloadClient.id]
-            if (cached == null || cached != downloadClient) {
+            if (forceRebuild || cached == null || cached != downloadClient) {
                 currentApis[downloadClient.id] = createApi(downloadClient)
                 cachedClients[downloadClient.id] = downloadClient
             }

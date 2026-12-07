@@ -53,6 +53,8 @@ data class Instance(
     val localNetworkEndpoint: String? = null,
     val seerrAuthType: SeerrAuthType = SeerrAuthType.ApiKey,
     val sessionToken: EncryptedString = EncryptedString(""),
+    val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+    val customCaCertificate: String? = null,
 ) {
     fun getEffectiveBaseUrl(): String {
         if (!localNetworkEnabled ||

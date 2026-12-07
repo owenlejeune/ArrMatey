@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.webpage.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.utils.isValidUrl
 import com.dnfapps.arrmatey.webpage.model.CustomWebpage
 import com.dnfapps.arrmatey.webpage.repository.CustomWebpageRepository
@@ -10,7 +11,6 @@ import com.dnfapps.arrmatey.webpage.state.CustomWebpageUiState
 import com.dnfapps.arrmatey.webpage.usecase.AddCustomWebpageUseCase
 import com.dnfapps.arrmatey.webpage.usecase.DeleteCustomWebpageUseCase
 import com.dnfapps.arrmatey.webpage.usecase.UpdateCustomWebpageUseCase
-import io.ktor.http.headers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +68,17 @@ class CustomWebpageConfigurationViewModel(
         _uiState.value = _uiState.value.copy(allowSelfSignedCerts = allowSelfSignedCerts)
     }
 
+    fun setTlsTrustMode(mode: TlsTrustMode) {
+        _uiState.value = _uiState.value.copy(
+            tlsTrustMode = mode,
+            allowSelfSignedCerts = mode != TlsTrustMode.SystemDefault,
+        )
+    }
+
+    fun setCustomCaCertificate(cert: String?) {
+        _uiState.value = _uiState.value.copy(customCaCertificate = cert)
+    }
+
     private fun loadWebpage(id: Long) {
         viewModelScope.launch {
             val webpage = repository.getWebpageById(id)
@@ -78,7 +89,9 @@ class CustomWebpageConfigurationViewModel(
                         name = webpage.name,
                         url = webpage.url,
                         headers = webpage.headers,
-                        allowSelfSignedCerts = webpage.allowSelfSignedCerts,
+                        allowSelfSignedCerts = webpage.allowSelfSignedCerts || webpage.tlsTrustMode != TlsTrustMode.SystemDefault,
+                        tlsTrustMode = webpage.tlsTrustMode,
+                        customCaCertificate = webpage.customCaCertificate,
                         isEditing = true,
                     )
             }
@@ -98,7 +111,9 @@ class CustomWebpageConfigurationViewModel(
                     name = _uiState.value.name,
                     url = _uiState.value.url,
                     headers = _uiState.value.headers,
-                    allowSelfSignedCerts = _uiState.value.allowSelfSignedCerts,
+                    allowSelfSignedCerts = _uiState.value.allowSelfSignedCerts || _uiState.value.tlsTrustMode != TlsTrustMode.SystemDefault,
+                    tlsTrustMode = _uiState.value.tlsTrustMode,
+                    customCaCertificate = _uiState.value.customCaCertificate,
                 )
 
             val result =
