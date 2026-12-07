@@ -1,7 +1,7 @@
 package com.dnfapps.arrmatey.arr.api.client.logging
 
 private val SENSITIVE_QUERY_PARAM_REGEX =
-    Regex("(?i)([?&])(apikey|api_key|apiKey|token|password|pass|secret|auth)=([^&\\s\"'\\n\\r]*)")
+    Regex("(?i)([?&])(apikey|api_key|apiKey|X-Plex-Token|token|password|pass|secret|auth)=([^&\\s\"'\\n\\r]*)")
 
 private val URL_CREDENTIALS_REGEX =
     Regex("(?i)(https?://)([^:\\s/]+):([^@\\s/]+)@")
@@ -12,7 +12,7 @@ private val SENSITIVE_HEADER_REGEX =
 private val SENSITIVE_JSON_REGEX =
     Regex("(?i)(\"(?:apikey|api_key|apiKey|token|password|pass|secret|auth)\"\\s*:\\s*)\"[^\"]*\"")
 
-internal fun sanitizeLogMessage(message: String): String {
+fun sanitizeLogMessage(message: String): String {
     if (message.isEmpty()) return message
 
     return message

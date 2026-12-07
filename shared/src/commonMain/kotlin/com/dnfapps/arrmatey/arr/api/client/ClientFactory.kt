@@ -3,12 +3,10 @@ package com.dnfapps.arrmatey.arr.api.client
 import com.dnfapps.arrmatey.arr.api.client.logging.DynamicLogger
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientType
-import com.dnfapps.arrmatey.instances.model.HeaderRestrictionType
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerIntegration
-import com.dnfapps.arrmatey.utils.getNetworkUtils
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.HttpRequestRetry
@@ -86,20 +84,8 @@ fun createInstanceClient(
                         header(HEADER_X_API_KEY, instance.apiKey.value)
                 }
             }
-            instance.headers.forEach { header ->
-                val shouldSend =
-                    when (header.restrictionType) {
-                        HeaderRestrictionType.Always -> true
-                        HeaderRestrictionType.RemoteOnly -> !instance.isUsingLocalNetwork()
-                        HeaderRestrictionType.SpecificSsids -> {
-                            val currentSsid = getNetworkUtils().getCurrentWifiSsid()
-                            currentSsid != null && header.restrictedSsids.contains(currentSsid)
-                        }
-                    }
-
-                if (shouldSend) {
-                    header(header.key, header.value)
-                }
+            instance.getActiveHeaders().forEach { header ->
+                header(header.key.trim(), header.value.trim())
             }
         }
     }
@@ -159,20 +145,8 @@ open class HttpClientFactory(
                         header(HEADER_X_API_KEY, downloadClient.apiKey.value)
                 }
             }
-            downloadClient.headers.forEach { header ->
-                val shouldSend =
-                    when (header.restrictionType) {
-                        HeaderRestrictionType.Always -> true
-                        HeaderRestrictionType.RemoteOnly -> !downloadClient.isUsingLocalNetwork()
-                        HeaderRestrictionType.SpecificSsids -> {
-                            val currentSsid = getNetworkUtils().getCurrentWifiSsid()
-                            currentSsid != null && header.restrictedSsids.contains(currentSsid)
-                        }
-                    }
-
-                if (shouldSend) {
-                    header(header.key, header.value)
-                }
+            downloadClient.getActiveHeaders().forEach { header ->
+                header(header.key.trim(), header.value.trim())
             }
         }
     }
@@ -193,20 +167,31 @@ open class HttpClientFactory(
             level = (this@HttpClientFactory.logger as? DynamicLogger)?.level ?: LogLevel.HEADERS
         }
         defaultRequest {
-            integration.headers.forEach { header ->
-                val shouldSend =
-                    when (header.restrictionType) {
-                        HeaderRestrictionType.Always -> true
-                        HeaderRestrictionType.RemoteOnly -> !integration.isUsingLocalNetwork()
-                        HeaderRestrictionType.SpecificSsids -> {
-                            val currentSsid = getNetworkUtils().getCurrentWifiSsid()
-                            currentSsid != null && header.restrictedSsids.contains(currentSsid)
-                        }
-                    }
-                if (shouldSend) {
-                    header(header.key, header.value)
-                }
+            integration.getActiveHeaders().forEach { header ->
+                header(header.key.trim(), header.value.trim())
             }
+        }
+    }
+
+    open fun createImageClient(): HttpClient = HttpClient {
+        expectSuccess = false
+
+        install(HttpTimeout) {
+            requestTimeoutMillis = 30_000
+            connectTimeoutMillis = 30_000
+            socketTimeoutMillis = 30_000
+        }
+
+        install(HttpRequestRetry) {
+            retryOnExceptionOrServerErrors(maxRetries = 2)
+            retryIf(maxRetries = 2) { _, response ->
+                response.status.value == 429 || response.status.value == 408
+            }
+            exponentialDelay(maxDelayMs = 5_000)
+        }
+
+        install(HttpCookies) {
+            storage = AcceptAllCookiesStorage()
         }
     }
 }

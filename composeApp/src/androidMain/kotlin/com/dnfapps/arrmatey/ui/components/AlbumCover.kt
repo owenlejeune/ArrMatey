@@ -34,10 +34,9 @@ fun AlbumCover(
     radius: Dp = 12.dp,
     additionalContent: @Composable BoxScope.() -> Unit = {},
 ) {
-    var imageLoadError by remember { mutableStateOf(false) }
-    var imageLoaded by remember { mutableStateOf(false) }
-
     val url = item.getCover()?.remoteUrl
+    var imageLoadError by remember(url) { mutableStateOf(false) }
+    var imageLoaded by remember(url) { mutableStateOf(false) }
 
     val shadowModifier =
         if (elevation > 0.dp) {
@@ -62,11 +61,13 @@ fun AlbumCover(
             model =
             rememberRemoteImageData(
                 url = url,
-                onError = { _, err ->
-                    println(err.throwable.message)
+                onError = { _, _ ->
                     imageLoadError = true
                 },
-                onSuccess = { _, _ -> imageLoaded = true },
+                onSuccess = { _, _ ->
+                    imageLoadError = false
+                    imageLoaded = true
+                },
             ),
             contentDescription = null,
             contentScale = ContentScale.FillBounds,

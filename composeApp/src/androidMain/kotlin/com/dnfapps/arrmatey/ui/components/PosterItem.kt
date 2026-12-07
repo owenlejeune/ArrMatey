@@ -91,14 +91,14 @@ fun PosterItem(
     val selected =
         isSelected ?: (item.id?.let { multiSelectState.isSelected(it) } ?: false)
 
-    var imageLoadError by remember { mutableStateOf(value = false) }
+    val posterUrl = item.getPoster()?.remoteUrl
+    var imageLoadError by remember(posterUrl) { mutableStateOf(value = false) }
 
     val model =
         posterModel ?: rememberRemoteImageData(
-            url = item.getPoster()?.remoteUrl,
+            url = posterUrl,
             trim = false,
-            onError = { _, err ->
-                println(err.throwable.message)
+            onError = { _, _ ->
                 imageLoadError = true
             },
             onSuccess = { _, _ ->
@@ -225,7 +225,7 @@ fun PosterItem(
             },
         )
     } else {
-        var imageLoadError by remember { mutableStateOf(false) }
+        var imageLoadError by remember(item.fullPosterPath) { mutableStateOf(false) }
 
         val model =
             posterModel
@@ -233,8 +233,7 @@ fun PosterItem(
                     rememberRemoteImageData(
                         url = item.fullPosterPath,
                         trim = false,
-                        onError = { _, err ->
-                            println(err.throwable.message)
+                        onError = { _, _ ->
                             imageLoadError = true
                         },
                         onSuccess = { _, _ ->
@@ -361,7 +360,7 @@ fun PosterItem(
     showOverlays: Boolean = true,
     showFooter: Boolean = true,
 ) {
-    var imageLoadError by remember { mutableStateOf(false) }
+    var imageLoadError by remember(item.fullPosterPath) { mutableStateOf(false) }
 
     val model =
         posterModel
@@ -369,8 +368,7 @@ fun PosterItem(
                 rememberRemoteImageData(
                     url = item.fullPosterPath,
                     trim = false,
-                    onError = { _, err ->
-                        println(err.throwable.message)
+                    onError = { _, _ ->
                         imageLoadError = true
                     },
                     onSuccess = { _, _ ->

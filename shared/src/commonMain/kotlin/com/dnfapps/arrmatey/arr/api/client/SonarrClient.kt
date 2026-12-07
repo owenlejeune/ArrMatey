@@ -525,7 +525,8 @@ class SonarrClient(
                 pageSize = pageRes.pageSize,
                 totalRecords = pageRes.totalRecords,
                 records = pageRes.records.map { ep ->
-                    val series = ep.series?.withLocalImages(instance)
+                    val resolvedEp = ep.withLocalImages(instance)
+                    val series = resolvedEp.series
                     val episodeTitle = "${series?.title ?: "Series"} - S${ep.seasonNumber.toString().padStart(2, '0')}E${ep.episodeNumber.toString().padStart(2, '0')}${ep.title?.let { " - $it" } ?: ""}"
                     ArrSeries(
                         id = ep.id,
@@ -537,7 +538,7 @@ class SonarrClient(
                         runtime = ep.runtime ?: series?.runtime ?: 30,
                         status = series?.status ?: MediaStatus.Continuing,
                         overview = ep.overview ?: series?.overview,
-                        images = ep.images.ifEmpty { series?.images ?: emptyList() },
+                        images = resolvedEp.images.ifEmpty { series?.images ?: emptyList() },
                         tvdbId = ep.tvdbId ?: series?.tvdbId ?: 0L,
                         ended = series?.ended ?: false,
                         seasonFolder = series?.seasonFolder ?: true,
@@ -569,7 +570,8 @@ class SonarrClient(
                 pageSize = pageRes.pageSize,
                 totalRecords = pageRes.totalRecords,
                 records = pageRes.records.map { ep ->
-                    val series = ep.series?.withLocalImages(instance)
+                    val resolvedEp = ep.withLocalImages(instance)
+                    val series = resolvedEp.series
                     val episodeTitle = "${series?.title ?: "Series"} - S${ep.seasonNumber.toString().padStart(2, '0')}E${ep.episodeNumber.toString().padStart(2, '0')}${ep.title?.let { " - $it" } ?: ""}"
                     ArrSeries(
                         id = ep.id,
@@ -581,7 +583,7 @@ class SonarrClient(
                         runtime = ep.runtime ?: series?.runtime ?: 30,
                         status = series?.status ?: MediaStatus.Continuing,
                         overview = ep.overview ?: series?.overview,
-                        images = ep.images.ifEmpty { series?.images ?: emptyList() },
+                        images = resolvedEp.images.ifEmpty { series?.images ?: emptyList() },
                         tvdbId = ep.tvdbId ?: series?.tvdbId ?: 0L,
                         ended = series?.ended ?: false,
                         seasonFolder = series?.seasonFolder ?: true,

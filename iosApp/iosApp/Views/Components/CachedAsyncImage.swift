@@ -73,10 +73,23 @@ private final class RemoteImageLoader: ObservableObject {
         task = Task { [weak self] in
             do {
                 let (data, response) = try await URLSession.shared.data(for: request)
-                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                    throw URLError(.badServerResponse)
+                if let http = response as? HTTPURLResponse {
+                    let contentType = http.value(forHTTPHeaderField: "Content-Type")?
+                        .split(separator: ";")
+                        .first
+                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                    let isValidContentType = contentType == nil ||
+                        contentType!.isEmpty ||
+                        contentType!.hasPrefix("image/") ||
+                        contentType == "application/octet-stream" ||
+                        contentType == "binary/octet-stream"
+                    if !(200...299).contains(http.statusCode) || !isValidContentType {
+                        URLCache.shared.removeCachedResponse(for: request)
+                        throw URLError(.badServerResponse)
+                    }
                 }
                 guard let image = UIImage(data: data) else {
+                    URLCache.shared.removeCachedResponse(for: request)
                     throw URLError(.cannotDecodeContentData)
                 }
                 let prepared = await image.byPreparingForDisplay() ?? image
