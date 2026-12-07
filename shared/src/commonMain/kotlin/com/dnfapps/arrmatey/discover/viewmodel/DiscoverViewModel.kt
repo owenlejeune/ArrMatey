@@ -12,6 +12,7 @@ import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.datastore.DiscoverSectionPreferences
 import com.dnfapps.arrmatey.datastore.PreferencesStore
+import com.dnfapps.arrmatey.datastore.SeeMoreFilterSerializer
 import com.dnfapps.arrmatey.discover.model.CLEAN_TITLE_REGEX
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
@@ -28,6 +29,8 @@ import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
+import com.dnfapps.arrmatey.newest.NewestDownloadableItem
+import com.dnfapps.arrmatey.newest.NewestDownloadableState
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -50,6 +53,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -136,6 +140,8 @@ class DiscoverViewModel(
     fun getGenresForCategory(category: DiscoverCategory): StateFlow<List<Genre>> = when (category) {
         DiscoverCategory.POPULAR_MOVIES, DiscoverCategory.UPCOMING_MOVIES -> movieGenres
         DiscoverCategory.POPULAR_SERIES, DiscoverCategory.UPCOMING_SERIES -> tvGenres
+        DiscoverCategory.PROWLARR_MOVIES -> movieGenres
+        DiscoverCategory.PROWLARR_SERIES -> tvGenres
         DiscoverCategory.TRENDING -> combine(movieGenres, tvGenres) { movies, tvs ->
             (movies + tvs).distinctBy { it.id }
         }.stateIn(
@@ -149,10 +155,22 @@ class DiscoverViewModel(
 
     fun updateFilterStateForCategory(category: DiscoverCategory, state: DiscoverFilterState) {
         categoryFilterStates[category]?.value = state
+        preferencesStore.saveSeeMoreFilter(SeeMoreFilterSerializer.discoverKey(category.name), state)
     }
 
     fun resetFilterStateForCategory(category: DiscoverCategory) {
         categoryFilterStates[category]?.value = DiscoverFilterState()
+        preferencesStore.saveSeeMoreFilter(SeeMoreFilterSerializer.discoverKey(category.name), null)
+    }
+
+    /** Restores each See More screen's saved filter and sort. */
+    private fun restoreFilterStates() {
+        viewModelScope.launch {
+            val saved = preferencesStore.seeMoreFilters.first()
+            categoryFilterStates.forEach { (category, state) ->
+                saved[SeeMoreFilterSerializer.discoverKey(category.name)]?.let { state.value = it }
+            }
+        }
     }
 
     private fun enrichItems(
@@ -243,19 +261,15 @@ class DiscoverViewModel(
             true
         }
 
-        if (categoryFilter.selectedGenreId != null) {
-            filteredItems = filteredItems.filter { item ->
-                item.genreIds.contains(categoryFilter.selectedGenreId)
-            }
+        filteredItems = filteredItems.filter { item ->
+            categoryFilter.matchesGenres(item.genreIds) && categoryFilter.matchesLanguage(item.originalLanguage)
         }
 
-        if (categoryFilter.selectedLanguage != null) {
-            filteredItems = filteredItems.filter { item ->
-                item.originalLanguage.equals(categoryFilter.selectedLanguage, ignoreCase = true)
-            }
+        // Prowlarr rows keep their newest-first feed order until another sort is chosen.
+        val keepFeedOrder = category.isProwlarr && categoryFilter.sortBy == DiscoverFilterState().sortBy && categoryFilter.sortOrder == DiscoverFilterState().sortOrder
+        if (!keepFeedOrder) {
+            filteredItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
         }
-
-        filteredItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
 
         pagedData.copy(items = filteredItems)
     }.stateIn(
@@ -271,6 +285,9 @@ class DiscoverViewModel(
             DiscoverCategory.POPULAR_SERIES -> _tvState
             DiscoverCategory.UPCOMING_MOVIES -> _upcomingMoviesState
             DiscoverCategory.UPCOMING_SERIES -> _upcomingTvState
+            // Prowlarr rows are filtered in NewestDownloadableViewModel.
+            DiscoverCategory.PROWLARR_MOVIES -> _prowlarrMoviesState
+            DiscoverCategory.PROWLARR_SERIES -> _prowlarrTvState
         }
         return combine(
             rawFlow,
@@ -299,6 +316,37 @@ class DiscoverViewModel(
 
     private val _upcomingTvState = MutableStateFlow(PagedData<DiscoverResult>())
     val upcomingTvState: StateFlow<PagedData<DiscoverResult>> = enrichAndFilter(_upcomingTvState, DiscoverCategory.UPCOMING_SERIES)
+
+    private val _prowlarrMoviesState = MutableStateFlow(PagedData<DiscoverResult>())
+    val prowlarrMoviesState: StateFlow<PagedData<DiscoverResult>> = enrichAndFilter(_prowlarrMoviesState, DiscoverCategory.PROWLARR_MOVIES)
+
+    private val _prowlarrTvState = MutableStateFlow(PagedData<DiscoverResult>())
+    val prowlarrTvState: StateFlow<PagedData<DiscoverResult>> = enrichAndFilter(_prowlarrTvState, DiscoverCategory.PROWLARR_SERIES)
+
+    /**
+     * Feeds Prowlarr's newest releases into the Prowlarr Discover rows and their See More
+     * screens, as Seerr titles, so they use the same cards, filters and details as the
+     * other rows. Releases Seerr could not match are not shown there.
+     */
+    fun updateProwlarrItems(
+        category: DiscoverCategory,
+        feed: NewestDownloadableState,
+    ) {
+        val items = (feed as? NewestDownloadableState.Success)
+            ?.let { NewestDownloadableItem.asDiscoverResults(it.items, includeUnmatched = false) }
+            .orEmpty()
+        val state = PagedData(
+            items = items,
+            totalItemCount = items.size,
+            isLoading = feed is NewestDownloadableState.Loading,
+            error = (feed as? NewestDownloadableState.Error)?.message,
+        )
+        when (category) {
+            DiscoverCategory.PROWLARR_MOVIES -> _prowlarrMoviesState.value = state
+            DiscoverCategory.PROWLARR_SERIES -> _prowlarrTvState.value = state
+            else -> Unit
+        }
+    }
 
     val isInitialLoading: StateFlow<Boolean> =
         combine(
@@ -416,6 +464,7 @@ class DiscoverViewModel(
             )
 
     init {
+        restoreFilterStates()
         observeRepository()
         observeSearchQuery()
     }
@@ -560,6 +609,9 @@ class DiscoverViewModel(
         DiscoverCategory.POPULAR_SERIES -> tvState
         DiscoverCategory.UPCOMING_MOVIES -> upcomingMoviesState
         DiscoverCategory.UPCOMING_SERIES -> upcomingTvState
+        // Prowlarr rows are drawn from NewestDownloadableViewModel.
+        DiscoverCategory.PROWLARR_MOVIES -> prowlarrMoviesState
+        DiscoverCategory.PROWLARR_SERIES -> prowlarrTvState
     }
 
     fun loadNextPageForCategory(category: DiscoverCategory) {
@@ -569,6 +621,7 @@ class DiscoverViewModel(
             DiscoverCategory.POPULAR_SERIES -> loadNextTvPage()
             DiscoverCategory.UPCOMING_MOVIES -> loadNextUpcomingMoviesPage()
             DiscoverCategory.UPCOMING_SERIES -> loadNextUpcomingTvPage()
+            DiscoverCategory.PROWLARR_MOVIES, DiscoverCategory.PROWLARR_SERIES -> Unit
         }
     }
 
