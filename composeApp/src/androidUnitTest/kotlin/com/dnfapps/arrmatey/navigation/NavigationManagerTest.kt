@@ -2,6 +2,8 @@ package com.dnfapps.arrmatey.navigation
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.navigation3.runtime.NavKey
+import com.dnfapps.arrmatey.arr.api.model.ArrMedia
+import com.dnfapps.arrmatey.bazarr.api.model.BazarrMediaType
 import com.dnfapps.arrmatey.compose.TabItem
 import com.dnfapps.arrmatey.compose.TabManager
 import com.dnfapps.arrmatey.database.InstanceRepository
@@ -82,5 +84,40 @@ class NavigationManagerTest {
         kotlin.test.assertTrue(navManager.isCurrentScreenRoot(TabItem.Standard.SHOWS))
         kotlin.test.assertFalse(navManager.isCurrentScreenRoot(TabItem.Standard.MOVIES))
         kotlin.test.assertTrue(navManager.isCurrentScreenRoot(null))
+    }
+
+    @Test
+    fun testToMediaDetailsClearsBackStackWhenRequested() {
+        val navigator = SeriesTabNavigator()
+        val showA = mockk<ArrMedia>(relaxed = true) { every { id } returns 1L }
+        val showB = mockk<ArrMedia>(relaxed = true) { every { id } returns 2L }
+
+        navigator.toMediaDetails(showA, InstanceType.Sonarr, instanceId = 10L, clearBackStack = true)
+        navigator.toPersonDetails(99L)
+        assertEquals(3, navigator.backStack.size)
+
+        navigator.toMediaDetails(showB, InstanceType.Sonarr, instanceId = 10L, clearBackStack = true)
+        assertEquals(2, navigator.backStack.size)
+        assertEquals(ArrScreen.Library, navigator.backStack[0])
+        assertEquals(2L, (navigator.backStack[1] as MediaScreen.Details).id)
+
+        navigator.popBackStack()
+        assertEquals(listOf<NavKey>(ArrScreen.Library), navigator.backStack.toList())
+    }
+
+    @Test
+    fun testBazarrOpenDetailsClearsBackStackWhenRequested() {
+        val navigator = BazarrTabNavigator()
+
+        navigator.openDetails(1L, BazarrMediaType.Series, clearBackStack = true)
+        navigator.openDetails(2L, BazarrMediaType.Series, clearBackStack = true)
+
+        assertEquals(
+            listOf(BazarrScreen.Library, BazarrScreen.Details(2L, BazarrMediaType.Series)),
+            navigator.backStack.toList(),
+        )
+
+        navigator.popBackStack()
+        assertEquals(listOf<BazarrScreen>(BazarrScreen.Library), navigator.backStack.toList())
     }
 }

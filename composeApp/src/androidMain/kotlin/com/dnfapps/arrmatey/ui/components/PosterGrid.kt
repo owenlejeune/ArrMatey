@@ -97,6 +97,7 @@ fun PosterGrid(
                 radius = posterRadius,
                 elevation = posterElevation,
                 item = item,
+                modifier = Modifier.animateItem(),
                 instanceType = instanceType,
                 onItemClick = onItemClick,
                 multiSelectState = multiSelectState,

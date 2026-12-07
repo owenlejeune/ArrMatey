@@ -51,9 +51,16 @@ private fun unifiedLibraryEntryProvider(
             wideRailIsVisible = wideRailIsVisible,
             onNavigateToSearch = { query, type, instanceId -> navigation.toSearch(query, type, instanceId) },
             onNavigateToGlobalSearch = { query -> navigation.toGlobalSearch(query) },
-            onNavigateToDetails = { media, type, instanceId -> navigation.toMediaDetails(media, type, instanceId) },
+            onNavigateToDetails = { media, type, instanceId ->
+                navigation.toMediaDetails(media, type, instanceId, clearBackStack = true)
+            },
             onNavigateToMediaServerDetails = { item ->
-                navigation.navigateToMediaServerItem(item, coroutineScope, resolveEpisodeUseCase)
+                navigation.navigateToMediaServerItem(
+                    item,
+                    coroutineScope,
+                    resolveEpisodeUseCase,
+                    clearBackStack = true,
+                )
             },
         )
     }

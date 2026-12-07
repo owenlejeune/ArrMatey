@@ -31,6 +31,7 @@ fun MediaLibraryTab(
         navigation = navigation,
         isExpanded = isExpanded,
         wideRailIsVisible = wideRailIsVisible,
+        isMasterScreen = { it is MediaServerLibraryScreen.Library },
         entryProvider = mediaLibraryEntryProvider(isExpanded, wideRailIsVisible, navigation),
     )
 }
@@ -47,7 +48,12 @@ private fun mediaLibraryEntryProvider(
             isExpanded = isExpanded,
             wideRailIsVisible = wideRailIsVisible,
             onNavigateToDetails = { item ->
-                navigation.navigateToMediaServerItem(item, coroutineScope, resolveEpisodeUseCase)
+                navigation.navigateToMediaServerItem(
+                    item,
+                    coroutineScope,
+                    resolveEpisodeUseCase,
+                    clearBackStack = true,
+                )
             },
         )
     }

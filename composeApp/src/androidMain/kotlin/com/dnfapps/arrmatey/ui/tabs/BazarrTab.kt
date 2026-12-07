@@ -36,7 +36,9 @@ fun BazarrTab(
             entry<BazarrScreen.Library> {
                 BazarrScreen(
                     wideRailIsVisible = wideRailIsVisible,
-                    onNavigateToDetails = { id, type -> navigation.openDetails(id, type) },
+                    onNavigateToDetails = { id, type ->
+                        navigation.openDetails(id, type, clearBackStack = true)
+                    },
                 )
             }
             entry<BazarrScreen.Details> { details ->

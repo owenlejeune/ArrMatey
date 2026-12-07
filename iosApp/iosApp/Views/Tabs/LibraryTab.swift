@@ -203,7 +203,7 @@ struct LibraryTabContent: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        contentView(items: success.items, prefs: preferences)
+                        contentView(items: success.items, prefs: preferences, appliedPrefs: success.preferences)
                     }
                 }
 
@@ -235,7 +235,8 @@ struct LibraryTabContent: View {
 
     private func contentView(
         items: [ArrMedia],
-        prefs: InstancePreferences
+        prefs: InstancePreferences,
+        appliedPrefs: InstancePreferences
     ) -> some View {
         VStack(spacing: 0) {
             if items.isEmpty {
@@ -252,6 +253,7 @@ struct LibraryTabContent: View {
                     aspectRatio: currentType.aspectRatio,
                     items: items,
                     prefs: prefs,
+                    appliedPrefs: appliedPrefs,
                     onItemClicked: { media in
                         if libraryViewModel.isInSelectionMode {
                             if let id = media.id?.int64Value {
@@ -279,12 +281,14 @@ struct LibraryTabContent: View {
         aspectRatio: AspectRatio,
         items: [ArrMedia],
         prefs: InstancePreferences,
+        appliedPrefs: InstancePreferences,
         onItemClicked: @escaping (ArrMedia) -> Void,
         itemIsActive: @escaping (ArrMedia) -> Bool
     ) -> some View {
         let isSortByTitle = prefs.sortBy.isTitleSort
         let alphabet = FastScrollUtils.shared.getAlphabet(sortOrder: prefs.sortOrder)
         let letterIndexMap = FastScrollUtils.shared.buildLetterIndexMap(items: items, sortBy: prefs.sortBy)
+        let filterSortKey = "\(appliedPrefs.filterBy)_\(appliedPrefs.customFilterId?.int64Value ?? -1)_\(appliedPrefs.sortBy)_\(appliedPrefs.sortOrder)"
 
         ScrollViewReader { proxy in
             ZStack(alignment: .trailing) {
@@ -403,6 +407,11 @@ struct LibraryTabContent: View {
                     .padding(.vertical, 12)
                     .padding(.trailing, 2)
                     .padding(.bottom, libraryViewModel.isInSelectionMode ? 100 : 0)
+                }
+            }
+            .onChange(of: filterSortKey) { _, _ in
+                if let firstId = items.first?.id?.int64Value {
+                    proxy.scrollTo(firstId, anchor: .top)
                 }
             }
         }
