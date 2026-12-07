@@ -18,6 +18,8 @@ struct AddEditDownloadClientScreen: View {
     @StateObject private var preferencesViewModel = PreferencesViewModel()
     @StateObject private var permissionHandler = LocationPermissionHandler()
     @State private var showRationale = false
+    @State private var isFetchingSsid = false
+    @State private var showSsidError = false
 
     init(id: Int64? = nil) {
         _viewModel = StateObject(wrappedValue: DownloadClientSettingsViewModelS(id: id))
@@ -288,15 +290,33 @@ struct AddEditDownloadClientScreen: View {
                     }
 
                     Button(action: {
-                        if let ssid = NetworkUtilsKt.getNetworkUtils().getCurrentWifiSsid() {
-                            var currentSsids = viewModel.uiState.localNetworkSsids
-                            if !currentSsids.contains(ssid) {
-                                currentSsids.append(ssid)
-                                viewModel.updateLocalNetworkSsids(currentSsids)
+                        isFetchingSsid = true
+                        Task {
+                            defer { isFetchingSsid = false }
+                            if let ssid = try? await NetworkUtilsKt.getNetworkUtils().fetchCurrentWifiSsid() {
+                                var currentSsids = viewModel.uiState.localNetworkSsids
+                                if !currentSsids.contains(ssid) {
+                                    currentSsids.append(ssid)
+                                    viewModel.updateLocalNetworkSsids(currentSsids)
+                                }
+                            } else {
+                                showSsidError = true
                             }
                         }
                     }) {
-                        Label(MR.strings().use_current_network.localized(), systemImage: "wifi")
+                        HStack {
+                            Label(MR.strings().use_current_network.localized(), systemImage: "wifi")
+                            if isFetchingSsid {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(isFetchingSsid)
+                    .alert(MR.strings().error.localized(), isPresented: $showSsidError) {
+                        Button(MR.strings().ok.localized(), role: .cancel) {}
+                    } message: {
+                        Text(MR.strings().ssid_get_error.localized())
                     }
 
                     HStack {

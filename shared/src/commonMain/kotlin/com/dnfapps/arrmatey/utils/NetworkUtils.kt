@@ -3,6 +3,8 @@ package com.dnfapps.arrmatey.utils
 interface NetworkUtils {
     fun getCurrentWifiSsid(): String?
 
+    suspend fun fetchCurrentWifiSsid(): String? = getCurrentWifiSsid()
+
     fun isConnectedToWifi(): Boolean
 
     fun isConnectedToSsid(ssid: String): Boolean {

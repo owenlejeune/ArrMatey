@@ -1,194 +1,162 @@
 package com.dnfapps.arrmatey.utils
 
-// @OptIn(ExperimentalForeignApi::class)
-// class IOSNetworkUtils : NetworkUtils {
-//
-//    override fun getCurrentWifiSsid(): String? {
-//        // Get supported interfaces
-//        val interfacesRef = CNCopySupportedInterfaces() ?: return null
-//
-//        val count = CFArrayGetCount(interfacesRef)
-//
-//        if (count == 0L) {
-//            CFRelease(interfacesRef)
-//            return null
-//        }
-//
-//        var ssid: String? = null
-//
-//        for (i in 0 until count) {
-//            val interfacePtr = CFArrayGetValueAtIndex(interfacesRef, i) ?: continue
-//
-//            // Interpret as CFStringRef
-//            val interfaceCFString = interpretCPointer<ByteVar>(interfacePtr.rawValue)
-//                ?.let { CFStringCreateWithCString(null, it.toString(), kCFStringEncodingUTF8) }
-//                ?: continue
-//
-//            // Get current network info
-//            val networkInfoRef = CNCopyCurrentNetworkInfo(interfaceCFString) ?: continue
-//
-//            // Get SSID value from dictionary
-//            val ssidValue = CFDictionaryGetValue(networkInfoRef, kCNNetworkInfoKeySSID)
-//
-//            if (ssidValue != null) {
-//                // Convert CFString to Kotlin String
-//                memScoped {
-//                    val buffer = allocArray<ByteVar>(256)
-//                    val cfString = interpretCPointer<CFStringRefVar>(ssidValue.rawValue)?.pointed?.value
-//
-//                    if (cfString != null && CFStringGetCString(cfString, buffer, 256, kCFStringEncodingUTF8)) {
-//                        ssid = buffer.toKString()
-//                    }
-//                }
-//            }
-//
-//            CFRelease(networkInfoRef)
-//            CFRelease(interfaceCFString)
-//
-//            if (ssid != null) break
-//        }
-//
-//        CFRelease(interfacesRef)
-//        return ssid
-//    }
-//
-//    override fun isConnectedToWifi(): Boolean {
-//        // Simple check: if we can get SSID, we're connected
-//        return getCurrentWifiSsid() != null
-//    }
-// }
-
-// @OptIn(ExperimentalForeignApi::class)
-// class IOSNetworkUtils : NetworkUtils {
-//
-//    override fun getCurrentWifiSsid(): String? {
-//        return memScoped {
-//            // Get supported interfaces
-//            print("****1")
-//            val interfacesRef = CNCopySupportedInterfaces() ?: return null
-//
-//            print("****2")
-//            val interfaces = CFBridgingRelease(interfacesRef) as? List<*> ?: return null
-//
-//            print("****3")
-//            for (iface in interfaces) {
-//                val interfaceName = iface as? String ?: continue
-//
-//                // Get network info
-//                val networkInfoRef = CNCopyCurrentNetworkInfo(
-//                    interfaceName as CFStringRef
-//                ) ?: continue
-//
-//                val networkInfo = CFBridgingRelease(networkInfoRef) as? Map<*, *>
-//
-//                // Get SSID
-//                val ssid = networkInfo?.get(kCNNetworkInfoKeySSID as String) as? String
-//
-//                print("GOT SSID $ssid")
-//
-//                if (ssid != null) {
-//                    return ssid
-//                }
-//            }
-//
-//            print("****4")
-//            return null
-//        }
-//    }
-//
-//    override fun isConnectedToWifi(): Boolean {
-//        return getCurrentWifiSsid() != null
-//    }
-// }
-
-// @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-// class IOSNetworkUtils : NetworkUtils {
-//
-//    override fun getCurrentWifiSsid(): String? {
-//        // Get supported interfaces
-//        val interfacesPtr = CNCopySupportedInterfaces() ?: return null
-//
-//        // Convert to NSArray
-//        val interfaces = CFBridgingRelease(interfacesPtr) as? NSArray ?: return null
-//
-//        val count = interfaces.count
-//
-//        for (i in 0UL until count) {
-//            val interfaceName = interfaces.objectAtIndex(i) as? NSString ?: continue
-//
-//            // Get network info for this interface
-//            val networkInfoPtr = CNCopyCurrentNetworkInfo(interfaceName as CFStringRef) ?: continue
-//
-//            // Convert to NSDictionary
-//            val networkInfo = CFBridgingRelease(networkInfoPtr) as? NSDictionary ?: continue
-//
-//            // Get SSID
-//            val ssidKey = kCNNetworkInfoKeySSID as NSString
-//            val ssid = networkInfo.objectForKey(ssidKey) as? NSString
-//
-//            if (ssid != null) {
-//                return ssid.toString()
-//            }
-//        }
-//
-//        return null
-//    }
-//
-//    override fun isConnectedToWifi(): Boolean {
-//        return getCurrentWifiSsid() != null
-//    }
-// }
-
-import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.CoreFoundation.CFStringRef
-import platform.Foundation.CFBridgingRelease
-import platform.Foundation.NSArray
-import platform.Foundation.NSDictionary
-import platform.Foundation.NSString
-import platform.SystemConfiguration.CNCopyCurrentNetworkInfo
-import platform.SystemConfiguration.CNCopySupportedInterfaces
-import platform.SystemConfiguration.kCNNetworkInfoKeySSID
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import platform.Foundation.NSNotificationCenter
+import platform.Network.nw_interface_type_wifi
+import platform.Network.nw_path_get_status
+import platform.Network.nw_path_monitor_cancel
+import platform.Network.nw_path_monitor_create
+import platform.Network.nw_path_monitor_set_queue
+import platform.Network.nw_path_monitor_set_update_handler
+import platform.Network.nw_path_monitor_start
+import platform.Network.nw_path_status_satisfied
+import platform.Network.nw_path_uses_interface_type
+import platform.NetworkExtension.NEHotspotNetwork
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.darwin.NSObject
+import platform.darwin.dispatch_get_global_queue
+import kotlin.concurrent.Volatile
+import kotlin.coroutines.resume
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-class IOSNetworkUtils : NetworkUtils {
-    override fun getCurrentWifiSsid(): String? {
-        // Get supported interfaces
-        val interfacesPtr = CNCopySupportedInterfaces() ?: return null
+@OptIn(ExperimentalForeignApi::class)
+class IOSNetworkUtils(
+    startMonitoring: Boolean = true,
+    private val ssidFetcher: ((String?) -> Unit) -> Unit = ::fetchHotspotSsid,
+) : NetworkUtils {
+    @Volatile
+    private var cachedSsid: String? = null
 
-        // Convert to NSArray
-        val interfaces = CFBridgingRelease(interfacesPtr) as? NSArray ?: return null
+    @Volatile
+    private var isOnWifi: Boolean = false
 
-        val count = interfaces.count
+    @Volatile
+    private var hasPathUpdate: Boolean = false
 
-        for (i in 0UL until count) {
-            val interfaceName = interfaces.objectAtIndex(i) as? NSString ?: continue
+    @Volatile
+    private var hasFetchedSsid: Boolean = false
 
-            // Get network info for this interface
-            val networkInfoPtr = CNCopyCurrentNetworkInfo(interfaceName as CFStringRef) ?: continue
+    private var monitor: NSObject? = null
+    private var activeObserver: Any? = null
 
-            // Convert to NSDictionary
-            val networkInfo = CFBridgingRelease(networkInfoPtr) as? NSDictionary ?: continue
-
-            // Get SSID
-            val ssidKey = kCNNetworkInfoKeySSID as NSString
-            val ssid = networkInfo.objectForKey(ssidKey) as? NSString
-
-            if (ssid != null) {
-                return ssid.toString()
-            }
+    init {
+        if (startMonitoring) {
+            startPathMonitor()
+            observeAppDidBecomeActive()
+            refreshWifiSsid()
         }
-
-        return null
     }
 
-    override fun isConnectedToWifi(): Boolean = getCurrentWifiSsid() != null
+    override fun getCurrentWifiSsid(): String? {
+        if (hasPathUpdate && !isOnWifi) {
+            cachedSsid = null
+            return null
+        }
+        if (!hasFetchedSsid) {
+            refreshWifiSsid()
+        }
+        return cachedSsid
+    }
+
+    override suspend fun fetchCurrentWifiSsid(): String? = withTimeoutOrNull(SSID_FETCH_TIMEOUT_MS) {
+        suspendCancellableCoroutine { continuation ->
+            ssidFetcher { ssid ->
+                val normalized = ssid?.takeIf { it.isNotBlank() }
+                cachedSsid = normalized
+                hasFetchedSsid = true
+                if (continuation.isActive) {
+                    continuation.resume(normalized)
+                }
+            }
+        }
+    }
+
+    override fun isConnectedToWifi(): Boolean = if (hasPathUpdate) {
+        isOnWifi
+    } else {
+        getCurrentWifiSsid() != null
+    }
+
+    fun refreshWifiSsid() {
+        ssidFetcher { ssid ->
+            val normalized = ssid?.takeIf { it.isNotBlank() }
+            if (!hasPathUpdate || isOnWifi) {
+                cachedSsid = normalized
+            } else {
+                cachedSsid = null
+            }
+            hasFetchedSsid = true
+        }
+    }
+
+    fun stopMonitoring() {
+        monitor?.let { nw_path_monitor_cancel(it) }
+        monitor = null
+        activeObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        activeObserver = null
+    }
+
+    private fun startPathMonitor() {
+        val pathMonitor = nw_path_monitor_create() ?: return
+        monitor = pathMonitor
+        nw_path_monitor_set_update_handler(pathMonitor) { pathObj ->
+            val path = pathObj ?: return@nw_path_monitor_set_update_handler
+            val satisfied = nw_path_get_status(path) == nw_path_status_satisfied
+            val wifi = satisfied && nw_path_uses_interface_type(path, nw_interface_type_wifi)
+            hasPathUpdate = true
+            isOnWifi = wifi
+            if (wifi) {
+                hasFetchedSsid = false
+                refreshWifiSsid()
+            } else {
+                cachedSsid = null
+                hasFetchedSsid = true
+            }
+        }
+        nw_path_monitor_set_queue(
+            pathMonitor,
+            dispatch_get_global_queue(0, 0.toULong()),
+        )
+        nw_path_monitor_start(pathMonitor)
+    }
+
+    private fun observeAppDidBecomeActive() {
+        activeObserver =
+            NSNotificationCenter.defaultCenter.addObserverForName(
+                name = UIApplicationDidBecomeActiveNotification,
+                `object` = null,
+                queue = null,
+            ) { _ ->
+                hasFetchedSsid = false
+                refreshWifiSsid()
+            }
+    }
+
+    companion object {
+        private const val SSID_FETCH_TIMEOUT_MS = 3_000L
+
+        private fun fetchHotspotSsid(onResult: (String?) -> Unit) {
+            try {
+                NEHotspotNetwork.fetchCurrentWithCompletionHandler { network ->
+                    onResult(network?.SSID?.takeIf { it.isNotBlank() })
+                }
+            } catch (_: Throwable) {
+                onResult(null)
+            }
+        }
+    }
 }
 
 private var networkUtilsInstance: NetworkUtils? = null
 
 fun initializeNetworkUtils() {
+    (networkUtilsInstance as? IOSNetworkUtils)?.stopMonitoring()
     networkUtilsInstance = IOSNetworkUtils()
+}
+
+fun refreshWifiSsid() {
+    (getNetworkUtils() as? IOSNetworkUtils)?.refreshWifiSsid()
 }
 
 actual fun getNetworkUtils(): NetworkUtils = networkUtilsInstance ?: IOSNetworkUtils().also { networkUtilsInstance = it }
