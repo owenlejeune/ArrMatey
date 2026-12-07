@@ -113,7 +113,7 @@ struct AddEditDownloadClientScreen: View {
                             get: { viewModel.uiState.url },
                             set: { viewModel.updateUrl($0) }
                         ),
-                        prompt: Text(MR.strings().host_placeholder.localized() + String(describing: viewModel.uiState.selectedType.defaultPort))
+                        prompt: Text(MR.strings().host_placeholder.formatted(args: [viewModel.uiState.selectedType.defaultPort]))
                     ) {
                         EmptyView()
                     }
@@ -128,6 +128,8 @@ struct AddEditDownloadClientScreen: View {
                     Text(MR.strings().field_conflict.formatted(args: [MR.strings().client_url.localized()]))
                         .font(.caption)
                         .foregroundColor(.red)
+                } else {
+                    Text(MR.strings().host_description.formatted(args: [viewModel.uiState.selectedType.name, viewModel.uiState.selectedType.defaultPort]))
                 }
             }
         }
@@ -377,7 +379,6 @@ struct AddEditDownloadClientScreen: View {
         }
     }
 
-    @ViewBuilder
     private var effectiveTlsTrustMode: TlsTrustMode {
         if preferencesViewModel.trustUserCertificates && viewModel.uiState.tlsTrustMode != .customCaCertificate {
             return .trustUserCerts
@@ -386,6 +387,7 @@ struct AddEditDownloadClientScreen: View {
         }
     }
 
+    @ViewBuilder
     private var securityTlsSection: some View {
         Section {
             Picker(selection: Binding(
@@ -448,7 +450,6 @@ struct AddEditDownloadClientScreen: View {
             }
         }
     }
-
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {

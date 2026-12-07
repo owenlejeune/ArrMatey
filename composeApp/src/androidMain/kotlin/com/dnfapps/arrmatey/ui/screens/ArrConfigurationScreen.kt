@@ -206,8 +206,8 @@ fun ArrConfigurationScreen(
             value = apiEndpoint,
             onValueChange = onApiEndpointChanged,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = mokoString(MR.strings.host_placeholder) + "${instanceType.defaultPort}",
-            description = mokoString(MR.strings.host_description, instanceType.name),
+            placeholder = mokoString(MR.strings.host_placeholder, instanceType.defaultPort),
+            description = mokoString(MR.strings.host_description, instanceType.name, instanceType.defaultPort),
             singleLine = true,
             isError = endpointError || hasUrlConflict,
             errorMessage =

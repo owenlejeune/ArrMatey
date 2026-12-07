@@ -158,8 +158,8 @@
     <!-- Labels -->
     <string name="label">Label</string>
     <string name="host">Host</string>
-    <string name="host_description">The URL used of the %1$s web interface. MUST be prefixed with &quot;http://&quot; or &quot;https://&quot;.</string>
-    <string name="host_placeholder">eg. http://10.0.0.1:</string>
+    <string name="host_description">The URL used of the %1$s web interface. MUST be prefixed with &quot;http://&quot; or &quot;https://&quot;. e.g. http://10.0.0.1:%2$d</string>
+    <string name="host_placeholder">http://10.0.0.1:%1$d</string>
     <string name="api_key">API Key</string>
     <string name="api_key_placeholder">0a1b2c3d4e…</string>
     <string name="test">Test</string>

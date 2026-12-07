@@ -60,7 +60,7 @@ struct ArrConfigurationView: View {
     @Environment(\.openURL) var openURL
 
     private var urlPlaceholder: String {
-        "https://example.com:\(instanceType.defaultPort)"
+        MR.strings().host_placeholder.formatted(args: [instanceType.defaultPort])
     }
 
     var body: some View {
@@ -302,7 +302,7 @@ struct ArrConfigurationView: View {
                 seerrAuthSection
             }
         } footer: {
-            Text(MR.strings().host_description.formatted(args: [instanceType.name]))
+            Text(MR.strings().host_description.formatted(args: [instanceType.name, instanceType.defaultPort]))
         }
     }
 
@@ -837,7 +837,6 @@ struct ArrConfigurationView: View {
             }
         }
     }
-
     @ViewBuilder
     private var testResultView: some View {
         if let result = uiState.localTestResult?.boolValue {

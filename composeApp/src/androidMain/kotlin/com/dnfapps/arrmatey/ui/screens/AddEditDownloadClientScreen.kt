@@ -288,8 +288,8 @@ fun AddEditDownloadClientScreen(
                     value = uiState.url,
                     onValueChange = { viewModel.updateUrl(it) },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = mokoString(MR.strings.host_placeholder) + "${uiState.selectedType.defaultPort}",
-                    description = mokoString(MR.strings.host_description, uiState.selectedType.displayName),
+                    placeholder = mokoString(MR.strings.host_placeholder, uiState.selectedType.defaultPort),
+                    description = mokoString(MR.strings.host_description, uiState.selectedType.displayName, uiState.selectedType.defaultPort),
                     singleLine = true,
                     isError = uiState.endpointError || hasUrlConflict,
                     errorMessage =
