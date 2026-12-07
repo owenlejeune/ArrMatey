@@ -38,7 +38,7 @@ struct ArrConfigurationView: View {
     var onStartPlexSignIn: (((@escaping (String) -> Void)) -> Void)? = nil
     var onCancelPlexSignIn: (() -> Void)? = nil
     var onClearAuthSession: (() -> Void)? = nil
-    
+
     @State private var apiEndpoint: String = ""
     @State private var instanceLabel: String = ""
     @State private var customTimeoutText: String = ""
@@ -48,22 +48,22 @@ struct ArrConfigurationView: View {
     @State private var jellyfinUsername: String = ""
     @State private var jellyfinPassword: String = ""
     @State private var copiedPlexLink: Bool = false
-    
+
     @StateObject private var permissionHandler = LocationPermissionHandler()
     @State private var showRationale = false
-    
+
     @Environment(\.openURL) var openURL
-    
+
     private var urlPlaceholder: String {
-        "https://example.com:\(instanceType.defaultPort)"
+        MR.strings().host_placeholder.formatted(args: [instanceType.defaultPort])
     }
-    
+
     var body: some View {
         Form {
             if showInfoCard {
                 infoCardView()
             }
-            
+
             instanceSection
             if instanceType.supportsNotifications {
                 notificationSection
@@ -96,7 +96,7 @@ struct ArrConfigurationView: View {
             }
         }
     }
-    
+
     @ViewBuilder
     private func infoCardView() -> some View {
         VStack(spacing: 8) {
@@ -126,7 +126,7 @@ struct ArrConfigurationView: View {
                     }
                 })
                 .frame(maxWidth: .infinity)
-                
+
                 Button(MR.strings().website.localized(), action: {
                     if let url = URL(string: instanceType.website) {
                         openURL(url)
@@ -138,7 +138,7 @@ struct ArrConfigurationView: View {
             .alignmentGuide(VerticalAlignment.center) { d in d[VerticalAlignment.center]}
         }
     }
-    
+
     @ViewBuilder
     private var instanceSection: some View {
         Section {
@@ -180,7 +180,7 @@ struct ArrConfigurationView: View {
                 }
                 .tint(.primary)
             }
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 24) {
                     Text(MR.strings().label.localized()).layoutPriority(2)
@@ -196,14 +196,14 @@ struct ArrConfigurationView: View {
                         }
                         .multilineTextAlignment(.trailing)
                 }
-                
+
                 if uiState.hasLabelConflict {
                     Text(MR.strings().instance_label_exists.localized())
                         .font(.caption)
                         .foregroundColor(.red)
                 }
             }
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 24) {
                     Text(MR.strings().host.localized()).layoutPriority(2)
@@ -222,7 +222,7 @@ struct ArrConfigurationView: View {
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.never)
                 }
-                
+
                 if uiState.endpointError {
                     Text(MR.strings().invalid_host.localized())
                         .font(.caption)
@@ -247,13 +247,13 @@ struct ArrConfigurationView: View {
                 }
                 .tint(.primary)
             }
-            
+
             if instanceType != .seerr || uiState.seerrAuthType == .apiKey {
                 Toggle(MR.strings().no_api_key.localized(), isOn: Binding(
                     get: { uiState.noApiKeyRequired },
                     set: { onNoApiKeyRequiredChanged($0) }
                 ))
-                
+
                 HStack(spacing: 24) {
                     Text(MR.strings().api_key.localized())
                         .foregroundStyle(!uiState.noApiKeyRequired ? Color.primary.opacity(1.0) : Color.primary.opacity(0.3))
@@ -272,7 +272,7 @@ struct ArrConfigurationView: View {
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.never)
                 }
-                
+
                 if let getApiKey = instanceType.getApiKeyEndpoint {
                     let enabled = uiState.apiEndpoint.isValidUrl()
                     Button(action: {
@@ -296,7 +296,7 @@ struct ArrConfigurationView: View {
                 seerrAuthSection
             }
         } footer: {
-            Text(MR.strings().host_description.formatted(args: [instanceType.name]))
+            Text(MR.strings().host_description.formatted(args: [instanceType.name, instanceType.defaultPort]))
         }
     }
 
@@ -321,7 +321,7 @@ struct ArrConfigurationView: View {
                     .font(.caption)
                     .foregroundColor(.red)
             }
-            
+
             switch uiState.seerrAuthType {
             case .local:
                 TextField(
@@ -331,13 +331,13 @@ struct ArrConfigurationView: View {
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
-                
+
                 SecureField(
                     MR.strings().password.localized(),
                     text: $localPassword
                 )
                 .textContentType(.password)
-                
+
                 Button(action: {
                     onLoginLocal?(localEmail, localPassword)
                 }) {
@@ -353,7 +353,7 @@ struct ArrConfigurationView: View {
                     }
                 }
                 .disabled(uiState.isAuthenticating || localEmail.trimmingCharacters(in: .whitespaces).isEmpty || localPassword.isEmpty || !uiState.apiEndpoint.isValidUrl())
-                
+
             case .plex:
                 if uiState.isPlexWaiting {
                     VStack(alignment: .center, spacing: 12) {
@@ -364,12 +364,12 @@ struct ArrConfigurationView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        
+
                         Text(MR.strings().plex_sign_in_instructions.localized())
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
-                        
+
                         if let authUrl = uiState.plexAuthUrl, let url = URL(string: authUrl) {
                             Button(action: { openURL(url) }) {
                                 HStack {
@@ -381,7 +381,7 @@ struct ArrConfigurationView: View {
                             }
                             .buttonStyle(.borderedProminent)
                             .font(.subheadline)
-                            
+
                             HStack(spacing: 12) {
                                 Button(action: {
                                     UIPasteboard.general.string = authUrl
@@ -395,7 +395,7 @@ struct ArrConfigurationView: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .font(.caption)
-                                
+
                                 Button(MR.strings().cancel.localized()) {
                                     onCancelPlexSignIn?()
                                 }
@@ -424,7 +424,7 @@ struct ArrConfigurationView: View {
                     }
                     .disabled(uiState.isAuthenticating)
                 }
-                
+
                 HStack {
                     VStack { Divider() }
                     Text(MR.strings().or.localized())
@@ -433,7 +433,7 @@ struct ArrConfigurationView: View {
                     VStack { Divider() }
                 }
                 .padding(.vertical, 4)
-                
+
                 TextField(
                     MR.strings().plex_auth_token.localized(),
                     text: Binding(
@@ -442,7 +442,7 @@ struct ArrConfigurationView: View {
                     )
                 )
                 .textInputAutocapitalization(.never)
-                
+
                 Button(action: {
                     onLoginPlex?(uiState.plexToken)
                 }) {
@@ -458,20 +458,20 @@ struct ArrConfigurationView: View {
                     }
                 }
                 .disabled(uiState.isAuthenticating || uiState.plexToken.trimmingCharacters(in: .whitespaces).isEmpty || !uiState.apiEndpoint.isValidUrl())
-                
+
             case .jellyfin:
                 TextField(
                     MR.strings().username.localized(),
                     text: $jellyfinUsername
                 )
                 .textInputAutocapitalization(.never)
-                
+
                 SecureField(
                     MR.strings().password.localized(),
                     text: $jellyfinPassword
                 )
                 .textContentType(.password)
-                
+
                 Button(action: {
                     onLoginJellyfin?(jellyfinUsername, jellyfinPassword)
                 }) {
@@ -487,18 +487,18 @@ struct ArrConfigurationView: View {
                     }
                 }
                 .disabled(uiState.isAuthenticating || jellyfinUsername.trimmingCharacters(in: .whitespaces).isEmpty || jellyfinPassword.isEmpty || !uiState.apiEndpoint.isValidUrl())
-                
+
             case .jellyfinQuickConnect:
                 if let code = uiState.quickConnectCode {
                     VStack(alignment: .center, spacing: 12) {
                         Text(MR.strings().quick_connect_instructions.localized())
                             .font(.subheadline)
                             .multilineTextAlignment(.center)
-                        
+
                         Text(code)
                             .font(.system(size: 32, weight: .bold, design: .monospaced))
                             .foregroundColor(.accentColor)
-                        
+
                         HStack(spacing: 8) {
                             ProgressView()
                                 .progressViewStyle(CircularProgressViewStyle())
@@ -506,7 +506,7 @@ struct ArrConfigurationView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        
+
                         Button(MR.strings().cancel.localized()) {
                             onCancelQuickConnect?()
                         }
@@ -532,13 +532,13 @@ struct ArrConfigurationView: View {
                     }
                     .disabled(uiState.isAuthenticating || !uiState.apiEndpoint.isValidUrl())
                 }
-                
+
             default:
                 EmptyView()
             }
         }
     }
-    
+
 
 
     @ViewBuilder
@@ -569,7 +569,7 @@ struct ArrConfigurationView: View {
             }
         }
     }
-    
+
     @ViewBuilder
     private var slowInstanceSection: some View {
         Section {
@@ -607,7 +607,7 @@ struct ArrConfigurationView: View {
             }
         }
     }
-    
+
     @ViewBuilder
     private var headersSection: some View {
         Section {
@@ -631,7 +631,7 @@ struct ArrConfigurationView: View {
                     .tint(.red)
                 }
             }
-            
+
             Button(action: {
                 headers.append(InstanceHeader(key: "", value: ""))
                 onHeadersChanged(headers)
@@ -644,7 +644,7 @@ struct ArrConfigurationView: View {
             Text(MR.strings().custom_headers_description.localized())
         }
     }
-    
+
     @ViewBuilder
     private var localNetworkArea: some View {
         Section {
@@ -659,13 +659,13 @@ struct ArrConfigurationView: View {
             )) {
                 Text(MR.strings().use_local_network.localized())
             }
-                
+
             if uiState.localNetworkEnabled {
                 if !permissionHandler.isGranted() && permissionHandler.authorizationStatus != .notDetermined {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(MR.strings().location_denied_message.localized())
                             .font(.subheadline).foregroundColor(.red)
-                        
+
                         Button(action: {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
@@ -678,21 +678,21 @@ struct ArrConfigurationView: View {
                     }
                 } else if permissionHandler.isGranted() {
                     VStack(alignment: .leading, spacing: 16) {
-                
+
                         HStack(spacing: 24) {
                             Text(MR.strings().host.localized()).layoutPriority(2)
                             TextField("http://192.168.1.100:\(instanceType.defaultPort)",
                                       text: Binding(get: { uiState.localNetworkUrl }, set: onLocalNetworkUrlChanged))
                             .multilineTextAlignment(.trailing)
-                            
+
                         }
-                        
+
                         if uiState.localNetworkUrlError {
                             Text(MR.strings().invalid_url.localized())
                                 .font(.caption).foregroundColor(.red)
                         }
                     }
-                            
+
                     VStack {
                         HStack(spacing: 24) {
                             Text(MR.strings().wifi_network_name.localized()).layoutPriority(2)
@@ -707,7 +707,7 @@ struct ArrConfigurationView: View {
                             .multilineTextAlignment(.trailing)
                         }
                     }
-                            
+
                     Button(action: {
                         if let ssid = NetworkUtilsKt.getNetworkUtils().getCurrentWifiSsid() {
                             var currentSsids = uiState.localNetworkSsids
@@ -719,7 +719,7 @@ struct ArrConfigurationView: View {
                     }) {
                         Label(MR.strings().use_current_network.localized(), systemImage: "wifi")
                     }
-                            
+
                     HStack {
                         Button(action: onTestLocalConnection) {
                             if uiState.localTesting {
@@ -730,9 +730,9 @@ struct ArrConfigurationView: View {
                             }
                         }
                         .disabled(uiState.localTesting || uiState.localNetworkUrl.isEmpty || (!uiState.noApiKeyRequired && uiState.apiKey.isEmpty))
-                        
+
                         Spacer()
-                        
+
                         if let localTestResult = uiState.localTestResult {
                             HStack(spacing: 4) {
                                 Text(localTestResult.boolValue ? MR.strings().success.localized() : MR.strings().failure.localized())
@@ -759,7 +759,7 @@ struct ArrConfigurationView: View {
             Text(MR.strings().location_rationale_description_ios.localized())
         }
     }
-    
+
     @ViewBuilder
     private var testResultView: some View {
         if let result = uiState.localTestResult?.boolValue {

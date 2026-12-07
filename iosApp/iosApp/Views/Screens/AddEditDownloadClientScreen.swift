@@ -10,20 +10,20 @@ struct AddEditDownloadClientScreen: View {
 
     @StateObject private var viewModel: DownloadClientSettingsViewModelS
     @Environment(\.dismiss) private var dismiss
-    
+
     @State private var confirmDelete: Bool = false
-    
+
     @StateObject private var permissionHandler = LocationPermissionHandler()
     @State private var showRationale = false
 
     init(id: Int64? = nil) {
         _viewModel = StateObject(wrappedValue: DownloadClientSettingsViewModelS(id: id))
     }
-    
+
     var hasLabelConflict: Bool {
         (viewModel.uiState.mutationState as? DownloadClientMutationStateConflict)?.fields.contains(.downloadClientLabel) ?? false
     }
-    
+
     var hasUrlConflict: Bool {
         (viewModel.uiState.mutationState as? DownloadClientMutationStateConflict)?.fields.contains(.downloadClientUrl) ?? false
     }
@@ -44,7 +44,7 @@ struct AddEditDownloadClientScreen: View {
                 Text(MR.strings().confirm_delete_download_client.localized())
             }
     }
-    
+
     @ViewBuilder
     private func confirmDeleteButtons() -> some View {
         Button(MR.strings().yes.localized(), role: .destructive) {
@@ -55,7 +55,7 @@ struct AddEditDownloadClientScreen: View {
             confirmDelete = false
         }
     }
-    
+
     private var formContent: some View {
         Form {
             typeSection
@@ -67,7 +67,7 @@ struct AddEditDownloadClientScreen: View {
             headersSection
         }
     }
-    
+
     private var typeSection: some View {
         Section {
             Picker(MR.strings().client_type.localized(), selection: Binding(
@@ -79,7 +79,7 @@ struct AddEditDownloadClientScreen: View {
                 }
             }
             .tint(.primary)
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 24) {
                     Text(MR.strings().client_label.localized()).layoutPriority(2)
@@ -100,7 +100,7 @@ struct AddEditDownloadClientScreen: View {
                         .foregroundColor(.red)
                 }
             }
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 24) {
                     Text(MR.strings().host.localized()).layoutPriority(2)
@@ -109,7 +109,7 @@ struct AddEditDownloadClientScreen: View {
                             get: { viewModel.uiState.url },
                             set: { viewModel.updateUrl($0) }
                         ),
-                        prompt: Text(MR.strings().host_placeholder.localized() + String(describing: viewModel.uiState.selectedType.defaultPort))
+                        prompt: Text(MR.strings().host_placeholder.formatted(args: [viewModel.uiState.selectedType.defaultPort]))
                     ) {
                         EmptyView()
                     }
@@ -124,11 +124,13 @@ struct AddEditDownloadClientScreen: View {
                     Text(MR.strings().field_conflict.formatted(args: [MR.strings().client_url.localized()]))
                         .font(.caption)
                         .foregroundColor(.red)
+                } else {
+                    Text(MR.strings().host_description.formatted(args: [viewModel.uiState.selectedType.name, viewModel.uiState.selectedType.defaultPort]))
                 }
             }
         }
     }
-    
+
     private var authSection: some View {
         Section {
             HStack(spacing: 24) {
@@ -144,7 +146,7 @@ struct AddEditDownloadClientScreen: View {
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
             }
-            
+
             HStack(spacing: 24) {
                 Text(MR.strings().client_password.localized()).layoutPriority(2)
                 SecureField(
@@ -158,12 +160,12 @@ struct AddEditDownloadClientScreen: View {
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
             }
-            
+
             Toggle(MR.strings().no_api_key.localized(), isOn: Binding(
                 get: { viewModel.uiState.noApiKeyRequired },
                 set: { viewModel.updateNoApiKeyRequired($0) }
             ))
-            
+
             HStack(spacing: 24) {
                 Text(MR.strings().client_api_key.localized()).layoutPriority(2)
                     .foregroundStyle(viewModel.uiState.noApiKeyRequired ? Color.primary.opacity(1.0) : Color.primary.opacity(0.3))
@@ -179,7 +181,7 @@ struct AddEditDownloadClientScreen: View {
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
             }
-            
+
             HStack {
                 Button(action: {
                     viewModel.testConnection()
@@ -192,9 +194,9 @@ struct AddEditDownloadClientScreen: View {
                     }
                 }
                 .disabled(viewModel.uiState.isTesting || viewModel.uiState.url.isEmpty)
-                
+
                 Spacer()
-                
+
                 if let testResult = viewModel.uiState.testResult?.boolValue {
                     HStack(spacing: 4) {
                         Text(testResult ? MR.strings().success.localized() : MR.strings().failure.localized())
@@ -215,7 +217,7 @@ struct AddEditDownloadClientScreen: View {
             ))
         }
     }
-    
+
     @ViewBuilder
     private var localNetworkSection: some View {
         Section {
@@ -230,13 +232,13 @@ struct AddEditDownloadClientScreen: View {
             )) {
                 Text(MR.strings().use_local_network.localized())
             }
-                
+
             if viewModel.uiState.localNetworkEnabled {
                 if !permissionHandler.isGranted() && permissionHandler.authorizationStatus != .notDetermined {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(MR.strings().location_denied_message.localized())
                             .font(.subheadline).foregroundColor(.red)
-                        
+
                         Button(action: {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
@@ -259,13 +261,13 @@ struct AddEditDownloadClientScreen: View {
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.never)
                         }
-                        
+
                         if viewModel.uiState.localNetworkEndpointError {
                             Text(MR.strings().invalid_url.localized())
                                 .font(.caption).foregroundColor(.red)
                         }
                     }
-                            
+
                     VStack {
                         HStack(spacing: 24) {
                             Text(MR.strings().wifi_network_name.localized()).layoutPriority(2)
@@ -280,7 +282,7 @@ struct AddEditDownloadClientScreen: View {
                             .multilineTextAlignment(.trailing)
                         }
                     }
-                            
+
                     Button(action: {
                         if let ssid = NetworkUtilsKt.getNetworkUtils().getCurrentWifiSsid() {
                             var currentSsids = viewModel.uiState.localNetworkSsids
@@ -292,7 +294,7 @@ struct AddEditDownloadClientScreen: View {
                     }) {
                         Label(MR.strings().use_current_network.localized(), systemImage: "wifi")
                     }
-                            
+
                     HStack {
                         Button(action: {
                             viewModel.testLocalConnection()
@@ -305,9 +307,9 @@ struct AddEditDownloadClientScreen: View {
                             }
                         }
                         .disabled(viewModel.uiState.localTesting || viewModel.uiState.localNetworkEndpoint.isEmpty || viewModel.uiState.localNetworkSsids.isEmpty)
-                        
+
                         Spacer()
-                        
+
                         if let localTestResult = viewModel.uiState.localTestResult?.boolValue {
                             HStack(spacing: 4) {
                                 Text(localTestResult ? MR.strings().success.localized() : MR.strings().failure.localized())
@@ -334,7 +336,7 @@ struct AddEditDownloadClientScreen: View {
             Text(MR.strings().location_rationale_description_ios.localized())
         }
     }
-    
+
     @ViewBuilder
     private var headersSection: some View {
         Section {
@@ -358,7 +360,7 @@ struct AddEditDownloadClientScreen: View {
                     .tint(.red)
                 }
             }
-            
+
             Button(action: {
                 var headers = viewModel.uiState.headers
                 headers.append(InstanceHeader(key: "", value: ""))
@@ -372,7 +374,7 @@ struct AddEditDownloadClientScreen: View {
             Text(MR.strings().custom_headers_description.localized())
         }
     }
-    
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
