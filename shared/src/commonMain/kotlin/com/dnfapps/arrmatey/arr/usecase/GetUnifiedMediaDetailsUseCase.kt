@@ -244,11 +244,12 @@ class GetUnifiedMediaDetailsUseCase(
         val tasksBySeriesSeason = HashMap<Pair<Long, Int>, SonarrQueueItem>()
 
         sonarrTasks.forEach { task ->
-            task.effectiveEpisodeIds.forEach { epId ->
-                if (epId != 0L) tasksByEpisodeId[epId] = task
+            val episodeIds = task.effectiveEpisodeIds.filter { it != 0L }
+            episodeIds.forEach { epId ->
+                tasksByEpisodeId[epId] = task
             }
             val seriesId = task.calcSeriesId
-            if (seriesId != null && seriesId != 0L) {
+            if (seriesId != null && seriesId != 0L && episodeIds.isEmpty()) {
                 task.seasons.forEach { seasonResource ->
                     tasksBySeriesSeason[seriesId to seasonResource.seasonNumber] = task
                 }

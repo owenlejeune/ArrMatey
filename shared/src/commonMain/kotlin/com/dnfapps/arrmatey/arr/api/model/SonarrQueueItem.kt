@@ -65,7 +65,12 @@ data class SonarrQueueItem(
         get() = instanceType ?: InstanceType.Sonarr
 
     val effectiveEpisodeIds: List<Long>
-        get() = episodeIds.ifEmpty { listOfNotNull(episodeId ?: episode?.id) }
+        get() =
+            episodeIds.ifEmpty {
+                episodes.map { it.id }.ifEmpty {
+                    listOfNotNull(episodeId ?: episode?.id)
+                }
+            }
 
     val primaryEpisodeId: Long?
         get() = effectiveEpisodeIds.firstOrNull()
