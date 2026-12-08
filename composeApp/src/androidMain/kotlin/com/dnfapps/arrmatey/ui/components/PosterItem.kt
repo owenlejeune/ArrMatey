@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -60,6 +59,7 @@ import com.dnfapps.arrmatey.seerr.api.model.SeerrMediaStatus
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.ui.helpers.rememberRemoteImageData
 import com.dnfapps.arrmatey.ui.theme.ArrLightPurple
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.ui.theme.PlexGray
 import com.dnfapps.arrmatey.utils.AspectRatio
 import com.dnfapps.arrmatey.utils.MultiSelectState
@@ -457,9 +457,8 @@ fun MediaServerBadgeOverlay(
         color = if (serverType == MediaServerType.Plex) {
             PlexGray
         } else {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+            MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        shadowElevation = 2.dp,
         modifier = modifier,
     ) {
         Box(
@@ -480,13 +479,12 @@ fun InLibraryBadgeOverlay(
     modifier: Modifier = Modifier,
     iconSize: Dp = 16.dp,
     innerPadding: Dp = 4.dp,
-    borderWidth: Dp = 1.dp,
+    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 1.dp,
 ) {
+    val semanticColors = LocalArrSemanticColors.current
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-        border = BorderStroke(borderWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        shadowElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier,
     ) {
         Box(
@@ -496,7 +494,7 @@ fun InLibraryBadgeOverlay(
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = mokoString(MR.strings.in_library),
-                tint = Color(0xFF50d27d),
+                tint = semanticColors.success,
                 modifier = Modifier.size(iconSize),
             )
         }
@@ -509,21 +507,20 @@ fun StatusOverlay(
     modifier: Modifier = Modifier,
     iconSize: Dp = 16.dp,
     innerPadding: Dp = 4.dp,
-    borderWidth: Dp = 1.dp,
+    @Suppress("UNUSED_PARAMETER") borderWidth: Dp = 1.dp,
 ) {
+    val semanticColors = LocalArrSemanticColors.current
     val (icon, color) =
         when (status) {
-            SeerrMediaStatus.Available -> Icons.Default.CheckCircle to Color(0xFF50d27d)
-            SeerrMediaStatus.PartiallyAvailable -> Icons.Default.RemoveCircle to Color(0xFFfbbf24)
-            SeerrMediaStatus.Pending, SeerrMediaStatus.Processing -> Icons.Default.Schedule to Color(0xFF3b82f6)
+            SeerrMediaStatus.Available -> Icons.Default.CheckCircle to semanticColors.success
+            SeerrMediaStatus.PartiallyAvailable -> Icons.Default.RemoveCircle to semanticColors.warning
+            SeerrMediaStatus.Pending, SeerrMediaStatus.Processing -> Icons.Default.Schedule to semanticColors.info
             else -> return
         }
 
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-        border = BorderStroke(borderWidth, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        shadowElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier,
     ) {
         Box(

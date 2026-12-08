@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -103,7 +103,6 @@ fun DashboardDiscoverSpotlightSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column {
             AnimatedVisibility(
@@ -307,7 +306,6 @@ fun DashboardDiscoverSpotlightSection(
                                             Surface(
                                                 shape = MaterialTheme.shapes.extraSmall,
                                                 color = Color.Black.copy(alpha = 0.6f),
-                                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
                                             ) {
                                                 Text(
                                                     text = item.contentRating!!,
@@ -422,6 +420,12 @@ fun DashboardDiscoverSpotlightSection(
 
                                 val mediaServerItem = item.mediaServerItem
                                 if (mediaServerItem != null) {
+                                    val (watchContainerColor, watchContentColor) =
+                                        when (mediaServerItem.serverType) {
+                                            MediaServerType.Plex -> mediaServerItem.serverType.brandColor to Color(0xFF1A1400)
+                                            MediaServerType.Jellyfin -> Color(0xFF7B3FA0) to Color.White
+                                            MediaServerType.Emby -> Color(0xFF2E7D32) to Color.White
+                                        }
                                     Button(
                                         onClick = {
                                             if (enabled) {
@@ -431,8 +435,8 @@ fun DashboardDiscoverSpotlightSection(
                                         modifier = Modifier.weight(1f),
                                         enabled = enabled,
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = mediaServerItem.serverType.brandColor,
-                                            contentColor = Color.White,
+                                            containerColor = watchContainerColor,
+                                            contentColor = watchContentColor,
                                         ),
                                     ) {
                                         Image(

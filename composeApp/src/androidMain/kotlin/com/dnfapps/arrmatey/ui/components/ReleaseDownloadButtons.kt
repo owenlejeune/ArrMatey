@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -104,13 +105,13 @@ private fun ReleaseDownloadButtons(
                 }
             }
         }
-        Button(
+        FilledTonalButton(
             modifier = Modifier.weight(1f),
             onClick = onInteractiveClicked,
         ) {
             Icon(
                 imageVector = Icons.Default.Person,
-                contentDescription = mokoString(MR.strings.interactive),
+                contentDescription = null,
             )
             Spacer(Modifier.width(8.dp))
             Text(text = mokoString(MR.strings.interactive))
@@ -130,7 +131,7 @@ private fun ReleaseDownloadButtons(
             } else {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = mokoString(MR.strings.automatic),
+                    contentDescription = null,
                 )
             }
             Spacer(Modifier.width(8.dp))

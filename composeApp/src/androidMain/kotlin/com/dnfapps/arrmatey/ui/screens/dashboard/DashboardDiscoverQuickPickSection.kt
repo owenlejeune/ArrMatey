@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -90,7 +90,6 @@ fun DashboardDiscoverQuickPickSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -284,6 +283,12 @@ fun DashboardDiscoverQuickPickSection(
 
                             val mediaServerItem = item.mediaServerItem
                             if (mediaServerItem != null) {
+                                val (watchContainerColor, watchContentColor) =
+                                    when (mediaServerItem.serverType) {
+                                        MediaServerType.Plex -> mediaServerItem.serverType.brandColor to Color(0xFF1A1400)
+                                        MediaServerType.Jellyfin -> Color(0xFF7B3FA0) to Color.White
+                                        MediaServerType.Emby -> Color(0xFF2E7D32) to Color.White
+                                    }
                                 Button(
                                     onClick = {
                                         if (enabled) {
@@ -293,8 +298,8 @@ fun DashboardDiscoverQuickPickSection(
                                     modifier = Modifier.weight(1f),
                                     enabled = enabled,
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = mediaServerItem.serverType.brandColor,
-                                        contentColor = Color.White,
+                                        containerColor = watchContainerColor,
+                                        contentColor = watchContentColor,
                                     ),
                                 ) {
                                     Image(

@@ -3,7 +3,6 @@ package com.dnfapps.arrmatey.ui.screens.dashboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,7 @@ import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.ui.theme.ArrGreen
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
@@ -66,14 +65,6 @@ fun DashboardProwlarrSection(
         CardDefaults.cardColors(
             containerColor = containerColor,
         ),
-        border =
-        if (isEditing ||
-            prowlarrStats.isEmpty()
-        ) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        } else {
-            null
-        },
     ) {
         Column(
             modifier = Modifier.padding(internalPadding),
@@ -107,6 +98,7 @@ fun DashboardProwlarrSection(
                     textAlign = TextAlign.Center,
                 )
             } else {
+                val semanticColors = LocalArrSemanticColors.current
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -116,7 +108,7 @@ fun DashboardProwlarrSection(
                         modifier = Modifier.weight(1f),
                         label = mokoString(MR.strings.healthy_indexers),
                         count = totalHealthyIndexers,
-                        iconColor = ArrGreen,
+                        iconColor = semanticColors.success,
                     )
                     CountStatItem(
                         icon = Icons.Default.Error,
@@ -125,16 +117,17 @@ fun DashboardProwlarrSection(
                         count = totalFailingIndexers,
                         iconColor =
                         if (totalFailingIndexers > 0) {
-                            MaterialTheme.colorScheme.error
+                            MaterialTheme.colorScheme.onErrorContainer
                         } else {
                             MaterialTheme.colorScheme.secondary
                         },
                         containerColor =
                         if (totalFailingIndexers > 0) {
-                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+                            MaterialTheme.colorScheme.errorContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         },
+                        contentColor = if (totalFailingIndexers > 0) MaterialTheme.colorScheme.onErrorContainer else null,
                     )
                 }
             }

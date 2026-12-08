@@ -1,6 +1,5 @@
 package com.dnfapps.arrmatey.ui.screens.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +55,6 @@ fun RecentlyAddedSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             modifier = Modifier.padding(vertical = 16.dp),
@@ -126,9 +124,7 @@ fun RecentlyAddedSection(
                             additionalContent = {
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                    shadowElevation = 2.dp,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     modifier =
                                     Modifier
                                         .align(Alignment.TopStart)
@@ -162,9 +158,7 @@ fun RecentlyAddedSection(
 
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                    shadowElevation = 2.dp,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     modifier =
                                     Modifier
                                         .align(Alignment.TopEnd)

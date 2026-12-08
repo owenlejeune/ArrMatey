@@ -1,15 +1,15 @@
 package com.dnfapps.arrmatey.ui.screens.dashboard
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +24,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
+private fun TonalStatCardContainer(
+    modifier: Modifier,
+    colors: CardColors,
+    onClick: (() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = modifier,
+            colors = colors,
+            shape = MaterialTheme.shapes.large,
+            content = content,
+        )
+    } else {
+        Card(
+            modifier = modifier,
+            colors = colors,
+            shape = MaterialTheme.shapes.large,
+            content = content,
+        )
+    }
+}
+
+@Composable
 fun StatCard(
     modifier: Modifier = Modifier,
     icon: ImageVector,
@@ -31,13 +56,13 @@ fun StatCard(
     value: String,
     iconColor: Color = MaterialTheme.colorScheme.primary,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: Color? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    Card(
-        modifier = modifier.then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier),
+    TonalStatCardContainer(
+        modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        onClick = onClick,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -46,7 +71,6 @@ fun StatCard(
             Surface(
                 shape = CircleShape,
                 color = iconColor.copy(alpha = 0.15f),
-                border = BorderStroke(1.dp, iconColor.copy(alpha = 0.25f)),
             ) {
                 Box(modifier = Modifier.padding(6.dp)) {
                     Icon(
@@ -61,13 +85,13 @@ fun StatCard(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = contentColor?.copy(alpha = 0.85f) ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = contentColor ?: MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -87,11 +111,10 @@ fun SplitStatCard(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: (() -> Unit)? = null,
 ) {
-    Card(
-        modifier = modifier.then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier),
+    TonalStatCardContainer(
+        modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -101,7 +124,6 @@ fun SplitStatCard(
             Surface(
                 shape = CircleShape,
                 color = iconColor.copy(alpha = 0.15f),
-                border = BorderStroke(1.dp, iconColor.copy(alpha = 0.25f)),
             ) {
                 Box(modifier = Modifier.padding(8.dp)) {
                     Icon(
@@ -184,11 +206,10 @@ fun CompactStatCard(
     contentColor: Color? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    Card(
-        modifier = modifier.then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier),
+    TonalStatCardContainer(
+        modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        onClick = onClick,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -201,7 +222,6 @@ fun CompactStatCard(
                 Surface(
                     shape = CircleShape,
                     color = iconColor.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, iconColor.copy(alpha = 0.25f)),
                 ) {
                     Box(modifier = Modifier.padding(6.dp)) {
                         Icon(

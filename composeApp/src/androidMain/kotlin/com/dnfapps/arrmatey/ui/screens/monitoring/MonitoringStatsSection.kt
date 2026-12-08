@@ -28,10 +28,8 @@ import com.dnfapps.arrmatey.tracearr.api.model.TracearrTodayStats
 import com.dnfapps.arrmatey.ui.screens.dashboard.CountStatItem
 import com.dnfapps.arrmatey.ui.screens.dashboard.SplitStatCard
 import com.dnfapps.arrmatey.ui.screens.tracearr.TracearrDashboardStatsSection
-import com.dnfapps.arrmatey.ui.theme.ArrBlue
-import com.dnfapps.arrmatey.ui.theme.ArrGreen
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
-import com.dnfapps.arrmatey.ui.theme.ArrRed
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.ui.theme.TautulliOrange
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlin.math.roundToLong
@@ -121,6 +119,7 @@ fun TautulliStatsSection(
             }
         }
 
+        val semanticColors = LocalArrSemanticColors.current
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -153,7 +152,7 @@ fun TautulliStatsSection(
                 firstLabel = mokoString(MR.strings.direct),
                 secondValue = stats.transcodeCount.toString(),
                 secondLabel = mokoString(MR.strings.transcode),
-                iconColor = if (stats.transcodeCount > 0) ArrRed else ArrGreen,
+                iconColor = if (stats.transcodeCount > 0) MaterialTheme.colorScheme.error else semanticColors.success,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
@@ -165,7 +164,7 @@ fun TautulliStatsSection(
                 firstLabel = mokoString(MR.strings.wan),
                 secondValue = formatBandwidth(stats.lanBandwidthKbps),
                 secondLabel = mokoString(MR.strings.lan),
-                iconColor = ArrBlue,
+                iconColor = semanticColors.info,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),

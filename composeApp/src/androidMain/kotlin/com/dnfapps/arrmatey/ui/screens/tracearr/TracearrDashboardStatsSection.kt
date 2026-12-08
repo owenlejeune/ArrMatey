@@ -41,9 +41,9 @@ import com.dnfapps.arrmatey.tracearr.api.model.TracearrTodayStats
 import com.dnfapps.arrmatey.ui.screens.dashboard.CompactStatCard
 import com.dnfapps.arrmatey.ui.screens.dashboard.CountStatItem
 import com.dnfapps.arrmatey.ui.screens.dashboard.SplitStatCard
-import com.dnfapps.arrmatey.ui.theme.ArrGreen
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
 import com.dnfapps.arrmatey.ui.theme.ArrPurple
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.ui.theme.TracearrBlue
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
@@ -174,17 +174,29 @@ fun TracearrDashboardStatsSection(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             maxItemsInEachRow = if (isExpanded) 4 else 2,
         ) {
+            val semanticColors = LocalArrSemanticColors.current
             val hasAlerts = stats.alertsLast24h > 0
             CountStatItem(
                 icon = Icons.Default.Warning,
                 count = stats.alertsLast24h,
                 label = mokoString(MR.strings.alerts),
-                iconColor = if (hasAlerts) MaterialTheme.colorScheme.error else ArrGreen,
+                iconColor =
+                if (hasAlerts) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    semanticColors.success
+                },
                 containerColor =
                 if (hasAlerts) {
-                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+                    MaterialTheme.colorScheme.errorContainer
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                contentColor =
+                if (hasAlerts) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
                 },
                 modifier = Modifier.weight(1f),
                 onClick = onNavigateToViolations,
