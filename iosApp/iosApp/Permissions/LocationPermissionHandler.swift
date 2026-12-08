@@ -8,6 +8,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import Shared
 
 class LocationPermissionHandler: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
@@ -37,6 +38,9 @@ class LocationPermissionHandler: NSObject, ObservableObject, CLLocationManagerDe
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         DispatchQueue.main.async {
             self.authorizationStatus = manager.authorizationStatus
+            if self.isGranted() {
+                NetworkUtilsKt.refreshWifiSsid()
+            }
         }
     }
 }

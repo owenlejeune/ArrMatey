@@ -6,6 +6,7 @@ import com.dnfapps.arrmatey.instances.model.HeaderRestrictionType
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.utils.isValidUrl
 
 data class AddInstanceUiState(
@@ -40,8 +41,28 @@ data class AddInstanceUiState(
     val plexToken: String = "",
     val plexAuthUrl: String? = null,
     val isPlexWaiting: Boolean = false,
+    val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+    val customCaCertificate: String? = null,
+    val selectedInstanceType: InstanceType = InstanceType.Sonarr,
 ) {
     constructor() : this("") // helper for iOS
+
+    val hasUnsavedDraft: Boolean
+        get() = apiEndpoint.isNotBlank() ||
+            apiKey.isNotBlank() ||
+            noApiKeyRequired ||
+            isSlowInstance ||
+            customTimeout != null ||
+            headers.isNotEmpty() ||
+            localNetworkEnabled ||
+            localNetworkUrl.isNotBlank() ||
+            localNetworkSsids.isNotEmpty() ||
+            notificationsEnabled ||
+            sessionToken.isNotEmpty() ||
+            plexToken.isNotBlank() ||
+            tlsTrustMode != TlsTrustMode.SystemDefault ||
+            !customCaCertificate.isNullOrBlank() ||
+            (instanceLabel.isNotBlank() && instanceLabel != selectedInstanceType.name)
 
     val localNetworkConfigured: Boolean
         get() = localNetworkEnabled && localNetworkUrl.isNotEmpty() && localNetworkSsids.isNotEmpty()

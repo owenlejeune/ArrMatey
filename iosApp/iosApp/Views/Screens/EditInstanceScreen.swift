@@ -10,38 +10,38 @@ import SwiftUI
 
 struct EditInstanceScreen: View {
     private let id: Int64
-    
+
     @Environment(\.dismiss) var dismiss
-    
+
     @StateObject private var viewModel: EditInstanceViewModelS
-    
+
     @State private var showDeleteConfirmation: Bool = false
     private let onSaveSuccess: () -> Void
     private let onDelete: (() -> Void)?
-    
+
     init(id: Int64, onSaveSuccess: @escaping () -> Void, onDelete: (() -> Void)? = nil) {
         self.id = id
         _viewModel = StateObject(wrappedValue: EditInstanceViewModelS(id))
         self.onSaveSuccess = onSaveSuccess
         self.onDelete = onDelete
     }
-    
+
     private var uiState: AddInstanceUiState {
         viewModel.uiState
     }
-    
+
     private var instance: Instance? {
         viewModel.instance
     }
-    
+
     private var testResult: Bool? {
         uiState.testResult?.boolValue
     }
-    
+
     private var editSuccess: Bool {
         uiState.editResult is InsertResultSuccess
     }
-    
+
     var body: some View {
         content
             .onChange(of: editSuccess) { _, newValue in
@@ -51,7 +51,7 @@ struct EditInstanceScreen: View {
                 }
             }
     }
-    
+
     @ViewBuilder
     private var content: some View {
         ArrConfigurationView(
@@ -82,7 +82,9 @@ struct EditInstanceScreen: View {
             onPlexTokenChange: { viewModel.setPlexToken(token: $0) },
             onStartPlexSignIn: { onOpenUrl in viewModel.startPlexSignIn(onOpenUrl: onOpenUrl) },
             onCancelPlexSignIn: { viewModel.cancelPlexSignIn() },
-            onClearAuthSession: { viewModel.clearAuthSession() }
+            onClearAuthSession: { viewModel.clearAuthSession() },
+            onTlsTrustModeChanged: { viewModel.setTlsTrustMode($0) },
+            onCustomCaCertificateChanged: { viewModel.setCustomCaCertificate($0) },
         )
         .toolbar { toolbarContent }
         .alert(MR.strings().confirm.localized(), isPresented: $showDeleteConfirmation, presenting: viewModel.instance) { instance in
@@ -91,7 +93,7 @@ struct EditInstanceScreen: View {
             Text(MR.strings().confirm_delete_instance.formatted(args: [instance.label]))
         }
     }
-    
+
     @ViewBuilder
     private func confirmDeleteButtons(_ instance: Instance) -> some View {
         Button(MR.strings().yes.localized(), role: .destructive) {
@@ -106,7 +108,7 @@ struct EditInstanceScreen: View {
             showDeleteConfirmation = false
         }
     }
-    
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         if instance != nil {

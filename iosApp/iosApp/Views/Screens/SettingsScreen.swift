@@ -34,6 +34,20 @@ struct SettingsScreen: View {
                     }
                 }
 
+                NavigationLink(value: SettingsRoute.networkSecurity) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(MR.strings().network_security.localized())
+                            Text(MR.strings().network_security_description.localized())
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "shield")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+
                 NavigationLink(value: SettingsRoute.userInterface) {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {

@@ -56,12 +56,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.entensions.openLink
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.utils.mokoString
 import com.dnfapps.arrmatey.webpage.viewmodel.CustomWebpageViewerViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -72,8 +75,10 @@ fun CustomWebpageViewerScreen(
     wideRailIsVisible: Boolean,
     customWebpageViewModel: CustomWebpageViewerViewModel =
         koinViewModel(key = webpageId.toString(), parameters = { parametersOf(webpageId) }),
+    preferencesStore: PreferencesStore = koinInject(),
 ) {
     val webpage by customWebpageViewModel.webpage.collectAsStateWithLifecycle()
+    val trustUserCertificates by preferencesStore.trustUserCertificates.collectAsStateWithLifecycle(false)
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
@@ -282,8 +287,10 @@ fun CustomWebpageViewerScreen(
                                             handler: SslErrorHandler?,
                                             error: SslError?,
                                         ) {
-                                            if (webpage.allowSelfSignedCerts) {
+                                            if (webpage.allowSelfSignedCerts || webpage.tlsTrustMode != TlsTrustMode.SystemDefault || trustUserCertificates) {
                                                 handler?.proceed()
+                                            } else {
+                                                super.onReceivedSslError(view, handler, error)
                                             }
                                         }
                                     }

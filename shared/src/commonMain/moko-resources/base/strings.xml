@@ -158,8 +158,8 @@
     <!-- Labels -->
     <string name="label">Label</string>
     <string name="host">Host</string>
-    <string name="host_description">The URL used of the %1$s web interface. MUST be prefixed with &quot;http://&quot; or &quot;https://&quot;.</string>
-    <string name="host_placeholder">eg. http://10.0.0.1:</string>
+    <string name="host_description">The URL used of the %1$s web interface. MUST be prefixed with &quot;http://&quot; or &quot;https://&quot;. e.g. http://10.0.0.1:%2$d</string>
+    <string name="host_placeholder">http://10.0.0.1:%1$d</string>
     <string name="api_key">API Key</string>
     <string name="api_key_placeholder">0a1b2c3d4e…</string>
     <string name="test">Test</string>
@@ -1416,4 +1416,28 @@
     <string name="secure_https">Secure HTTPS</string>
     <string name="swipe_sensitivity">Swipe Sensitivity</string>
     <string name="swipe_sensitivity_description">Adjust threshold required for swipe gestures (%1$d%%)</string>
+
+    <!-- Security & TLS Settings -->
+    <string name="security_tls_settings">Security &amp; TLS Settings</string>
+    <string name="tls_trust_mode">TLS Trust Mode</string>
+    <string name="tls_trust_mode_description">Choose how SSL/TLS certificates are verified for this connection. System Default uses standard trusted Certificate Authorities, while Custom CA allows importing a specific CA certificate.</string>
+    <string name="tls_system_default">System Default</string>
+    <string name="tls_custom_ca">Custom CA (.crt / .pem / .cer)</string>
+    <string name="pem_certificate_content">Certificate Content</string>
+    <string name="import_certificate_file">Import Certificate File (.crt / .pem / .cer)</string>
+    <string name="read_cert_file_failed">Failed to read certificate file</string>
+    <string name="invalid_cert_file_type">Only .crt, .cer, and .pem files are supported</string>
+    <string name="trust_user_certificates">Trust user certificates</string>
+    <string name="trust_user_certificates_description">Allow connections to trust user-installed CA certificates on this device</string>
+    <string name="network_security">Network &amp; Security</string>
+    <string name="network_security_description">Configure TLS certificates and user CA trust settings</string>
+    <string name="cert_details">Certificate Details</string>
+    <string name="cert_chain_count">%1$d certificates in chain</string>
+    <string name="cert_domains_ips">Domains / IPs</string>
+    <string name="cert_common_name">Subject</string>
+    <string name="cert_issuer">Issuer</string>
+    <string name="cert_valid_until">Valid until</string>
+    <string name="cert_ca_badge">CA</string>
+    <string name="cert_invalid_format">Unable to parse certificate. Check that the PEM content is valid.</string>
+    <string name="clear">Clear</string>
 </resources>

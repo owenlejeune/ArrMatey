@@ -5,10 +5,14 @@
 
 import SwiftUI
 import Shared
+import UniformTypeIdentifiers
 
 struct MediaServerConfigurationSheet: View {
     @ObservedObject var viewModel: MediaServerSettingsViewModelS
     @Environment(\.dismiss) private var dismiss
+
+    @State private var showFileImporter: Bool = false
+    @StateObject private var preferencesViewModel = PreferencesViewModel()
 
     var body: some View {
         NavigationStack {
@@ -51,6 +55,8 @@ struct MediaServerConfigurationSheet: View {
                     } header: {
                         Text(MR.strings().local_network_switching.localized())
                     }
+
+                    securityTlsSection(state: state)
 
                     if let error = state.errorMessage {
                         Section {
@@ -301,6 +307,72 @@ struct MediaServerConfigurationSheet: View {
             get: { state.token },
             set: { viewModel.updateToken($0) }
         ))
+    }
+
+    @ViewBuilder
+    private func securityTlsSection(state: MediaServerConfigState) -> some View {
+        let effectiveMode: TlsTrustMode = (preferencesViewModel.trustUserCertificates && state.tlsTrustMode != .customCaCertificate) ? .trustUserCerts : state.tlsTrustMode
+
+        Section {
+            Picker(selection: Binding(
+                get: { effectiveMode },
+                set: { newMode in
+                    if preferencesViewModel.trustUserCertificates && newMode == .systemDefault {
+                        viewModel.updateTlsTrustMode(.trustUserCerts)
+                    } else {
+                        viewModel.updateTlsTrustMode(newMode)
+                    }
+                }
+            )) {
+                ForEach(TlsTrustMode.allCases, id: \.self) { mode in
+                    Text(mode.resource.localized())
+                        .tag(mode)
+                        .disabled(preferencesViewModel.trustUserCertificates && mode == .systemDefault)
+                }
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+
+            if effectiveMode == .customCaCertificate {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(MR.strings().pem_certificate_content.localized())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextEditor(text: Binding(
+                        get: { state.customCaCertificate ?? "" },
+                        set: { viewModel.updateCustomCaCertificate($0.isEmpty ? nil : $0) }
+                    ))
+                    .frame(minHeight: 100)
+                    .font(.system(.body, design: .monospaced))
+
+                    Button(action: { showFileImporter = true }) {
+                        Label(MR.strings().import_certificate_file.localized(), systemImage: "doc.badge.plus")
+                    }
+
+                    if let pem = state.customCaCertificate, !pem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        CertificateDetailsView(pem: pem)
+                    }
+                }
+            }
+        } header: {
+            Text(MR.strings().security_tls_settings.localized())
+        } footer: {
+            Text(MR.strings().tls_trust_mode_description.localized())
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.x509Certificate, UTType(filenameExtension: "crt") ?? .data, UTType(filenameExtension: "pem") ?? .data]) { result in
+            if case .success(let url) = result {
+                if url.startAccessingSecurityScopedResource() {
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    let ext = url.pathExtension.lowercased()
+                    if ext == "crt" || ext == "pem" || ext == "cer" {
+                        if let content = try? String(contentsOf: url, encoding: .utf8) {
+                            viewModel.updateCustomCaCertificate(content)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

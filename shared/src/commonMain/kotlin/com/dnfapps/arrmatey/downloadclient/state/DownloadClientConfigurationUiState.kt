@@ -2,6 +2,7 @@ package com.dnfapps.arrmatey.downloadclient.state
 
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientType
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.model.OperationStatus
 
 data class DownloadClientConfigurationUiState(
@@ -27,9 +28,26 @@ data class DownloadClientConfigurationUiState(
     val localTestResult: Boolean? = null,
     val testResult: Boolean? = null,
     val showExternalIpAddress: Boolean = false,
+    val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+    val customCaCertificate: String? = null,
 ) {
     val localNetworkConfigured: Boolean
         get() = localNetworkEnabled && localNetworkSsids.isNotEmpty() && localNetworkEndpoint.isNotBlank()
+
+    val hasUnsavedDraft: Boolean
+        get() = label.isNotBlank() ||
+            url.isNotBlank() ||
+            username.isNotBlank() ||
+            password.isNotBlank() ||
+            apiKey.isNotBlank() ||
+            noApiKeyRequired ||
+            headers.isNotEmpty() ||
+            localNetworkEnabled ||
+            localNetworkEndpoint.isNotBlank() ||
+            localNetworkSsids.isNotEmpty() ||
+            showExternalIpAddress ||
+            tlsTrustMode != TlsTrustMode.SystemDefault ||
+            !customCaCertificate.isNullOrBlank()
 
     constructor() : this(label = "") // ios overload
 }

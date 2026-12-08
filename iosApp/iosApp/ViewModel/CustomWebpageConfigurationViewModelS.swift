@@ -46,6 +46,14 @@ class CustomWebpageConfigurationViewModelS: ObservableObject {
         viewModel.setAllowSelfSignedCerts(allowSelfSignedCerts: allowSelfSignedCerts)
     }
 
+    func setTlsTrustMode(_ mode: TlsTrustMode) {
+        viewModel.setTlsTrustMode(mode: mode)
+    }
+
+    func setCustomCaCertificate(_ cert: String?) {
+        viewModel.setCustomCaCertificate(cert: cert)
+    }
+
     func saveWebpage() {
         viewModel.saveWebpage()
     }

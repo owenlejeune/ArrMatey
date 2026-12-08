@@ -61,6 +61,7 @@ interface PreferencesStore {
     val credentialsMigrated: Flow<Boolean>
     val localNetworkNoticeSeen: Flow<Boolean>
     val localNetworkPermissionInfoDismissed: Flow<Boolean>
+    val trustUserCertificates: Flow<Boolean>
 
     val useColoredActivityCards: Flow<Boolean>
     val useColoredCalendarCards: Flow<Boolean>
@@ -183,6 +184,10 @@ interface PreferencesStore {
     fun setDownloadDeleteFiles(value: Boolean)
 
     fun setSwipeSensitivity(value: Float)
+
+    fun toggleTrustUserCertificates()
+
+    fun setTrustUserCertificates(value: Boolean)
 
     companion object {
         operator fun invoke(
@@ -878,6 +883,28 @@ class DefaultPreferencesStore(
         scope.launch {
             dataStore.edit {
                 it[PreferenceKeys.SWIPE_SENSITIVITY] = value
+            }
+        }
+    }
+
+    override val trustUserCertificates: Flow<Boolean> =
+        dataStore.data.map {
+            it[PreferenceKeys.TRUST_USER_CERTIFICATES] ?: PreferenceDefaults.TRUST_USER_CERTIFICATES
+        }
+
+    override fun toggleTrustUserCertificates() {
+        scope.launch {
+            dataStore.edit {
+                val current = it[PreferenceKeys.TRUST_USER_CERTIFICATES] ?: PreferenceDefaults.TRUST_USER_CERTIFICATES
+                it[PreferenceKeys.TRUST_USER_CERTIFICATES] = !current
+            }
+        }
+    }
+
+    override fun setTrustUserCertificates(value: Boolean) {
+        scope.launch {
+            dataStore.edit {
+                it[PreferenceKeys.TRUST_USER_CERTIFICATES] = value
             }
         }
     }

@@ -10,12 +10,12 @@ import Shared
 
 struct NewInstanceView: View {
     @Environment(\.dismiss) var dismiss
-    
+
     @StateObject private var viewModel = AddInstanceViewModelS()
-    
+
     @State private var instanceType: InstanceType
     private let onSaveSuccess: () -> Void
-    
+
     init(
         initialType: InstanceType = .sonarr,
         onSaveSuccess: @escaping () -> Void
@@ -23,15 +23,15 @@ struct NewInstanceView: View {
         self.instanceType = initialType
         self.onSaveSuccess = onSaveSuccess
     }
-    
+
     private var uiState: AddInstanceUiState {
         viewModel.uiState
     }
-    
+
     private var showInfoCard: Bool {
         uiState.shouldShowInfoCard(type: instanceType)
     }
-    
+
     var body: some View {
         content
             .toolbar { toolbarContent }
@@ -45,7 +45,7 @@ struct NewInstanceView: View {
                 }
             }
     }
-    
+
     @ViewBuilder
     private var content: some View {
         ArrConfigurationView(
@@ -76,10 +76,12 @@ struct NewInstanceView: View {
             onPlexTokenChange: { viewModel.setPlexToken(token: $0) },
             onStartPlexSignIn: { onOpenUrl in viewModel.startPlexSignIn(onOpenUrl: onOpenUrl) },
             onCancelPlexSignIn: { viewModel.cancelPlexSignIn() },
-            onClearAuthSession: { viewModel.clearAuthSession() }
+            onClearAuthSession: { viewModel.clearAuthSession() },
+            onTlsTrustModeChanged: { viewModel.setTlsTrustMode($0) },
+            onCustomCaCertificateChanged: { viewModel.setCustomCaCertificate($0) },
         )
     }
-    
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {

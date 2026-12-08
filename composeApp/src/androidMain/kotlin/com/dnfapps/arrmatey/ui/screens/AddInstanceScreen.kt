@@ -21,14 +21,12 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -55,18 +53,18 @@ fun AddInstanceScreen(
     onBack: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    var selectedInstanceType by remember(initialType) { mutableStateOf(initialType) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedInstanceType = uiState.selectedInstanceType
 
-    LaunchedEffect(selectedInstanceType) {
-        viewModel.reset()
-        viewModel.setInstanceLabel(selectedInstanceType.name)
+    LaunchedEffect(initialType, isTypeLocked) {
+        viewModel.ensureInitialized(initialType, isTypeLocked)
     }
 
     LaunchedEffect(uiState.createResult) {
         if (uiState.createResult is InsertResult.Success) {
+            viewModel.reset()
             onBack()
         }
     }
@@ -87,6 +85,14 @@ fun AddInstanceScreen(
                     }
                 },
                 actions = {
+                    if (uiState.hasUnsavedDraft) {
+                        TextButton(
+                            onClick = { viewModel.clearForm() },
+                            enabled = !uiState.testing,
+                        ) {
+                            Text(text = mokoString(MR.strings.clear))
+                        }
+                    }
                     FilledTonalButton(
                         onClick = {
                             scope.launch {
@@ -136,7 +142,7 @@ fun AddInstanceScreen(
                 modifier = Modifier.fillMaxWidth(),
                 options = InstanceType.entries,
                 selectedOption = selectedInstanceType,
-                onOptionSelected = { selectedInstanceType = it },
+                onOptionSelected = { viewModel.selectInstanceType(it) },
                 optionLeadingContent = { instanceType ->
                     Icon(
                         painter = painterResource(instanceType.icon),
@@ -179,6 +185,8 @@ fun AddInstanceScreen(
                 onStartPlexSignIn = { onOpenUrl -> viewModel.startPlexSignIn(onOpenUrl) },
                 onCancelPlexSignIn = { viewModel.cancelPlexSignIn() },
                 onClearAuthSession = { viewModel.clearAuthSession() },
+                onTlsTrustModeChanged = { viewModel.setTlsTrustMode(it) },
+                onCustomCaCertificateChanged = { viewModel.setCustomCaCertificate(it) },
             )
         }
     }

@@ -5,6 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.dnfapps.arrmatey.database.EncryptedString
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.utils.getNetworkUtils
 
 @Entity(
@@ -28,6 +29,8 @@ data class MediaServerIntegration(
     val localNetworkSsids: List<String> = emptyList(),
     val localNetworkEndpoint: String? = null,
     val headers: List<InstanceHeader> = emptyList(),
+    val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+    val customCaCertificate: String? = null,
 ) {
     fun getEffectiveBaseUrl(): String = getEffectiveBaseUrlForNetwork(isUsingLocalNetwork())
 

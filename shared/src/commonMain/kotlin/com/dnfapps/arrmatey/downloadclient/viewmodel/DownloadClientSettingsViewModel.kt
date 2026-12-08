@@ -14,6 +14,7 @@ import com.dnfapps.arrmatey.downloadclient.usecase.GetDownloadClientByIdUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.TestDownloadClientConnectionUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientUseCase
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.utils.isValidUrl
 import kotlinx.coroutines.Job
@@ -70,6 +71,8 @@ class DownloadClientSettingsViewModel(
                             localNetworkSsids = client.localNetworkSsids,
                             localNetworkEndpoint = client.localNetworkEndpoint ?: "",
                             showExternalIpAddress = client.showExternalIpAddress,
+                            tlsTrustMode = client.tlsTrustMode,
+                            customCaCertificate = client.customCaCertificate,
                         ).validate()
                     }
                 }
@@ -173,6 +176,16 @@ class DownloadClientSettingsViewModel(
         _uiState.update { it.copy(showExternalIpAddress = enabled).validate() }
     }
 
+    fun updateTlsTrustMode(mode: TlsTrustMode) {
+        cancelActiveTesting()
+        _uiState.update { it.copy(tlsTrustMode = mode).validate() }
+    }
+
+    fun updateCustomCaCertificate(cert: String?) {
+        cancelActiveTesting()
+        _uiState.update { it.copy(customCaCertificate = cert).validate() }
+    }
+
     private fun DownloadClientConfigurationUiState.validate(): DownloadClientConfigurationUiState {
         val isValid =
             url.isNotEmpty() &&
@@ -247,6 +260,8 @@ class DownloadClientSettingsViewModel(
         localNetworkSsids = uiState.value.localNetworkSsids,
         localNetworkEndpoint = uiState.value.localNetworkEndpoint.takeIf { uiState.value.localNetworkEnabled && it.isNotBlank() }?.trimEnd('/'),
         showExternalIpAddress = uiState.value.showExternalIpAddress,
+        tlsTrustMode = uiState.value.tlsTrustMode,
+        customCaCertificate = uiState.value.customCaCertificate,
     )
 
     fun deleteClient() {

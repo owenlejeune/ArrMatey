@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +77,7 @@ import com.dnfapps.arrmatey.instances.model.HeaderRestrictionType
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.instances.state.AddInstanceUiState
 import com.dnfapps.arrmatey.isDebug
 import com.dnfapps.arrmatey.permissions.rememberLocationPermissionHandler
@@ -86,6 +88,7 @@ import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledCheckbox
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
+import com.dnfapps.arrmatey.ui.components.SecurityTlsArea
 import com.dnfapps.arrmatey.utils.MokoStrings
 import com.dnfapps.arrmatey.utils.getNetworkUtils
 import com.dnfapps.arrmatey.utils.isValidUrl
@@ -120,13 +123,15 @@ fun ArrConfigurationScreen(
     onStartPlexSignIn: ((onOpenUrl: (String) -> Unit) -> Unit)? = null,
     onCancelPlexSignIn: (() -> Unit)? = null,
     onClearAuthSession: (() -> Unit)? = null,
+    onTlsTrustModeChanged: (TlsTrustMode) -> Unit = {},
+    onCustomCaCertificateChanged: (String?) -> Unit = {},
 ) {
     val context = LocalContext.current
 
-    var localEmail by remember { mutableStateOf("") }
-    var localPassword by remember { mutableStateOf("") }
-    var jellyfinUsername by remember { mutableStateOf("") }
-    var jellyfinPassword by remember { mutableStateOf("") }
+    var localEmail by rememberSaveable { mutableStateOf("") }
+    var localPassword by rememberSaveable { mutableStateOf("") }
+    var jellyfinUsername by rememberSaveable { mutableStateOf("") }
+    var jellyfinPassword by rememberSaveable { mutableStateOf("") }
 
     val apiEndpoint = uiState.apiEndpoint
     val apiKey = uiState.apiKey
@@ -201,8 +206,8 @@ fun ArrConfigurationScreen(
             value = apiEndpoint,
             onValueChange = onApiEndpointChanged,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = mokoString(MR.strings.host_placeholder) + "${instanceType.defaultPort}",
-            description = mokoString(MR.strings.host_description, instanceType.name),
+            placeholder = mokoString(MR.strings.host_placeholder, instanceType.defaultPort),
+            description = mokoString(MR.strings.host_description, instanceType.name, instanceType.defaultPort),
             singleLine = true,
             isError = endpointError || hasUrlConflict,
             errorMessage =
@@ -615,6 +620,13 @@ fun ArrConfigurationScreen(
             localNetworkConfigured = uiState.localNetworkConfigured,
             headers = headers,
             onHeadersChanged = onHeadersChanged,
+        )
+
+        SecurityTlsArea(
+            tlsTrustMode = uiState.tlsTrustMode,
+            customCaCertificate = uiState.customCaCertificate,
+            onTlsTrustModeChanged = onTlsTrustModeChanged,
+            onCustomCaCertificateChanged = onCustomCaCertificateChanged,
         )
     }
 }

@@ -22,7 +22,7 @@ import kotlinx.coroutines.IO
 
 @Database(
     entities = [Instance::class, DownloadClient::class, CustomWebpage::class, WolDevice::class, MediaServerIntegration::class],
-    version = 17,
+    version = 18,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

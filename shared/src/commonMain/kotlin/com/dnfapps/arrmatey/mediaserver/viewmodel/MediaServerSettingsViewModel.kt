@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dnfapps.arrmatey.database.EncryptedString
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.instances.usecase.PlexAuthUseCase
 import com.dnfapps.arrmatey.mediaserver.client.PlexConnectionUtils
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerIntegration
@@ -48,6 +49,8 @@ data class MediaServerConfigState(
     val localNetworkSsids: List<String> = emptyList(),
     val localNetworkEndpoint: String = "",
     val headers: List<InstanceHeader> = emptyList(),
+    val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
+    val customCaCertificate: String? = null,
     val authMode: MediaServerAuthMode = MediaServerAuthMode.OAuthOrQuickConnect,
     val isPlexWaiting: Boolean = false,
     val plexAuthUrl: String? = null,
@@ -99,6 +102,8 @@ class MediaServerSettingsViewModel(
                     localNetworkSsids = existing.localNetworkSsids,
                     localNetworkEndpoint = existing.localNetworkEndpoint ?: "",
                     headers = existing.headers,
+                    tlsTrustMode = existing.tlsTrustMode,
+                    customCaCertificate = existing.customCaCertificate,
                     authMode = when (serverType) {
                         MediaServerType.Plex -> MediaServerAuthMode.OAuthOrQuickConnect
                         MediaServerType.Jellyfin -> if (existing.token.value.isNotBlank() && existing.username.isNullOrBlank()) {
@@ -187,6 +192,14 @@ class MediaServerSettingsViewModel(
         _configState.update { it?.copy(headers = headers) }
     }
 
+    fun updateTlsTrustMode(mode: TlsTrustMode) {
+        _configState.update { it?.copy(tlsTrustMode = mode) }
+    }
+
+    fun updateCustomCaCertificate(cert: String?) {
+        _configState.update { it?.copy(customCaCertificate = cert) }
+    }
+
     fun selectDiscoveredPlexServer(server: PlexServerResource) {
         val bestConnection = PlexConnectionUtils.findBestConnection(server)
         _configState.update {
@@ -261,6 +274,8 @@ class MediaServerSettingsViewModel(
                         token = EncryptedString(token),
                         clientIdentifier = clientIdentifier,
                         serverId = server.clientIdentifier,
+                        tlsTrustMode = state.tlsTrustMode,
+                        customCaCertificate = state.customCaCertificate,
                     )
                     when (mediaServerManager.testConnection(candidate)) {
                         is NetworkResult.Success -> {
@@ -538,6 +553,8 @@ class MediaServerSettingsViewModel(
                 localNetworkSsids = state.localNetworkSsids,
                 localNetworkEndpoint = state.localNetworkEndpoint.takeIf { it.isNotBlank() },
                 headers = state.headers,
+                tlsTrustMode = state.tlsTrustMode,
+                customCaCertificate = state.customCaCertificate,
             )
 
             when (val res = mediaServerManager.testConnection(candidate)) {
@@ -589,6 +606,8 @@ class MediaServerSettingsViewModel(
                     localNetworkSsids = state.localNetworkSsids,
                     localNetworkEndpoint = state.localNetworkEndpoint.takeIf { it.isNotBlank() },
                     headers = state.headers,
+                    tlsTrustMode = state.tlsTrustMode,
+                    customCaCertificate = state.customCaCertificate,
                 )
                 mediaServerManager.saveIntegration(integration)
                 _configState.update { it?.copy(isSaving = false, saveCompleted = true) }

@@ -146,6 +146,8 @@ sealed interface SettingsScreen : NavKey {
 
     data object Services : SettingsScreen
 
+    data object NetworkSecurity : SettingsScreen
+
     data object UserInterface : SettingsScreen
 
     data object Integrations : SettingsScreen

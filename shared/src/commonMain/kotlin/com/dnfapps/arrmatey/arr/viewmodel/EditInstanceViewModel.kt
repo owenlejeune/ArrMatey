@@ -7,6 +7,7 @@ import com.dnfapps.arrmatey.database.dao.InsertResult
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
+import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.instances.state.AddInstanceUiState
 import com.dnfapps.arrmatey.instances.usecase.DeleteInstanceUseCase
 import com.dnfapps.arrmatey.instances.usecase.GetInstanceByIdUseCase
@@ -72,6 +73,8 @@ class EditInstanceViewModel(
                         seerrAuthType = instance.seerrAuthType,
                         sessionToken = instance.sessionToken.value,
                         authenticatedUserDisplayName = if (instance.sessionToken.value.isNotEmpty()) "Active Session" else null,
+                        tlsTrustMode = instance.tlsTrustMode,
+                        customCaCertificate = instance.customCaCertificate,
                     ).validate()
                 }
             }
@@ -167,6 +170,16 @@ class EditInstanceViewModel(
         _uiState.update { it.copy(localNetworkSsids = ssids, localTestResult = null).validate() }
     }
 
+    fun setTlsTrustMode(mode: TlsTrustMode) {
+        cancelActiveTesting()
+        _uiState.update { it.copy(tlsTrustMode = mode, testResult = null).validate() }
+    }
+
+    fun setCustomCaCertificate(pem: String?) {
+        cancelActiveTesting()
+        _uiState.update { it.copy(customCaCertificate = pem, testResult = null).validate() }
+    }
+
     fun toggleNotificationsEnabled() {
         cancelActiveTesting()
         _uiState.update {
@@ -204,7 +217,7 @@ class EditInstanceViewModel(
         }
         _uiState.update { it.copy(isAuthenticating = true, authError = null) }
         viewModelScope.launch {
-            when (val res = seerrAuthUseCase.loginLocal(state.apiEndpoint, state.headers, email, pass)) {
+            when (val res = seerrAuthUseCase.loginLocal(state.apiEndpoint, state.headers, email, pass, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -307,7 +320,7 @@ class EditInstanceViewModel(
         }
         _uiState.update { it.copy(isAuthenticating = true, authError = null) }
         viewModelScope.launch {
-            when (val res = seerrAuthUseCase.loginPlex(state.apiEndpoint, state.headers, token)) {
+            when (val res = seerrAuthUseCase.loginPlex(state.apiEndpoint, state.headers, token, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -339,7 +352,7 @@ class EditInstanceViewModel(
         }
         _uiState.update { it.copy(isAuthenticating = true, authError = null) }
         viewModelScope.launch {
-            when (val res = seerrAuthUseCase.loginJellyfin(state.apiEndpoint, state.headers, username, pass)) {
+            when (val res = seerrAuthUseCase.loginJellyfin(state.apiEndpoint, state.headers, username, pass, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -379,7 +392,7 @@ class EditInstanceViewModel(
             )
         }
         quickConnectJob = viewModelScope.launch {
-            when (val initRes = seerrAuthUseCase.initiateJellyfinQuickConnect(state.apiEndpoint, state.headers)) {
+            when (val initRes = seerrAuthUseCase.initiateJellyfinQuickConnect(state.apiEndpoint, state.headers, state.tlsTrustMode, state.customCaCertificate)) {
                 is NetworkResult.Success -> {
                     val secret = initRes.data.secret
                     _uiState.update {
@@ -392,7 +405,7 @@ class EditInstanceViewModel(
                     val startTime = Clock.System.now().toEpochMilliseconds()
                     while (!authenticated && (Clock.System.now().toEpochMilliseconds() - startTime < 300_000)) {
                         delay(3000)
-                        when (val checkRes = seerrAuthUseCase.checkJellyfinQuickConnect(state.apiEndpoint, state.headers, secret)) {
+                        when (val checkRes = seerrAuthUseCase.checkJellyfinQuickConnect(state.apiEndpoint, state.headers, secret, state.tlsTrustMode, state.customCaCertificate)) {
                             is NetworkResult.Success -> {
                                 if (checkRes.data.authenticated) {
                                     authenticated = true
@@ -404,7 +417,7 @@ class EditInstanceViewModel(
                         }
                     }
                     if (authenticated) {
-                        when (val authRes = seerrAuthUseCase.authenticateJellyfinQuickConnect(state.apiEndpoint, state.headers, secret)) {
+                        when (val authRes = seerrAuthUseCase.authenticateJellyfinQuickConnect(state.apiEndpoint, state.headers, secret, state.tlsTrustMode, state.customCaCertificate)) {
                             is NetworkResult.Success -> {
                                 _uiState.update {
                                     it.copy(
@@ -498,6 +511,8 @@ class EditInstanceViewModel(
                     state.headers,
                     state.noApiKeyRequired,
                     state.sessionToken,
+                    state.tlsTrustMode,
+                    state.customCaCertificate,
                 )
 
             _uiState.update {
@@ -531,6 +546,8 @@ class EditInstanceViewModel(
                     state.headers,
                     state.noApiKeyRequired,
                     state.sessionToken,
+                    state.tlsTrustMode,
+                    state.customCaCertificate,
                 )
 
             _uiState.update {
@@ -571,6 +588,8 @@ class EditInstanceViewModel(
                     s.headers,
                     s.noApiKeyRequired,
                     s.sessionToken,
+                    s.tlsTrustMode,
+                    s.customCaCertificate,
                 )
 
             if (!success) {
@@ -598,6 +617,8 @@ class EditInstanceViewModel(
                     notificationsEnabled = s.notificationsEnabled,
                     seerrAuthType = s.seerrAuthType,
                     sessionToken = EncryptedString(s.sessionToken),
+                    tlsTrustMode = s.tlsTrustMode,
+                    customCaCertificate = s.customCaCertificate,
                 )
 
             if (originalInstance.notificationsEnabled && !updated.notificationsEnabled) {
