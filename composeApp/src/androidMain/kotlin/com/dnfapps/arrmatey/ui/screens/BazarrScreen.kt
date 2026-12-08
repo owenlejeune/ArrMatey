@@ -41,7 +41,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +71,7 @@ import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.BannerView
 import com.dnfapps.arrmatey.ui.components.BasePosterItem
 import com.dnfapps.arrmatey.ui.components.ContainerCard
@@ -216,7 +216,7 @@ fun BazarrScreen(
 
                         is BazarrLibrary.Success -> {
                             val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-                            PullToRefreshBox(
+                            ArrPullToRefreshBox(
                                 isRefreshing = isRefreshing,
                                 onRefresh = viewModel::refresh,
                                 modifier = Modifier.fillMaxSize(),

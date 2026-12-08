@@ -31,12 +31,10 @@ m3Alpha = "1.5.0-alpha14"
 coil = "3.6.2"
 datastore = "1.2.1"
 moko = "0.27.1"
-windowSize = "1.4.0"
 aboutLibraries = "15.2.0"
 composeMarkdown = "0.7.3"
 kmp-logger = "2.0.0"
 adaptive = "1.2.0"
-flexible-bottomsheet = "0.4.0"
 turbine = "1.2.1"
 robolectric = "4.17"
 spotless = "8.12.0"
@@ -84,7 +82,6 @@ androidx-compose-material3-alpha = { module = "androidx.compose.material3:materi
 androidx-compose-adaptive-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite", version.ref = "m3Alpha" }
 androidx-adaptive = { module = "androidx.compose.material3.adaptive:adaptive", version.ref = "adaptive" }
 androidx-adaptive-layout = { module = "androidx.compose.material3.adaptive:adaptive-layout", version.ref = "adaptive" }
-androidx-compose-window-size = { module = "androidx.compose.material3:material3-window-size-class-android", version.ref = "windowSize" }
 coil = { module = "io.coil-kt.coil3:coil", version.ref = "coil" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
@@ -97,7 +94,6 @@ aboutlibraries = { module = "com.mikepenz:aboutlibraries-core", version.ref = "a
 aboutlibraries-compose = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutLibraries" }
 compose-markdown = { module = "com.github.jeziellago:compose-markdown", version.ref = "composeMarkdown" }
 kmp-logger = { module = "io.github.shivathapaa:logger", version.ref = "kmp-logger" }
-flexible-bottomsheet = { module = "com.github.skydoves:flexible-bottomsheet-material3", version.ref = "flexible-bottomsheet" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

@@ -40,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +74,7 @@ import com.dnfapps.arrmatey.tracearr.api.model.TracearrPeriod
 import com.dnfapps.arrmatey.tracearr.api.model.TracearrServer
 import com.dnfapps.arrmatey.tracearr.state.TracearrActivityState
 import com.dnfapps.arrmatey.tracearr.viewmodel.TracearrActivityViewModel
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
@@ -208,7 +208,7 @@ fun TracearrActivityContent(
         },
         contentWindowInsets = WindowInsets.statusBars,
     ) { paddingValues ->
-        PullToRefreshBox(
+        ArrPullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
             modifier =

@@ -1,9 +1,5 @@
 package com.dnfapps.arrmatey.ui.components.downloads
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -27,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.compose.utils.breakable
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.components.SelectionToolbarIconAction
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 
@@ -66,33 +63,22 @@ fun DownloadSelectionBottomBar(
     onResume: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    FlowRow(
-        modifier =
-        Modifier
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp)
-            .fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        DownloadSelectionActionItem(
-            icon = Icons.Default.Pause,
-            label = mokoString(MR.strings.pause),
-            onClick = onPause,
-        )
-        DownloadSelectionActionItem(
-            icon = Icons.Default.PlayArrow,
-            label = mokoString(MR.strings.resume),
-            onClick = onResume,
-        )
-        DownloadSelectionActionItem(
-            icon = Icons.Default.Delete,
-            label = mokoString(MR.strings.delete),
-            onClick = onDelete,
-            isError = true,
-        )
-    }
+    SelectionToolbarIconAction(
+        icon = Icons.Default.Pause,
+        label = mokoString(MR.strings.pause),
+        onClick = onPause,
+    )
+    SelectionToolbarIconAction(
+        icon = Icons.Default.PlayArrow,
+        label = mokoString(MR.strings.resume),
+        onClick = onResume,
+    )
+    SelectionToolbarIconAction(
+        icon = Icons.Default.Delete,
+        label = mokoString(MR.strings.delete),
+        onClick = onDelete,
+        isDestructive = true,
+    )
 }
 
 @Composable
@@ -108,18 +94,18 @@ fun DownloadSelectionActionItem(
         colors =
         if (isError) {
             ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
             )
         } else {
-            ButtonDefaults.buttonColors()
+            ButtonDefaults.filledTonalButtonColors()
         },
         enabled = enabled,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier.padding(end = 4.dp),
+            contentDescription = null,
+            modifier = Modifier.padding(end = 6.dp),
         )
         Text(
             text = label.breakable(),

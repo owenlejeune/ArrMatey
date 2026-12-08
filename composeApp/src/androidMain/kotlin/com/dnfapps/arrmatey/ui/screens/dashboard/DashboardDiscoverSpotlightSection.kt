@@ -2,7 +2,6 @@ package com.dnfapps.arrmatey.ui.screens.dashboard
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -34,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -67,10 +67,12 @@ import com.dnfapps.arrmatey.ui.components.MediaRequestTypeChip
 import com.dnfapps.arrmatey.ui.components.MediaServerBadgeOverlay
 import com.dnfapps.arrmatey.ui.components.StatusOverlay
 import com.dnfapps.arrmatey.utils.mokoString
+import com.dnfapps.arrmatey.utils.rememberReducedMotion
 import dev.icerock.moko.resources.compose.painterResource
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DashboardDiscoverSpotlightSection(
     state: CombinedDashboardState.Success,
@@ -81,11 +83,13 @@ fun DashboardDiscoverSpotlightSection(
     enabled: Boolean = true,
 ) {
     val spotlightItems = state.spotlightMedia
+    val reducedMotion = rememberReducedMotion()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
     val pagerState = rememberPagerState(pageCount = { spotlightItems.size })
 
-    LaunchedEffect(pagerState, spotlightItems.size, enabled) {
-        if (spotlightItems.size > 1 && enabled) {
+    LaunchedEffect(pagerState, spotlightItems.size, enabled, reducedMotion) {
+        if (spotlightItems.size > 1 && enabled && !reducedMotion) {
             while (true) {
                 delay(10000.milliseconds)
                 if (!pagerState.isScrollInProgress && spotlightItems.isNotEmpty()) {
@@ -227,7 +231,7 @@ fun DashboardDiscoverSpotlightSection(
                         AnimatedContent(
                             targetState = currentItem,
                             transitionSpec = {
-                                fadeIn(tween(300)) togetherWith fadeOut(tween(300))
+                                fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec)
                             },
                             label = "SpotlightBannerOverlayTransition",
                             modifier = Modifier.fillMaxSize(),
@@ -379,7 +383,7 @@ fun DashboardDiscoverSpotlightSection(
                     AnimatedContent(
                         targetState = currentItem,
                         transitionSpec = {
-                            fadeIn(tween(300)) togetherWith fadeOut(tween(300))
+                            fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec)
                         },
                         label = "SpotlightContentTransition",
                     ) { item ->

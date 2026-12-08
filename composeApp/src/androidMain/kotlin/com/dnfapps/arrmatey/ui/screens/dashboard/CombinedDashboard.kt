@@ -41,11 +41,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSearchBarState
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.arr.api.model.ArrAlbum
 import com.dnfapps.arrmatey.arr.api.model.ArrMedia
 import com.dnfapps.arrmatey.arr.api.model.ArrMovie
@@ -95,11 +93,13 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.tracearr.api.model.TracearrStreamSession
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
+import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
 import com.dnfapps.arrmatey.ui.screens.monitoring.PlaybackStreamDetailsSheet
 import com.dnfapps.arrmatey.ui.screens.requests.IssueDetailsSheet
 import com.dnfapps.arrmatey.ui.screens.requests.IssuesList
@@ -412,7 +412,7 @@ fun CombinedDashboard(
     onNavigateToTracearrActivity: () -> Unit = {},
     onNavigateToDiscoverTab: () -> Unit = {},
 ) {
-    val isCompact = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact
+    val isCompact = windowSizeClass.isCompactWidth
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -575,7 +575,7 @@ fun CombinedDashboard(
                     },
                 )
             } else {
-                PullToRefreshBox(
+                ArrPullToRefreshBox(
                     isRefreshing = (state as? CombinedDashboardState.Success)?.isRefreshing == true,
                     onRefresh = { if (!isEditing) viewModel.refresh() },
                     modifier = Modifier.fillMaxSize(),
@@ -615,7 +615,12 @@ fun CombinedDashboard(
                             } else {
                                 LazyVerticalStaggeredGrid(
                                     state = gridState,
-                                    columns = StaggeredGridCells.Fixed(count = if (isCompact) 1 else 2),
+                                    columns =
+                                    if (isCompact) {
+                                        StaggeredGridCells.Fixed(1)
+                                    } else {
+                                        StaggeredGridCells.Adaptive(minSize = 360.dp)
+                                    },
                                     verticalItemSpacing = 16.dp,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     contentPadding =

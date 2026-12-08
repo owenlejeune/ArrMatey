@@ -2,7 +2,6 @@ package com.dnfapps.arrmatey.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
@@ -69,7 +68,7 @@ fun AlbumsArea(
             var expanded by rememberSaveable { mutableStateOf(false) }
             val iconRotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
-                animationSpec = tween(durationMillis = 200),
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "iconRotation",
             )
             Column(

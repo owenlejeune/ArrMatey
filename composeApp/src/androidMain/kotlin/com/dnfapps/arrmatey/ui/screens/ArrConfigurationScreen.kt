@@ -6,7 +6,6 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +44,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -694,7 +694,7 @@ private fun HeadersEditor(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HeaderItem(
     localNetworkConfigured: Boolean,
@@ -746,7 +746,7 @@ private fun HeaderItem(
             var expanded by remember { mutableStateOf(false) }
             val iconRotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
-                animationSpec = tween(durationMillis = 200),
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "iconRotation",
             )
 

@@ -2,7 +2,6 @@ package com.dnfapps.arrmatey.ui.screens.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -25,9 +24,11 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +50,7 @@ import com.dnfapps.arrmatey.utils.mokoString
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeDrawerContent(
     tabManager: TabManager,
@@ -178,15 +180,17 @@ fun HomeDrawerContent(
                 onClick = onSettingsClick,
                 modifier = Modifier.weight(1f),
             )
+            val iconEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+            val iconSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
             IconButton(
                 onClick = { isEditMode = !isEditMode },
             ) {
                 AnimatedContent(
                     targetState = isEditMode,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.92f))
+                        (fadeIn(animationSpec = iconEffectsSpec) + scaleIn(animationSpec = iconSpatialSpec, initialScale = 0.92f))
                             .togetherWith(
-                                fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.92f),
+                                fadeOut(animationSpec = iconEffectsSpec) + scaleOut(animationSpec = iconSpatialSpec, targetScale = 0.92f),
                             )
                     },
                     label = "IconTransition",

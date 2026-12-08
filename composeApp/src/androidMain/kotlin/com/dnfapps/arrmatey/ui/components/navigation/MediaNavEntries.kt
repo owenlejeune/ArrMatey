@@ -110,7 +110,7 @@ fun EntryProviderScope<NavKey>.mediaNavEntries(
             url = details.url,
             bannerMessage = mokoString(MR.strings.setup_seerr_for_in_app_details),
             onBannerClick = { navManager.openNewInstanceScreen(InstanceType.Seerr) },
-            wideRailIsVisible = isExpanded,
+            wideRailIsVisible = wideRailIsVisible,
             onBack = { navigation.popBackStack() },
         )
     }

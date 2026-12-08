@@ -1,12 +1,11 @@
 package com.dnfapps.arrmatey.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +46,7 @@ enum class SwipeDirection {
  * @param backgroundContent Content displayed underneath the card during dragging
  * @param content The foreground card content
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SwipeToDismissCard(
     modifier: Modifier = Modifier,
@@ -62,6 +62,7 @@ fun SwipeToDismissCard(
     var cardWidth by remember { mutableFloatStateOf(0f) }
     val offsetX = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val snapBackSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     val currentOnSwipeStartToEnd by rememberUpdatedState(onSwipeStartToEnd)
     val currentOnSwipeEndToStart by rememberUpdatedState(onSwipeEndToStart)
@@ -123,10 +124,7 @@ fun SwipeToDismissCard(
                             scope.launch {
                                 offsetX.animateTo(
                                     targetValue = 0f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessLow,
-                                    ),
+                                    animationSpec = snapBackSpec,
                                 )
                             }
                         },
@@ -134,7 +132,7 @@ fun SwipeToDismissCard(
                             scope.launch {
                                 offsetX.animateTo(
                                     targetValue = 0f,
-                                    animationSpec = spring(stiffness = Spring.StiffnessLow),
+                                    animationSpec = snapBackSpec,
                                 )
                             }
                         },

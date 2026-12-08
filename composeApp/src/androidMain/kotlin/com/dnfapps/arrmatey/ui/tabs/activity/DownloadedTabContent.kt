@@ -12,13 +12,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.api.model.DownloadedMediaItem
 import com.dnfapps.arrmatey.instances.model.Instance
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.DownloadedMediaItemView
 import com.dnfapps.arrmatey.ui.components.EmptyDownloadedState
 import com.dnfapps.arrmatey.utils.effectiveBottomInset
@@ -39,7 +39,7 @@ fun DownloadedTabContent(
             modifier = Modifier.size(96.dp),
         )
     } else {
-        PullToRefreshBox(
+        ArrPullToRefreshBox(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
             isRefreshing = isDownloadedLoading,

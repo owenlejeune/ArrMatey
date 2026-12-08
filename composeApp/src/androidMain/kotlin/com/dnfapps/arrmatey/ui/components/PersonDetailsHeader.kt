@@ -1,12 +1,13 @@
 package com.dnfapps.arrmatey.ui.components
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,9 +19,11 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.seerr.api.model.PersonCredits
 import com.dnfapps.arrmatey.seerr.api.model.PersonDetails
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
+import com.dnfapps.arrmatey.utils.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PersonDetailsHeader(
     item: PersonDetails,
@@ -32,9 +35,10 @@ fun PersonDetailsHeader(
     val backdrops = credits?.backdrops ?: emptyList()
     var currentIndex by remember { mutableIntStateOf(0) }
     val isInTwoPane = LocalIsInTwoPane.current
+    val reducedMotion = rememberReducedMotion()
 
-    if (backdrops.isNotEmpty()) {
-        LaunchedEffect(backdrops) {
+    if (backdrops.size > 1 && !reducedMotion) {
+        LaunchedEffect(backdrops, reducedMotion) {
             while (true) {
                 delay(5.seconds)
                 currentIndex = (currentIndex + 1) % backdrops.size
@@ -45,7 +49,7 @@ fun PersonDetailsHeader(
     Box(modifier = modifier.fillMaxWidth()) {
         Crossfade(
             targetState = backdrops.getOrNull(currentIndex),
-            animationSpec = tween(1500),
+            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
             label = "BackdropSlideshow",
             modifier = Modifier.matchParentSize(),
         ) { url ->

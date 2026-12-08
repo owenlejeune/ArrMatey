@@ -3,7 +3,6 @@ package com.dnfapps.arrmatey.ui.screens.dashboard
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -30,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -64,6 +64,7 @@ import com.dnfapps.arrmatey.ui.components.PosterItem
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DashboardDiscoverQuickPickSection(
     state: CombinedDashboardState.Success,
@@ -75,11 +76,13 @@ fun DashboardDiscoverQuickPickSection(
     enabled: Boolean = true,
 ) {
     val currentItem = state.quickPickItem ?: state.quickPickMedia.firstOrNull()
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
     var rotationDegrees by remember { mutableFloatStateOf(0f) }
     val animatedRotation by animateFloatAsState(
         targetValue = rotationDegrees,
-        animationSpec = tween(durationMillis = 400),
+        animationSpec = spatialSpec,
         label = "ShuffleRotation",
     )
 
@@ -142,8 +145,8 @@ fun DashboardDiscoverQuickPickSection(
                 AnimatedContent(
                     targetState = currentItem,
                     transitionSpec = {
-                        (fadeIn(tween(300)) + scaleIn(tween(300), initialScale = 0.92f)) togetherWith
-                            (fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.92f))
+                        (fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.92f)) togetherWith
+                            (fadeOut(effectsSpec) + scaleOut(spatialSpec, targetScale = 0.92f))
                     },
                     label = "QuickPickTransition",
                 ) { item ->

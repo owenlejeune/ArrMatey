@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.api.model.WantedMediaItem
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.shared.*
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.EmptyWantedState
 import com.dnfapps.arrmatey.ui.components.SlidableWantedItem
 import com.dnfapps.arrmatey.ui.components.WantedMediaItemView
@@ -58,7 +58,7 @@ fun WantedTabContent(
             modifier = Modifier.size(96.dp),
         )
     } else {
-        PullToRefreshBox(
+        ArrPullToRefreshBox(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
             isRefreshing = isLoading,

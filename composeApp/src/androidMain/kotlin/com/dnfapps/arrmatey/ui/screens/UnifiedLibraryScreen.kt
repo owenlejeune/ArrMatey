@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,7 +46,6 @@ import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,11 +74,13 @@ import com.dnfapps.arrmatey.navigation.navigationManager
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.ConfirmDeleteAlert
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.InstanceOptionsMenu
 import com.dnfapps.arrmatey.ui.components.MediaView
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
+import com.dnfapps.arrmatey.ui.components.SelectionFloatingToolbar
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.mediaserver.MediaServerFilterSortMenu
@@ -91,10 +91,6 @@ import com.dnfapps.arrmatey.ui.menu.LibraryFilterMenu
 import com.dnfapps.arrmatey.ui.sheets.ArrViewCustomizationSheet
 import com.dnfapps.arrmatey.ui.sheets.DirectoryManualImportSheet
 import com.dnfapps.arrmatey.utils.mokoString
-import com.skydoves.flexible.bottomsheet.material3.FlexibleBottomSheet
-import com.skydoves.flexible.core.FlexibleSheetSize
-import com.skydoves.flexible.core.FlexibleSheetValue
-import com.skydoves.flexible.core.rememberFlexibleBottomSheetState
 import dev.icerock.moko.resources.compose.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -255,14 +251,16 @@ fun UnifiedLibraryScreen(
             ),
         )
 
+        val motionScheme = MaterialTheme.motionScheme
+
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             floatingActionButton = {
                 if (!isFloatingBarVisible) {
                     AnimatedVisibility(
                         visible = showFab,
-                        enter = scaleIn(animationSpec = tween(200)) + fadeIn(animationSpec = tween(200)),
-                        exit = scaleOut(animationSpec = tween(200)) + fadeOut(animationSpec = tween(200)),
+                        enter = scaleIn(animationSpec = motionScheme.fastSpatialSpec()) + fadeIn(animationSpec = motionScheme.fastEffectsSpec()),
+                        exit = scaleOut(animationSpec = motionScheme.fastSpatialSpec()) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()),
                     ) {
                         FloatingActionButton(
                             onClick = { handleAddSearch("") },
@@ -277,11 +275,11 @@ fun UnifiedLibraryScreen(
                     targetState = isInSelectionMode,
                     transitionSpec = {
                         (
-                            fadeIn(animationSpec = tween(200, delayMillis = 50)) +
-                                slideInVertically(animationSpec = tween(200, delayMillis = 50)) { -it / 2 }
+                            fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                                slideInVertically(animationSpec = motionScheme.fastSpatialSpec()) { -it / 2 }
                             ).togetherWith(
-                            fadeOut(animationSpec = tween(150)) +
-                                slideOutVertically(animationSpec = tween(150)) { -it / 2 },
+                            fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                                slideOutVertically(animationSpec = motionScheme.fastSpatialSpec()) { -it / 2 },
                         )
                     },
                     label = "SelectionTopBarAnimation",
@@ -405,8 +403,8 @@ fun UnifiedLibraryScreen(
             ) {
                 AnimatedVisibility(
                     visible = allTabs.size > 1 && !isInSelectionMode,
-                    enter = expandVertically(animationSpec = tween(200)) + fadeIn(animationSpec = tween(200)),
-                    exit = shrinkVertically(animationSpec = tween(200)) + fadeOut(animationSpec = tween(200)),
+                    enter = expandVertically(animationSpec = motionScheme.fastSpatialSpec()) + fadeIn(animationSpec = motionScheme.fastEffectsSpec()),
+                    exit = shrinkVertically(animationSpec = motionScheme.fastSpatialSpec()) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()),
                 ) {
                     val selectedIndex = allTabs.indexOfFirst { it.tabId == currentTab.tabId }.coerceAtLeast(0)
                     SecondaryScrollableTabRow(
@@ -526,7 +524,7 @@ fun UnifiedLibraryScreen(
                                     modifier = Modifier.size(96.dp),
                                 )
                             } else {
-                                PullToRefreshBox(
+                                ArrPullToRefreshBox(
                                     isRefreshing = mediaServerIsRefreshing,
                                     onRefresh = { unifiedLibraryViewModel.refreshMediaServer() },
                                     modifier = Modifier.fillMaxSize(),
@@ -584,7 +582,7 @@ fun UnifiedLibraryScreen(
 
                                 is ArrLibrary.Success -> {
                                     val isRefreshing by unifiedLibraryViewModel.isRefreshing.collectAsStateWithLifecycle()
-                                    PullToRefreshBox(
+                                    ArrPullToRefreshBox(
                                         isRefreshing = isRefreshing,
                                         onRefresh = {
                                             unifiedLibraryViewModel.refreshSelected()
@@ -628,25 +626,13 @@ fun UnifiedLibraryScreen(
                 }
             }
 
-            if (isInSelectionMode && currentInstance != null && currentType != null) {
-                FlexibleBottomSheet(
-                    onDismissRequest = { unifiedLibraryViewModel.exitSelectionMode() },
-                    sheetState =
-                    rememberFlexibleBottomSheetState(
-                        isModal = false,
-                        initialValue = FlexibleSheetValue.IntermediatelyExpanded,
-                        flexibleSheetSize =
-                        FlexibleSheetSize(
-                            fullyExpanded = FlexibleSheetSize.WrapContent,
-                            intermediatelyExpanded = 0.15f,
-                            slightlyExpanded = 0.15f,
-                        ),
-                    ),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
+            SelectionFloatingToolbar(
+                visible = isInSelectionMode && currentInstance != null && currentType != null,
+            ) {
+                currentType?.let { type ->
                     SelectionBottomBar(
                         count = selectionCount,
-                        type = currentType,
+                        type = type,
                         hasBazarr = hasBazarr,
                         isMonitored = selectedItem?.monitored == true,
                         onEdit = {

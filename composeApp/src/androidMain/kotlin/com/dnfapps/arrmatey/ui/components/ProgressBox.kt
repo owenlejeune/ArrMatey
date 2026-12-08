@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.dnfapps.arrmatey.ui.theme.ArrGreen
+import com.dnfapps.arrmatey.utils.rememberReducedMotion
 
 @Composable
 fun ProgressBox(
@@ -32,24 +33,33 @@ fun ProgressBox(
         ),
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val infiniteTransition = rememberInfiniteTransition("gradientProgress-transition")
-
-    val gradientProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec =
-        infiniteRepeatable(
-            animation =
-            keyframes {
-                durationMillis = 1200
-                0f at 0 using LinearEasing
-                1f at 1000 using FastOutSlowInEasing
-                1f at 1200
-            },
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "gradientProgress",
-    )
+    val reducedMotion = rememberReducedMotion()
+    val shouldAnimate = animate && !reducedMotion
+    val gradientProgress =
+        if (shouldAnimate) {
+            val infiniteTransition = rememberInfiniteTransition("gradientProgress-transition")
+            val progress by infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec =
+                infiniteRepeatable(
+                    animation =
+                    keyframes {
+                        durationMillis = 1200
+                        0f at 0 using LinearEasing
+                        1f at 1000 using FastOutSlowInEasing
+                        1f at 1200
+                    },
+                    repeatMode = RepeatMode.Restart,
+                ),
+                label = "gradientProgress",
+            )
+            progress
+        } else if (animate) {
+            1f
+        } else {
+            0f
+        }
 
     Box(
         modifier =

@@ -1,5 +1,6 @@
 package com.dnfapps.arrmatey.ui.tabs
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +49,8 @@ import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
+import com.dnfapps.arrmatey.ui.components.SelectionFloatingToolbar
 import com.dnfapps.arrmatey.ui.components.downloads.DeleteDownloadDialog
 import com.dnfapps.arrmatey.ui.components.downloads.DownloadSelectionBottomBar
 import com.dnfapps.arrmatey.ui.components.downloads.DownloadSelectionTopBar
@@ -62,10 +64,6 @@ import com.dnfapps.arrmatey.ui.theme.ArrRed
 import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
-import com.skydoves.flexible.bottomsheet.material3.FlexibleBottomSheet
-import com.skydoves.flexible.core.FlexibleSheetSize
-import com.skydoves.flexible.core.FlexibleSheetValue
-import com.skydoves.flexible.core.rememberFlexibleBottomSheetState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -136,6 +134,10 @@ fun DownloadsTab(
     }
 
     val listState = rememberLazyListState()
+
+    BackHandler(enabled = isInSelectionMode) {
+        viewModel.exitSelectionMode()
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -208,7 +210,7 @@ fun DownloadsTab(
                     modifier = Modifier.size(96.dp),
                 )
             } else {
-                PullToRefreshBox(
+                ArrPullToRefreshBox(
                     modifier = Modifier.fillMaxSize(),
                     isRefreshing = isRefreshing,
                     onRefresh = { viewModel.refresh() },
@@ -306,28 +308,14 @@ fun DownloadsTab(
             }
         }
 
-        if (isInSelectionMode) {
-            FlexibleBottomSheet(
-                onDismissRequest = { viewModel.exitSelectionMode() },
-                sheetState =
-                rememberFlexibleBottomSheetState(
-                    isModal = false,
-                    initialValue = FlexibleSheetValue.IntermediatelyExpanded,
-                    flexibleSheetSize =
-                    FlexibleSheetSize(
-                        fullyExpanded = FlexibleSheetSize.WrapContent,
-                        intermediatelyExpanded = 0.15f,
-                        slightlyExpanded = 0.15f,
-                    ),
-                ),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                DownloadSelectionBottomBar(
-                    onPause = { viewModel.pauseSelected() },
-                    onResume = { viewModel.resumeSelected() },
-                    onDelete = { bulkDeleteTarget = true },
-                )
-            }
+        SelectionFloatingToolbar(
+            visible = isInSelectionMode,
+        ) {
+            DownloadSelectionBottomBar(
+                onPause = { viewModel.pauseSelected() },
+                onResume = { viewModel.resumeSelected() },
+                onDelete = { bulkDeleteTarget = true },
+            )
         }
 
         deleteTarget?.let { item ->

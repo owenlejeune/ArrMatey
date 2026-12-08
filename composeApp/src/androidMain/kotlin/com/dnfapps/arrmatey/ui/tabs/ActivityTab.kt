@@ -1,14 +1,11 @@
 package com.dnfapps.arrmatey.ui.tabs
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,11 +14,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +54,7 @@ import com.dnfapps.arrmatey.navigation.toSeriesRelease
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
+import com.dnfapps.arrmatey.ui.components.SelectionFloatingToolbar
 import com.dnfapps.arrmatey.ui.components.downloads.DownloadSelectionActionItem
 import com.dnfapps.arrmatey.ui.components.downloads.DownloadSelectionTopBar
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
@@ -65,6 +63,7 @@ import com.dnfapps.arrmatey.ui.components.navigation.forwardSlideTransform
 import com.dnfapps.arrmatey.ui.components.navigation.mediaNavEntries
 import com.dnfapps.arrmatey.ui.components.navigation.popSlideTransform
 import com.dnfapps.arrmatey.ui.components.navigation.predictivePopSlideTransform
+import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
 import com.dnfapps.arrmatey.ui.menu.ActivityFilterMenu
 import com.dnfapps.arrmatey.ui.sheets.ActivityCardCustomizationSheet
 import com.dnfapps.arrmatey.ui.sheets.ConfirmDeleteItemSheet
@@ -76,10 +75,6 @@ import com.dnfapps.arrmatey.ui.tabs.activity.DownloadedTabContent
 import com.dnfapps.arrmatey.ui.tabs.activity.HistoryTabContent
 import com.dnfapps.arrmatey.ui.tabs.activity.WantedTabContent
 import com.dnfapps.arrmatey.utils.mokoString
-import com.skydoves.flexible.bottomsheet.material3.FlexibleBottomSheet
-import com.skydoves.flexible.core.FlexibleSheetSize
-import com.skydoves.flexible.core.FlexibleSheetValue
-import com.skydoves.flexible.core.rememberFlexibleBottomSheetState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -90,7 +85,7 @@ fun ActivityTab(
     navigationManager: NavigationManager = koinInject(),
     navigation: Navigator<NavKey> = navigationManager.activity,
 ) {
-    val isExpanded = wideRailIsVisible
+    val isExpanded = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true).windowSizeClass.isExpandedWidth
 
     NavDisplay(
         backStack = navigation.backStack,
@@ -504,43 +499,20 @@ fun ActivityHomeScreen(
             }
         }
 
-        if (isInSelectionMode && uiState.selectedTab == ActivityTabSegment.Activity) {
-            FlexibleBottomSheet(
-                onDismissRequest = { viewModel.exitSelectionMode() },
-                modifier = Modifier.onSizeChanged {
-                    selectionSheetHeight = with(density) { it.height.toDp() }
-                },
-                sheetState =
-                rememberFlexibleBottomSheetState(
-                    isModal = false,
-                    initialValue = FlexibleSheetValue.IntermediatelyExpanded,
-                    flexibleSheetSize =
-                    FlexibleSheetSize(
-                        fullyExpanded = FlexibleSheetSize.WrapContent,
-                        intermediatelyExpanded = 0.15f,
-                        slightlyExpanded = 0.15f,
-                    ),
-                ),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                Row(
-                    modifier =
-                    Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 24.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    DownloadSelectionActionItem(
-                        icon = Icons.Default.Delete,
-                        label = mokoString(MR.strings.remove),
-                        onClick = { showConfirmRemove = true },
-                        enabled = selectionCount > 0,
-                        isError = true,
-                    )
-                }
-            }
+        SelectionFloatingToolbar(
+            visible = isInSelectionMode && uiState.selectedTab == ActivityTabSegment.Activity,
+            modifier =
+            Modifier.onSizeChanged {
+                selectionSheetHeight = with(density) { it.height.toDp() }
+            },
+        ) {
+            DownloadSelectionActionItem(
+                icon = Icons.Default.Delete,
+                label = mokoString(MR.strings.remove),
+                onClick = { showConfirmRemove = true },
+                enabled = selectionCount > 0,
+                isError = true,
+            )
         }
     }
 }

@@ -1,8 +1,6 @@
 package com.dnfapps.arrmatey.ui.screens.home
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -14,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
@@ -78,7 +78,7 @@ fun HomeBottomNavBar(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(NavigationBarDefaults.windowInsets)
-                .height(80.dp)
+                .heightIn(min = 80.dp)
                 .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -103,7 +103,7 @@ fun HomeBottomNavBar(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeBottomNavItem(
     selected: Boolean,
@@ -113,7 +113,7 @@ fun HomeBottomNavItem(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val animationSpec = tween<Color>(durationMillis = 200, easing = FastOutSlowInEasing)
+    val animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
 
     val indicatorColor by animateColorAsState(
         targetValue =

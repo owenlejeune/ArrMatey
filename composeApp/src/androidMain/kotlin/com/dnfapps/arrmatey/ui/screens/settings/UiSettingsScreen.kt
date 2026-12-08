@@ -43,8 +43,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +56,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.arr.viewmodel.MoreScreenViewModel
 import com.dnfapps.arrmatey.datastore.PreferenceDefaults
 import com.dnfapps.arrmatey.instances.model.InstanceType
@@ -69,6 +68,7 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.SettingsGroup
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
+import com.dnfapps.arrmatey.ui.helpers.isMultiPaneSupported
 import com.dnfapps.arrmatey.ui.icons.Hard_drive
 import com.dnfapps.arrmatey.ui.sheets.ActivityCardCustomizationSheet
 import com.dnfapps.arrmatey.ui.sheets.ArrViewCustomizationSheet
@@ -123,7 +123,7 @@ fun UiSettingsScreen(
 
     val isLargeScreenSupported =
         remember(windowSizeClass, configuration) {
-            windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact ||
+            windowSizeClass.isMultiPaneSupported ||
                 configuration.smallestScreenWidthDp >= 600 ||
                 (
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
