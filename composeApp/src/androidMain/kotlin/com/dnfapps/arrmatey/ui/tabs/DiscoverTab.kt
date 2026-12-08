@@ -169,7 +169,7 @@ fun DiscoverSearchOverlay(
 
     if (isLoading && items.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            LoadingIndicator(modifier = Modifier.size(96.dp))
+            LoadingIndicator()
         }
     } else if (items.isNotEmpty()) {
         Column(modifier = modifier.fillMaxSize()) {

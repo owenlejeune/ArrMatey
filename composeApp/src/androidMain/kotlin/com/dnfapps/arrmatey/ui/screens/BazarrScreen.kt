@@ -201,9 +201,7 @@ fun BazarrScreen(
                 ) {
                     when (val state = uiState) {
                         is BazarrLibrary.Initial, is BazarrLibrary.Loading -> {
-                            LoadingIndicator(
-                                modifier = Modifier.size(96.dp),
-                            )
+                            LoadingIndicator()
                         }
 
                         is BazarrLibrary.Error -> {

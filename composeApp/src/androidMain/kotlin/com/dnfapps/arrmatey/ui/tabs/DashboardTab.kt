@@ -22,6 +22,7 @@ import com.dnfapps.arrmatey.navigation.toArrDetailsOrPreview
 import com.dnfapps.arrmatey.navigation.toBookDetails
 import com.dnfapps.arrmatey.navigation.toDetails
 import com.dnfapps.arrmatey.navigation.toEpisodeDetails
+import com.dnfapps.arrmatey.navigation.toManualImport
 import com.dnfapps.arrmatey.navigation.toPersonDetails
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
 import com.dnfapps.arrmatey.ui.components.navigation.mediaNavEntries
@@ -85,6 +86,9 @@ fun DashboardTab(
                     onBack = { navigation.popBackStack() },
                     onNavigateToEditInstance = { instanceId ->
                         navigationManager.openEditInstanceScreen(instanceId)
+                    },
+                    onNavigateToManualImport = { instanceId ->
+                        navigation.toManualImport(instanceId)
                     },
                 )
             }

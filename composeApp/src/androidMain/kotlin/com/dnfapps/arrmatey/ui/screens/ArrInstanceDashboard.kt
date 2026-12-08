@@ -72,6 +72,7 @@ fun ArrInstanceDashboard(
     moko: MokoStrings = koinInject(),
     onBack: () -> Unit = {},
     onNavigateToEditInstance: (Long) -> Unit = {},
+    onNavigateToManualImport: ((Long) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val isCompact = windowSizeClass.isCompactWidth
@@ -132,7 +133,13 @@ fun ArrInstanceDashboard(
                         onUpdateLibrary = { viewModel.updateLibrary() },
                         onBackupDatabase = { viewModel.backupDatabase() },
                         onManualImport = if (instance?.supportsManualImport == true) {
-                            { showManualImportSheet = true }
+                            {
+                                if (onNavigateToManualImport != null) {
+                                    onNavigateToManualImport(id)
+                                } else {
+                                    showManualImportSheet = true
+                                }
+                            }
                         } else {
                             null
                         },

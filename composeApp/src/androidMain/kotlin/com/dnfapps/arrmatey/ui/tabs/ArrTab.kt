@@ -8,6 +8,7 @@ import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.navigation.ArrScreen
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.Navigator
+import com.dnfapps.arrmatey.navigation.toManualImport
 import com.dnfapps.arrmatey.navigation.toMediaDetails
 import com.dnfapps.arrmatey.navigation.toSearch
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
@@ -51,6 +52,9 @@ private fun arrEntryProvider(
             onNavigateToSearch = { query, resolvedType, instanceId -> navigation.toSearch(query, resolvedType, instanceId) },
             onNavigateToDetails = { media, instanceId ->
                 navigation.toMediaDetails(media, type, instanceId, clearBackStack = true)
+            },
+            onNavigateToManualImport = { instanceId ->
+                navigation.toManualImport(instanceId)
             },
         )
     }

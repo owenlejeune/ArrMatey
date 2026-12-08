@@ -50,7 +50,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -109,6 +108,7 @@ import com.dnfapps.arrmatey.ui.components.ConfirmDeleteAlert
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.InstanceOptionsMenu
 import com.dnfapps.arrmatey.ui.components.InstancePicker
+import com.dnfapps.arrmatey.ui.components.LibraryGridSkeleton
 import com.dnfapps.arrmatey.ui.components.MediaView
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
 import com.dnfapps.arrmatey.ui.components.SelectionFloatingToolbar
@@ -142,6 +142,7 @@ fun ArrLibraryScreen(
     wideRailIsVisible: Boolean = false,
     onNavigateToSearch: (String, InstanceType, Long?) -> Unit,
     onNavigateToDetails: (ArrMedia, Long?) -> Unit,
+    onNavigateToManualImport: ((Long?) -> Unit)? = null,
     arrMediaViewModel: ArrMediaViewModel = koinViewModel(
         key = "arrMedia_${types.joinToString("_") { it.name }}",
         parameters = { parametersOf(types) },
@@ -327,7 +328,13 @@ fun ArrLibraryScreen(
                                 onUpdateLibrary = { arrMediaViewModel.updateLibrary() },
                                 onBackupDatabase = { arrMediaViewModel.backupDatabase() },
                                 onManualImport = if (instancesState.selectedInstance?.supportsManualImport == true) {
-                                    { showManualImportSheet = true }
+                                    {
+                                        if (onNavigateToManualImport != null) {
+                                            onNavigateToManualImport(instancesState.selectedInstance?.id)
+                                        } else {
+                                            showManualImportSheet = true
+                                        }
+                                    }
                                 } else {
                                     null
                                 },
@@ -386,21 +393,15 @@ fun ArrLibraryScreen(
             if (instancesState.instances.isEmpty()) {
                 NoInstanceView(type)
             } else if (instancesState.selectedInstance == null) {
-                LoadingIndicator(
-                    modifier = Modifier.size(96.dp),
-                )
+                LibraryGridSkeleton()
             } else {
                 when (val state = uiState) {
                     is ArrLibrary.Initial -> {
-                        LoadingIndicator(
-                            modifier = Modifier.size(96.dp),
-                        )
+                        LibraryGridSkeleton()
                     }
 
                     is ArrLibrary.Loading -> {
-                        LoadingIndicator(
-                            modifier = Modifier.size(96.dp),
-                        )
+                        LibraryGridSkeleton()
                     }
 
                     is ArrLibrary.Error -> {

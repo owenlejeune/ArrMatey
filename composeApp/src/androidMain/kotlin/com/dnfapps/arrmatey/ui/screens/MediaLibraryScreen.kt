@@ -239,9 +239,7 @@ fun MediaLibraryScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isLoading && !isRefreshing) {
-                    LoadingIndicator(
-                        modifier = Modifier.size(96.dp),
-                    )
+                    LoadingIndicator()
                 } else {
                     ArrPullToRefreshBox(
                         isRefreshing = isRefreshing,

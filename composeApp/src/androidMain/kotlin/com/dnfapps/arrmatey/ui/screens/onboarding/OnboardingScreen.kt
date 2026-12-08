@@ -168,11 +168,14 @@ fun OnboardingScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (pagerState.currentPage < PAGE_COUNT - 1) {
-                        Button(onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        }) {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                }
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(mokoString(MR.strings.onboarding_next))
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
@@ -184,6 +187,7 @@ fun OnboardingScreen(
                     } else {
                         Button(
                             onClick = onComplete,
+                            shapes = ButtonDefaults.shapes(),
                             colors =
                             ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,

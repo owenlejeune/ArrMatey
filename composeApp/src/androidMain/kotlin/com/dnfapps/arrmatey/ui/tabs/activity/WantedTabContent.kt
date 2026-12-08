@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -54,9 +55,7 @@ fun WantedTabContent(
     isManualImportEnabled: Boolean = true,
 ) {
     if (instances.isNotEmpty() && (!hasLoaded && isLoading)) {
-        LoadingIndicator(
-            modifier = Modifier.size(96.dp),
-        )
+        LoadingIndicator()
     } else {
         ArrPullToRefreshBox(
             modifier = modifier.fillMaxSize(),
@@ -91,6 +90,7 @@ fun WantedTabContent(
                         ) {
                             Button(
                                 onClick = onSearchAll,
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))

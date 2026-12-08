@@ -101,9 +101,7 @@ fun ProwlarrSearchContent(
             }
 
             is ProwlarrSearchState.Loading -> {
-                LoadingIndicator(
-                    modifier = Modifier.size(96.dp),
-                )
+                LoadingIndicator()
             }
 
             is ProwlarrSearchState.Error -> {

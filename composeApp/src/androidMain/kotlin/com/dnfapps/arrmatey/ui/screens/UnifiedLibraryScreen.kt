@@ -39,7 +39,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryScrollableTabRow
@@ -78,6 +77,7 @@ import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.ConfirmDeleteAlert
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.InstanceOptionsMenu
+import com.dnfapps.arrmatey.ui.components.LibraryGridSkeleton
 import com.dnfapps.arrmatey.ui.components.MediaView
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
 import com.dnfapps.arrmatey.ui.components.SelectionFloatingToolbar
@@ -104,6 +104,7 @@ fun UnifiedLibraryScreen(
     onNavigateToGlobalSearch: (String) -> Unit = {},
     onNavigateToDetails: (ArrMedia, InstanceType, Long?) -> Unit,
     onNavigateToMediaServerDetails: ((UnifiedMediaItem) -> Unit)? = null,
+    onNavigateToManualImport: ((Long?) -> Unit)? = null,
     unifiedLibraryViewModel: UnifiedLibraryViewModel = koinViewModel(),
     globalPreferencesStore: PreferencesStore = org.koin.compose.koinInject(),
 ) {
@@ -323,7 +324,13 @@ fun UnifiedLibraryScreen(
                                             onUpdateLibrary = { unifiedLibraryViewModel.updateLibrary() },
                                             onBackupDatabase = { unifiedLibraryViewModel.backupDatabase() },
                                             onManualImport = if (currentInstance.supportsManualImport) {
-                                                { showManualImportSheet = true }
+                                                {
+                                                    if (onNavigateToManualImport != null) {
+                                                        onNavigateToManualImport(currentInstance.id)
+                                                    } else {
+                                                        showManualImportSheet = true
+                                                    }
+                                                }
                                             } else {
                                                 null
                                             },
@@ -520,9 +527,7 @@ fun UnifiedLibraryScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             if (mediaServerIsLoading && !mediaServerIsRefreshing) {
-                                LoadingIndicator(
-                                    modifier = Modifier.size(96.dp),
-                                )
+                                LibraryGridSkeleton()
                             } else {
                                 ArrPullToRefreshBox(
                                     isRefreshing = mediaServerIsRefreshing,
@@ -562,9 +567,7 @@ fun UnifiedLibraryScreen(
                                 }
 
                                 is ArrLibrary.Loading -> {
-                                    LoadingIndicator(
-                                        modifier = Modifier.size(96.dp),
-                                    )
+                                    LibraryGridSkeleton()
                                 }
 
                                 is ArrLibrary.Error -> {

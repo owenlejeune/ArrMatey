@@ -132,7 +132,7 @@ fun DiscoverCategoryScreen(
             val items = dataState.items
             if (dataState.isLoading && items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    LoadingIndicator(modifier = Modifier.size(96.dp))
+                    LoadingIndicator()
                 }
             } else if (items.isNotEmpty()) {
                 if (viewType == ViewType.Grid) {

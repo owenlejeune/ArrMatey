@@ -49,6 +49,7 @@ import com.dnfapps.arrmatey.navigation.toAlbumRelease
 import com.dnfapps.arrmatey.navigation.toAudiobookRelease
 import com.dnfapps.arrmatey.navigation.toBookRelease
 import com.dnfapps.arrmatey.navigation.toComicReleases
+import com.dnfapps.arrmatey.navigation.toManualImport
 import com.dnfapps.arrmatey.navigation.toMovieReleases
 import com.dnfapps.arrmatey.navigation.toSeriesRelease
 import com.dnfapps.arrmatey.shared.*
@@ -99,6 +100,9 @@ fun ActivityTab(
                 ActivityHomeScreen(
                     wideRailIsVisible = wideRailIsVisible,
                     onBack = onBack,
+                    onNavigateToManualImport = { initialInstanceId ->
+                        navigation.toManualImport(initialInstanceId)
+                    },
                     onNavigateToInteractiveSearch = { item ->
                         item.id?.let { id ->
                             when (item.instanceType) {
@@ -167,6 +171,7 @@ fun ActivityTab(
 fun ActivityHomeScreen(
     wideRailIsVisible: Boolean,
     onNavigateToInteractiveSearch: (WantedMediaItem) -> Unit,
+    onNavigateToManualImport: ((Long?) -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     viewModel: ActivityQueueViewModel = koinViewModel(),
     preferences: PreferencesStore = koinInject(),
@@ -423,7 +428,13 @@ fun ActivityHomeScreen(
                             listState = missingListState,
                             onRefresh = { viewModel.refreshMissing() },
                             onSearchAll = { viewModel.searchAllMissing() },
-                            onManualImport = { showManualImportSheet = true },
+                            onManualImport = {
+                                if (onNavigateToManualImport != null) {
+                                    onNavigateToManualImport(uiState.missingInstanceId ?: uiState.instanceId)
+                                } else {
+                                    showManualImportSheet = true
+                                }
+                            },
                             onAutomaticSearch = { viewModel.executeAutomaticSearch(it) },
                             onInteractiveSearch = onNavigateToInteractiveSearch,
                             isManualImportEnabled = isManualImportEnabled,
@@ -441,7 +452,13 @@ fun ActivityHomeScreen(
                             listState = cutoffListState,
                             onRefresh = { viewModel.refreshCutoff() },
                             onSearchAll = { viewModel.searchAllMissing() },
-                            onManualImport = { showManualImportSheet = true },
+                            onManualImport = {
+                                if (onNavigateToManualImport != null) {
+                                    onNavigateToManualImport(uiState.missingInstanceId ?: uiState.instanceId)
+                                } else {
+                                    showManualImportSheet = true
+                                }
+                            },
                             onAutomaticSearch = { viewModel.executeAutomaticSearch(it) },
                             onInteractiveSearch = onNavigateToInteractiveSearch,
                             isManualImportEnabled = isManualImportEnabled,

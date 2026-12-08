@@ -206,9 +206,7 @@ fun DownloadsTab(
                     },
                 )
             } else if (!hasLoaded || (queueState.queueItems.isEmpty() && isRefreshing)) {
-                LoadingIndicator(
-                    modifier = Modifier.size(96.dp),
-                )
+                LoadingIndicator()
             } else {
                 ArrPullToRefreshBox(
                     modifier = Modifier.fillMaxSize(),

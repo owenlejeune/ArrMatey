@@ -34,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -84,6 +83,7 @@ import com.dnfapps.arrmatey.ui.components.ConfirmDeleteAlert
 import com.dnfapps.arrmatey.ui.components.HistoryItemView
 import com.dnfapps.arrmatey.ui.components.InstancePresenceChips
 import com.dnfapps.arrmatey.ui.components.MediaActivitySection
+import com.dnfapps.arrmatey.ui.components.MediaDetailsSkeleton
 import com.dnfapps.arrmatey.ui.components.OverlayTopAppBar
 import com.dnfapps.arrmatey.ui.components.UnifiedDetailsHeader
 import com.dnfapps.arrmatey.ui.components.mediaserver.MediaServerSourceChips
@@ -860,12 +860,7 @@ fun UnifiedMediaDetailsScreen(
                     )
                 }
                 else -> {
-                    LoadingIndicator(
-                        modifier =
-                        Modifier
-                            .size(96.dp)
-                            .align(Alignment.Center),
-                    )
+                    MediaDetailsSkeleton()
                 }
             }
             lastSuccessState?.let { state ->

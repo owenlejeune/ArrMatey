@@ -14,6 +14,7 @@ import com.dnfapps.arrmatey.navigation.toAddDownloadClient
 import com.dnfapps.arrmatey.navigation.toAddInstance
 import com.dnfapps.arrmatey.navigation.toAddWolDevice
 import com.dnfapps.arrmatey.navigation.toBackupRestore
+import com.dnfapps.arrmatey.navigation.toConfigureMediaServer
 import com.dnfapps.arrmatey.navigation.toDev
 import com.dnfapps.arrmatey.navigation.toDownloadClientDashboard
 import com.dnfapps.arrmatey.navigation.toEditCustomWebpage
@@ -24,6 +25,7 @@ import com.dnfapps.arrmatey.navigation.toIntegrations
 import com.dnfapps.arrmatey.navigation.toNetworkSecurity
 import com.dnfapps.arrmatey.navigation.toOnboarding
 import com.dnfapps.arrmatey.navigation.toServices
+import com.dnfapps.arrmatey.navigation.toSettingsManualImport
 import com.dnfapps.arrmatey.navigation.toShortcutsPreferences
 import com.dnfapps.arrmatey.navigation.toTabPreferences
 import com.dnfapps.arrmatey.navigation.toUserInterface
@@ -46,6 +48,8 @@ import com.dnfapps.arrmatey.ui.screens.settings.IntegrationsSettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.NetworkSecuritySettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.ServicesSettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.UiSettingsScreen
+import com.dnfapps.arrmatey.ui.sheets.ManualImportScreen
+import com.dnfapps.arrmatey.ui.sheets.MediaServerConfigurationScreen
 import org.koin.compose.koinInject
 
 @Suppress("UNCHECKED_CAST")
@@ -103,6 +107,7 @@ fun SettingsTabNavHost(
             entry<SettingsScreen.Integrations> {
                 IntegrationsSettingsScreen(
                     onBack = { navigation.popBackStack() },
+                    onConfigureMediaServer = { serverType -> navigation.toConfigureMediaServer(serverType) },
                 )
             }
             entry<SettingsScreen.BackupRestore> {
@@ -151,6 +156,7 @@ fun SettingsTabNavHost(
                     windowSizeClass = windowSizeClass,
                     onBack = { navigation.popBackStack() },
                     onNavigateToEditInstance = { instanceId -> navigation.toEditInstance(instanceId) },
+                    onNavigateToManualImport = { instanceId -> navigation.toSettingsManualImport(instanceId) },
                 )
             }
             entry<SettingsScreen.DownloadClientDashboard> {
@@ -191,6 +197,18 @@ fun SettingsTabNavHost(
             entry<SettingsScreen.EditWolDevice> {
                 AddEditWolDeviceScreen(
                     deviceId = it.id,
+                    onBack = { navigation.popBackStack() },
+                )
+            }
+            entry<SettingsScreen.ConfigureMediaServer> {
+                MediaServerConfigurationScreen(
+                    serverType = it.serverType,
+                    onBack = { navigation.popBackStack() },
+                )
+            }
+            entry<SettingsScreen.ManualImport> {
+                ManualImportScreen(
+                    initialInstanceId = it.initialInstanceId,
                     onBack = { navigation.popBackStack() },
                 )
             }

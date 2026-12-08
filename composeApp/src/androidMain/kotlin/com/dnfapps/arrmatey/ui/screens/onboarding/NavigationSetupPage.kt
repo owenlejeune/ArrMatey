@@ -2,8 +2,6 @@ package com.dnfapps.arrmatey.ui.screens.onboarding
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +56,7 @@ import com.dnfapps.arrmatey.datastore.TabPreferences
 import com.dnfapps.arrmatey.entensions.androidIcon
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.components.ArrConnectedButtonGroup
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingNavigationBar
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingNavigationBarItem
 import com.dnfapps.arrmatey.utils.mokoString
@@ -164,56 +162,24 @@ fun NavigationSetupPage(
                         fontWeight = FontWeight.SemiBold,
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val options =
-                            listOf(
-                                true to mokoString(MR.strings.onboarding_pref_nav_style_floating),
-                                false to mokoString(MR.strings.onboarding_pref_nav_style_standard),
-                            )
-                        options.forEach { (isFloating, label) ->
-                            val isSelected = useFloatingNavigationBar == isFloating
-                            Surface(
-                                modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .clickable {
-                                        if (useFloatingNavigationBar != isFloating) {
-                                            onToggleFloatingNavigationBar()
-                                        }
-                                    }.border(
-                                        width = if (isSelected) 2.dp else 1.dp,
-                                        color =
-                                        if (isSelected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        },
-                                        shape = MaterialTheme.shapes.medium,
-                                    ),
-                                color =
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                            ) {
-                                Box(
-                                    modifier = Modifier.padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    )
-                                }
+                    ArrConnectedButtonGroup(
+                        options = listOf(true, false),
+                        selectedOption = useFloatingNavigationBar,
+                        onSelect = { isFloating ->
+                            if (useFloatingNavigationBar != isFloating) {
+                                onToggleFloatingNavigationBar()
                             }
-                        }
-                    }
+                        },
+                        label = { isFloating ->
+                            mokoString(
+                                if (isFloating) {
+                                    MR.strings.onboarding_pref_nav_style_floating
+                                } else {
+                                    MR.strings.onboarding_pref_nav_style_standard
+                                },
+                            )
+                        },
+                    )
                 }
             }
 

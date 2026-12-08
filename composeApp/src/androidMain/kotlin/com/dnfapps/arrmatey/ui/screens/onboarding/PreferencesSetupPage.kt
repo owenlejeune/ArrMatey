@@ -1,8 +1,6 @@
 package com.dnfapps.arrmatey.ui.screens.onboarding
 
 import android.os.Build
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +22,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.model.AppColor
@@ -42,6 +38,7 @@ import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.permissions.rememberNotificationPermissionHandler
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.components.ArrConnectedButtonGroup
 import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
@@ -98,56 +95,19 @@ fun PreferencesSetupPage(
                     fontWeight = FontWeight.SemiBold,
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AppTheme.entries.forEach { theme ->
-                        val isSelected = appTheme == theme
-                        val icon =
-                            when (theme) {
-                                AppTheme.Light -> Icons.Default.LightMode
-                                AppTheme.Dark -> Icons.Default.DarkMode
-                                AppTheme.System -> Icons.Default.SettingsBrightness
-                            }
-                        Surface(
-                            modifier =
-                            Modifier
-                                .weight(1f)
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable { onThemeChange(theme) }
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color =
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    },
-                                    shape = MaterialTheme.shapes.medium,
-                                ),
-                            color =
-                            if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                                Text(
-                                    text = mokoString(theme.resource),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                )
-                            }
+                ArrConnectedButtonGroup(
+                    options = AppTheme.entries,
+                    selectedOption = appTheme,
+                    onSelect = onThemeChange,
+                    label = { mokoString(it.resource) },
+                    icon = { theme ->
+                        when (theme) {
+                            AppTheme.Light -> Icons.Default.LightMode
+                            AppTheme.Dark -> Icons.Default.DarkMode
+                            AppTheme.System -> Icons.Default.SettingsBrightness
                         }
-                    }
-                }
+                    },
+                )
             }
         }
 
@@ -171,50 +131,13 @@ fun PreferencesSetupPage(
                     fontWeight = FontWeight.SemiBold,
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    availableColors.forEach { color ->
-                        val isSelected = appColor == color
-                        Surface(
-                            modifier =
-                            Modifier
-                                .weight(1f)
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable { onColorChange(color) }
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color =
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    },
-                                    shape = MaterialTheme.shapes.medium,
-                                ),
-                            color =
-                            if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(Icons.Default.Palette, contentDescription = null, modifier = Modifier.size(22.dp))
-                                Text(
-                                    text = mokoString(color.resource),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                )
-                            }
-                        }
-                    }
-                }
+                ArrConnectedButtonGroup(
+                    options = availableColors,
+                    selectedOption = appColor,
+                    onSelect = onColorChange,
+                    label = { mokoString(it.resource) },
+                    icon = { Icons.Default.Palette },
+                )
             }
         }
 

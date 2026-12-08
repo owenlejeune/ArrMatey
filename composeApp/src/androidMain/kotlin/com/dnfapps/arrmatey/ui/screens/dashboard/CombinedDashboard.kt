@@ -94,6 +94,7 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.tracearr.api.model.TracearrStreamSession
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
 import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
+import com.dnfapps.arrmatey.ui.components.DashboardSkeleton
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
@@ -583,7 +584,7 @@ fun CombinedDashboard(
                     when (val currentState = state) {
                         is CombinedDashboardState.Initial -> {}
                         is CombinedDashboardState.Loading -> {
-                            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                            DashboardSkeleton(isCompact = isCompact)
                         }
 
                         is CombinedDashboardState.Success -> {

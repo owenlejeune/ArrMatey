@@ -13,6 +13,7 @@ import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.Navigator
 import com.dnfapps.arrmatey.navigation.navigateToMediaServerItem
 import com.dnfapps.arrmatey.navigation.toGlobalSearch
+import com.dnfapps.arrmatey.navigation.toManualImport
 import com.dnfapps.arrmatey.navigation.toMediaDetails
 import com.dnfapps.arrmatey.navigation.toSearch
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
@@ -53,6 +54,9 @@ private fun unifiedLibraryEntryProvider(
             onNavigateToGlobalSearch = { query -> navigation.toGlobalSearch(query) },
             onNavigateToDetails = { media, type, instanceId ->
                 navigation.toMediaDetails(media, type, instanceId, clearBackStack = true)
+            },
+            onNavigateToManualImport = { instanceId ->
+                navigation.toManualImport(instanceId)
             },
             onNavigateToMediaServerDetails = { item ->
                 navigation.navigateToMediaServerItem(

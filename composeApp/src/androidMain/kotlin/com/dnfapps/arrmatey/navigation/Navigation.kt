@@ -128,6 +128,8 @@ fun Navigator<*>.toComicReleases(
     instanceId: Long? = null,
 ) = nav().navigateTo(MediaScreen.ComicReleases(mediaId, isVolume, instanceId))
 
+fun Navigator<*>.toManualImport(initialInstanceId: Long? = null) = nav().navigateTo(MediaScreen.ManualImport(initialInstanceId))
+
 fun Navigator<*>.toHome() = nav().navigateTo(SeerrScreen.Home)
 
 fun Navigator<*>.toDiscover() = nav().navigateTo(DiscoverScreen.Home)
@@ -469,6 +471,15 @@ fun Navigator<SettingsScreen>.toNetworkSecurity() = navigateTo(SettingsScreen.Ne
 fun Navigator<SettingsScreen>.toUserInterface() = navigateTo(SettingsScreen.UserInterface)
 
 fun Navigator<SettingsScreen>.toIntegrations() = navigateTo(SettingsScreen.Integrations)
+
+fun Navigator<SettingsScreen>.toConfigureMediaServer(serverType: MediaServerType) {
+    if (backStack.lastOrNull() != SettingsScreen.Integrations) {
+        navigateTo(SettingsScreen.Integrations)
+    }
+    navigateTo(SettingsScreen.ConfigureMediaServer(serverType))
+}
+
+fun Navigator<SettingsScreen>.toSettingsManualImport(initialInstanceId: Long? = null) = navigateTo(SettingsScreen.ManualImport(initialInstanceId))
 
 fun Navigator<SettingsScreen>.toBackupRestore() = navigateTo(SettingsScreen.BackupRestore)
 
