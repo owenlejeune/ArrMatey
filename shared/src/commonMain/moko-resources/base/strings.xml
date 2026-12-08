@@ -1011,6 +1011,7 @@
     <string name="v20_title">QR Sharing &amp; Setup Enhancements</string>
     <string name="v21_title">QR Scanner &amp; Sonarr Fixes</string>
     <string name="v22_title">Discover Filters, Foldable Support &amp; Fixes</string>
+    <string name="v23_title">Self-Signed Certs, Image Resilience &amp; Fixes</string>
 
     <!-- Backup & Restore -->
     <string name="backup_restore">Backup &amp; Restore</string>

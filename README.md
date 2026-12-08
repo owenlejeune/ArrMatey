@@ -97,6 +97,7 @@
 - **Wake-on-LAN**: Wake sleeping servers directly from within the app
 - **Interactive Onboarding**: Guided setup wizard to configure your initial instances, media servers, and app preferences
 - **Android App Shortcuts & Monochrome Icon**: Jump to services directly from your home screen with Material You icon support
+- **Self-Signed Certificates & Custom TLS**: Manage custom SSL/TLS certificates per service, trust user/system CAs, and view parsed certificate details
 - **Local Network Switching**: Automatically use local URLs when connected to home Wi-Fi
 - **Large Screen, Foldable & Desktop Support**: Responsive two-pane layouts with foldable posture awareness, keyboard shortcuts, pointer hover support, and drag-and-drop backup import
 - **Custom Webpages**: Pin your favorite status pages or secondary dashboards directly in the app

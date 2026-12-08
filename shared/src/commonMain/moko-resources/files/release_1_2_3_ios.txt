@@ -1,0 +1,13 @@
+> **IMPORTANT NOTE**: TLS certificate management has been upgraded. If you use self-signed or custom CA certificates with your services (Arr instances, media servers, download clients, or custom webpages), please visit your service settings to select your custom certificate PEM or enable the appropriate TLS trust mode to retain full connectivity.
+
+### New Features
+* Self-Signed Certificates & Custom TLS: Added full support for managing custom self-signed SSL/TLS certificates per service, trusting system/user CA certificates, displaying certificate details, and configuring TLS modes.
+
+### Improvements
+* Image Loading Resilience: Hardened image loading across network switches and custom HTTP headers, implemented self-healing cache validation, and added automatic retries on network changes.
+* Library & Dual Panel Navigation: Ensured media library list positions reset cleanly when applying new filters or sorting options, alongside improved master-detail dual-panel navigation.
+* Server Default Port Visibility: Improved service setup screens to make default ports clearly visible while entering server URLs.
+
+### Bug Fixes
+* Episode Download Activity: Fixed an issue where downloading a single episode in a season incorrectly marked all episodes in the season as active downloads.
+* iOS Local Network: Fixed a crash when enabling or using the "Use Local Network" feature on iOS.
