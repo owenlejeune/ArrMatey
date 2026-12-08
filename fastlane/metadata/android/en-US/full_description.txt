@@ -52,6 +52,7 @@ ArrMatey is an all-in-one mobile companion for your home server media stack. Sup
 
 <b>Advanced Features</b>
 <ul>
+<li><b>Self-Signed Certificates & Custom TLS:</b> Manage custom SSL/TLS certificates per service, trust user/system CAs, and inspect parsed certificate details</li>
 <li><b>QR Code Setup Sharing:</b> Easily transfer app configurations and service setups between devices by scanning a QR code</li>
 <li><b>Foldable & Large Screen Support:</b> Adaptive two-pane layouts with foldable posture detection, keyboard shortcuts, and drag-and-drop backup restore</li>
 <li><b>Android App Shortcuts:</b> Jump to services or search directly from your home screen</li>
