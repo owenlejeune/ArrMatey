@@ -43,7 +43,6 @@ import com.dnfapps.arrmatey.seerr.state.MediaButtonState
 import com.dnfapps.arrmatey.seerr.state.MediaProvider
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.ui.theme.ViewType
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.ImageResource
 import dev.icerock.moko.resources.compose.painterResource
@@ -137,7 +136,7 @@ fun MediaDetailsActions(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                 ),
                             ) {
-                                Icon(Icons.Default.ArrowDropDown, null)
+                                Icon(Icons.Default.ArrowDropDown, mokoString(MR.strings.more_options))
                             }
                             DropdownMenuPopup(
                                 expanded = showRequestMenu,
@@ -189,12 +188,17 @@ private fun WatchButton(
     onWatchTrailerClicked: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (serviceButtonColor, serviceIconRes) =
+    val (serviceButtonColor, serviceContentColor, serviceIconRes) =
         when (buttonState.mediaProvider) {
-            MediaProvider.Plex -> Color(0xFFE5A00D) to MR.images.plex
-            MediaProvider.Jellyfin -> Color(0xff4747ed) to MR.images.jellyfin
-            MediaProvider.Emby -> Color(0xFF52B54B) to MR.images.emby
-            MediaProvider.None -> MaterialTheme.colorScheme.primary to Icons.Default.PlayArrow
+            MediaProvider.Plex -> Triple(Color(0xFFE5A00D), Color(0xFF1A1400), MR.images.plex)
+            MediaProvider.Jellyfin -> Triple(Color(0xFF4747ED), Color.White, MR.images.jellyfin)
+            MediaProvider.Emby -> Triple(Color(0xFF2E7D32), Color.White, MR.images.emby)
+            MediaProvider.None ->
+                Triple(
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.onPrimary,
+                    Icons.Default.PlayArrow,
+                )
         }
 
     val hasMultipleWatchOptions = buttonState.watchOptions.size > 1
@@ -213,6 +217,7 @@ private fun WatchButton(
                     colors =
                     ButtonDefaults.buttonColors(
                         containerColor = serviceButtonColor,
+                        contentColor = serviceContentColor,
                     ),
                 ) {
                     if (serviceIconRes is ImageResource) {
@@ -235,9 +240,10 @@ private fun WatchButton(
                         colors =
                         ButtonDefaults.buttonColors(
                             containerColor = serviceButtonColor,
+                            contentColor = serviceContentColor,
                         ),
                     ) {
-                        Icon(Icons.Default.ArrowDropDown, null)
+                        Icon(Icons.Default.ArrowDropDown, mokoString(MR.strings.more_options))
                     }
                     DropdownMenuPopup(
                         expanded = showWatchMenu,
@@ -293,6 +299,7 @@ private fun WatchButton(
         )
     } else {
         val containerColor = if (buttonState.showWatchButton) serviceButtonColor else MaterialTheme.colorScheme.primary
+        val contentColor = if (buttonState.showWatchButton) serviceContentColor else MaterialTheme.colorScheme.onPrimary
         val iconRes = if (buttonState.showWatchButton) serviceIconRes else Icons.Default.PlayArrow
 
         Button(
@@ -308,6 +315,7 @@ private fun WatchButton(
             colors =
             ButtonDefaults.buttonColors(
                 containerColor = containerColor,
+                contentColor = contentColor,
             ),
             modifier = modifier,
         ) {
@@ -371,16 +379,21 @@ private fun ViewRequestButton(
                         containerColor = MaterialTheme.colorScheme.tertiary,
                     ),
                 ) {
-                    Icon(Icons.Default.ArrowDropDown, null)
+                    Icon(Icons.Default.ArrowDropDown, mokoString(MR.strings.more_options))
                 }
                 DropdownMenuPopup(
                     expanded = showRequestMenu,
                     onDismissRequest = { showRequestMenu = false },
                 ) {
+                    val menuItemCount =
+                        (if (buttonState.showApproveRequestButton) 1 else 0) +
+                            (if (buttonState.showDeclineRequestButton) 1 else 0)
+                    var itemIndex = 0
                     DropdownMenuGroup(
                         shapes = MenuDefaults.groupShape(0, 1),
                     ) {
                         if (buttonState.showApproveRequestButton) {
+                            val currentIndex = itemIndex++
                             DropdownMenuItem(
                                 selected = false,
                                 text = { Text(mokoString(MR.strings.approve_request)) },
@@ -391,10 +404,11 @@ private fun ViewRequestButton(
                                 leadingIcon = {
                                     Icon(Icons.Default.Check, null)
                                 },
-                                shapes = MenuDefaults.itemShape(0, ViewType.entries.size),
+                                shapes = MenuDefaults.itemShape(currentIndex, menuItemCount),
                             )
                         }
                         if (buttonState.showDeclineRequestButton) {
+                            val currentIndex = itemIndex++
                             DropdownMenuItem(
                                 selected = false,
                                 text = { Text(mokoString(MR.strings.decline_request)) },
@@ -405,7 +419,7 @@ private fun ViewRequestButton(
                                 leadingIcon = {
                                     Icon(Icons.Default.Close, null)
                                 },
-                                shapes = MenuDefaults.itemShape(1, ViewType.entries.size),
+                                shapes = MenuDefaults.itemShape(currentIndex, menuItemCount),
                             )
                         }
                     }

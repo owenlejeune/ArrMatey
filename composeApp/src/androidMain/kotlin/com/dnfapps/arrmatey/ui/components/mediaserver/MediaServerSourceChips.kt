@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -72,14 +73,18 @@ fun MediaServerSourceChips(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             ) {
                 Row(
-                    modifier = Modifier.padding(start = 10.dp, end = if (onToggleWatched != null && isMovie) 4.dp else 10.dp, top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .padding(start = 10.dp, end = if (onToggleWatched != null && isMovie) 4.dp else 10.dp, top = 4.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        modifier = Modifier.clickable(enabled = onWatchClick != null) {
-                            onWatchClick?.invoke(detail.deepLinkUrl, provider, detail.webFallbackUrl)
-                        },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable(enabled = onWatchClick != null) {
+                                onWatchClick?.invoke(detail.deepLinkUrl, provider, detail.webFallbackUrl)
+                            },
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -102,13 +107,12 @@ fun MediaServerSourceChips(
                     if (onToggleWatched != null && isMovie) {
                         IconButton(
                             onClick = { onToggleWatched(detail.serverType, detail.itemId, !detail.played) },
-                            modifier = Modifier.size(24.dp),
                         ) {
                             Icon(
                                 imageVector = if (detail.played) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
                                 contentDescription = if (detail.played) mokoString(MR.strings.watched) else mokoString(MR.strings.unwatched),
                                 tint = if (detail.played) ArrGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }

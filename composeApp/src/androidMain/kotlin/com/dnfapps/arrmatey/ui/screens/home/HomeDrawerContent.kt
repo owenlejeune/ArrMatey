@@ -8,10 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -30,6 +27,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.compose.TabItem
@@ -129,7 +126,7 @@ fun HomeDrawerContent(
                         AnimatedVisibility(visible = isEditMode) {
                             Icon(
                                 imageVector = Icons.Default.VisibilityOff,
-                                contentDescription = null,
+                                contentDescription = mokoString(MR.strings.hidden_item),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -181,13 +178,8 @@ fun HomeDrawerContent(
                 onClick = onSettingsClick,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier =
-                Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable { isEditMode = !isEditMode },
-                contentAlignment = Alignment.Center,
+            IconButton(
+                onClick = { isEditMode = !isEditMode },
             ) {
                 AnimatedContent(
                     targetState = isEditMode,
@@ -201,7 +193,10 @@ fun HomeDrawerContent(
                 ) { editing ->
                     Icon(
                         imageVector = if (editing) Icons.Default.Close else Icons.Default.Edit,
-                        contentDescription = null,
+                        contentDescription =
+                        mokoString(
+                            if (editing) MR.strings.close else MR.strings.edit_navigation_drawer,
+                        ),
                     )
                 }
             }

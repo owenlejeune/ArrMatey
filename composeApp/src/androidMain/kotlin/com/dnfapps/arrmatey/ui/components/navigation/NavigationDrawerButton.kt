@@ -6,6 +6,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import com.dnfapps.arrmatey.navigation.navigationManager
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.open_navigation_drawer
+import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
 fun NavigationDrawerButton() {
@@ -13,6 +16,6 @@ fun NavigationDrawerButton() {
     IconButton(onClick = {
         navManager.openDrawer()
     }) {
-        Icon(Icons.Default.Menu, null)
+        Icon(Icons.Default.Menu, contentDescription = mokoString(MR.strings.open_navigation_drawer))
     }
 }

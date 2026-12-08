@@ -155,19 +155,18 @@ fun ComicIssueRow(
 
         IconButton(
             onClick = onNavigateToComicRelease,
-            modifier = Modifier.size(24.dp),
             enabled = issue.monitored,
         ) {
             Icon(
                 imageVector = Icons.Default.Person,
-                contentDescription = null,
+                contentDescription = mokoString(MR.strings.interactive_search),
+                modifier = Modifier.size(20.dp),
             )
         }
 
         IconButton(
             onClick = onAutomaticSearch,
             enabled = issue.monitored && !searchInProgress,
-            modifier = Modifier.size(24.dp),
         ) {
             if (searchInProgress) {
                 CircularProgressIndicator(
@@ -177,18 +176,19 @@ fun ComicIssueRow(
             } else {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = null,
+                    contentDescription = mokoString(MR.strings.automatic_search),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
 
         IconButton(
             onClick = onToggleMonitor,
-            modifier = Modifier.size(24.dp),
         ) {
             Icon(
                 imageVector = if (issue.monitored) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                contentDescription = null,
+                contentDescription = mokoString(MR.strings.toggle_monitored),
+                modifier = Modifier.size(20.dp),
             )
         }
     }

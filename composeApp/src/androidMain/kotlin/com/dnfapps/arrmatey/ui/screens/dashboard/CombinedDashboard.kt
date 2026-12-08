@@ -492,7 +492,7 @@ fun CombinedDashboard(
                 navigationIcon = {
                     if (isEditing) {
                         IconButton(onClick = { viewModel.toggleEditing() }) {
-                            Icon(Icons.Default.Close, null)
+                            Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.close))
                         }
                     } else if (isCompact) {
                         NavigationDrawerButton()
@@ -506,7 +506,7 @@ fun CombinedDashboard(
                                 gridState.animateScrollToItem(0)
                             }
                         }) {
-                            Icon(Icons.Default.Restore, null)
+                            Icon(Icons.Default.Restore, contentDescription = mokoString(MR.strings.restore_defaults))
                         }
                     } else {
                         IconButton(onClick = { viewModel.toggleEditing() }) {
@@ -527,7 +527,8 @@ fun CombinedDashboard(
                 visible = isFloatingBarVisible && showFab,
                 action =
                 FloatingBarAction(
-                    icon = { Icon(Icons.Default.Add, null) },
+                    icon = { Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add)) },
+                    contentDescription = mokoString(MR.strings.add),
                     onClick = { showAddCardSheet = true },
                 ),
             )
@@ -535,7 +536,7 @@ fun CombinedDashboard(
             if (!isFloatingBarVisible && showFab) {
                 ExtendedFloatingActionButton(
                     onClick = { showAddCardSheet = true },
-                    icon = { Icon(Icons.Default.Add, null) },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(mokoString(MR.strings.add)) },
                 )
             }
@@ -575,7 +576,7 @@ fun CombinedDashboard(
                 )
             } else {
                 PullToRefreshBox(
-                    isRefreshing = false,
+                    isRefreshing = (state as? CombinedDashboardState.Success)?.isRefreshing == true,
                     onRefresh = { if (!isEditing) viewModel.refresh() },
                     modifier = Modifier.fillMaxSize(),
                 ) {
@@ -808,7 +809,6 @@ fun CombinedDashboard(
                                                             }
                                                         },
                                                         enabled = index > 0,
-                                                        modifier = Modifier.size(32.dp),
                                                         colors =
                                                         IconButtonDefaults.filledTonalIconButtonColors(
                                                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -834,7 +834,6 @@ fun CombinedDashboard(
                                                             }
                                                         },
                                                         enabled = index < cards.lastIndex,
-                                                        modifier = Modifier.size(32.dp),
                                                         colors =
                                                         IconButtonDefaults.filledTonalIconButtonColors(
                                                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -851,7 +850,6 @@ fun CombinedDashboard(
                                                         onClick = {
                                                             viewModel.removeCard(dashboardCard)
                                                         },
-                                                        modifier = Modifier.size(32.dp),
                                                         colors =
                                                         IconButtonDefaults.iconButtonColors(
                                                             containerColor = MaterialTheme.colorScheme.error,
@@ -860,7 +858,7 @@ fun CombinedDashboard(
                                                     ) {
                                                         Icon(
                                                             Icons.Default.Close,
-                                                            null,
+                                                            contentDescription = mokoString(MR.strings.remove),
                                                             modifier = Modifier.size(18.dp),
                                                         )
                                                     }

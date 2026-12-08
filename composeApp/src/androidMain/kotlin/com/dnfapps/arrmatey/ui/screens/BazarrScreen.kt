@@ -215,8 +215,9 @@ fun BazarrScreen(
                         }
 
                         is BazarrLibrary.Success -> {
+                            val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
                             PullToRefreshBox(
-                                isRefreshing = false,
+                                isRefreshing = isRefreshing,
                                 onRefresh = viewModel::refresh,
                                 modifier = Modifier.fillMaxSize(),
                             ) {

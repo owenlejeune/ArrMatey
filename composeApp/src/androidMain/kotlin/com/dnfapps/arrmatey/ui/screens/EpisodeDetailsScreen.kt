@@ -222,7 +222,7 @@ fun EpisodeDetailsScreen(
                     ) {
                         Icon(
                             imageVector = if (currentEpisode.monitored) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = null,
+                            contentDescription = mokoString(MR.strings.toggle_monitored),
                         )
                     }
                     IconButton(
@@ -236,7 +236,7 @@ fun EpisodeDetailsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = null,
+                            contentDescription = mokoString(MR.strings.delete),
                         )
                     }
                 },

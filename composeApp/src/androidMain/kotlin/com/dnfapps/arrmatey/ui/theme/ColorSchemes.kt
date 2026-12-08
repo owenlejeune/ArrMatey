@@ -2,7 +2,59 @@ package com.dnfapps.arrmatey.ui.theme
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+
+@Immutable
+data class ArrSemanticColors(
+    val success: Color,
+    val onSuccess: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    val warning: Color,
+    val onWarning: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
+    val info: Color,
+    val onInfo: Color,
+    val infoContainer: Color,
+    val onInfoContainer: Color,
+)
+
+val LightArrSemanticColors =
+    ArrSemanticColors(
+        success = Color(0xFF1B6E36),
+        onSuccess = Color(0xFFFFFFFF),
+        successContainer = Color(0xFFD6F5DF),
+        onSuccessContainer = Color(0xFF0A471F),
+        warning = Color(0xFF9A5000),
+        onWarning = Color(0xFFFFFFFF),
+        warningContainer = Color(0xFFFFE8CC),
+        onWarningContainer = Color(0xFF5C2D00),
+        info = Color(0xFF005DA8),
+        onInfo = Color(0xFFFFFFFF),
+        infoContainer = Color(0xFFD4E8FF),
+        onInfoContainer = Color(0xFF003666),
+    )
+
+val DarkArrSemanticColors =
+    ArrSemanticColors(
+        success = Color(0xFF80DA9A),
+        onSuccess = Color(0xFF003917),
+        successContainer = Color(0xFF144726),
+        onSuccessContainer = Color(0xFFBFF5CE),
+        warning = Color(0xFFFFBD6B),
+        onWarning = Color(0xFF472500),
+        warningContainer = Color(0xFF593100),
+        onWarningContainer = Color(0xFFFFDFB8),
+        info = Color(0xFF8CC8FF),
+        onInfo = Color(0xFF00325A),
+        infoContainer = Color(0xFF00457D),
+        onInfoContainer = Color(0xFFD2E8FF),
+    )
+
+val LocalArrSemanticColors = staticCompositionLocalOf { LightArrSemanticColors }
 
 val DarkColorPalette =
     darkColorScheme(
@@ -112,11 +164,11 @@ val AmoledDarkColorPalette =
         inverseSurface = inverseSurfaceDark,
         inverseOnSurface = inverseOnSurfaceDark,
         inversePrimary = inversePrimaryDark,
-        surfaceDim = surfaceDimDark,
+        surfaceDim = Color(0xFF000000),
         surfaceBright = surfaceBrightDark,
-        surfaceContainerLowest = surfaceContainerLowestDark,
-        surfaceContainerLow = surfaceContainerLowDark,
-        surfaceContainer = surfaceContainerDark,
-        surfaceContainerHigh = surfaceContainerHighDark,
-        surfaceContainerHighest = surfaceContainerHighestDark,
+        surfaceContainerLowest = Color(0xFF000000),
+        surfaceContainerLow = Color(0xFF0E130F),
+        surfaceContainer = Color(0xFF141A15),
+        surfaceContainerHigh = Color(0xFF1E241E),
+        surfaceContainerHighest = Color(0xFF282E28),
     )

@@ -79,7 +79,7 @@ fun ToolbarAddButton(
                             onAddDirectlyClicked()
                         },
                         leadingIcon = { Icon(Icons.Default.Add, null) },
-                        shapes = MenuDefaults.itemShape(1, 2),
+                        shapes = MenuDefaults.itemShape(0, 2),
                     )
                     if (pendingRequestId != null) {
                         DropdownMenuItem(
@@ -90,7 +90,7 @@ fun ToolbarAddButton(
                                 onViewRequestClicked()
                             },
                             leadingIcon = { Icon(Icons.Default.Schedule, null) },
-                            shapes = MenuDefaults.itemShape(0, 2),
+                            shapes = MenuDefaults.itemShape(1, 2),
                         )
                     } else {
                         DropdownMenuItem(
@@ -146,7 +146,7 @@ fun ToolbarAddButton(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = mokoString(MR.strings.request),
+                                contentDescription = null,
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(mokoString(MR.strings.request))
@@ -163,7 +163,7 @@ fun ToolbarAddButton(
                                 contentColor = MaterialTheme.colorScheme.onBackground,
                             ),
                         ) {
-                            Icon(Icons.Default.ArrowDropDown, null)
+                            Icon(Icons.Default.ArrowDropDown, mokoString(MR.strings.more_options))
                         }
                         DropdownMenuPopup(
                             expanded = showRequestMenu,

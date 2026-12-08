@@ -7,11 +7,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
@@ -98,7 +98,8 @@ fun InstancePresenceChips(
             Surface(
                 modifier =
                 Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.medium)
                     .clickable {
                         if (isPresent) {
                             onSelectInstance(presence.instance.id)
@@ -106,7 +107,7 @@ fun InstancePresenceChips(
                             onAddInstance(presence.instance)
                         }
                     },
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = containerColor,
                 tonalElevation = if (isSelected) 4.dp else 0.dp,
                 border =

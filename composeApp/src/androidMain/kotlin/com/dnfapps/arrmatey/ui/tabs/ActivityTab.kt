@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -525,6 +526,7 @@ fun ActivityHomeScreen(
                 Row(
                     modifier =
                     Modifier
+                        .navigationBarsPadding()
                         .padding(horizontal = 16.dp)
                         .padding(bottom = 24.dp)
                         .fillMaxWidth(),

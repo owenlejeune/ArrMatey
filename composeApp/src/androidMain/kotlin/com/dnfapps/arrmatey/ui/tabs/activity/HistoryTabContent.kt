@@ -21,7 +21,7 @@ import com.dnfapps.arrmatey.arr.api.model.HistoryItem
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.ui.components.EmptyHistoryState
 import com.dnfapps.arrmatey.ui.components.HistoryItemView
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -62,7 +62,7 @@ fun HistoryTabContent(
                         start = 16.dp,
                         end = 16.dp,
                         top = 16.dp,
-                        bottom = 16.dp + LocalFloatingBarBottomPadding.current,
+                        bottom = 16.dp + effectiveBottomInset(),
                     ),
                 ) {
                     items(

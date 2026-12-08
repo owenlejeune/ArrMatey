@@ -249,7 +249,8 @@ fun UnifiedLibraryScreen(
             visible = isFloatingBarVisible && showFab,
             action =
             FloatingBarAction(
-                icon = { Icon(Icons.Default.Add, null) },
+                icon = { Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add)) },
+                contentDescription = mokoString(MR.strings.add),
                 onClick = { handleAddSearch("") },
             ),
         )
@@ -266,7 +267,7 @@ fun UnifiedLibraryScreen(
                         FloatingActionButton(
                             onClick = { handleAddSearch("") },
                         ) {
-                            Icon(Icons.Default.Add, null)
+                            Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add))
                         }
                     }
                 }
@@ -582,8 +583,9 @@ fun UnifiedLibraryScreen(
                                 }
 
                                 is ArrLibrary.Success -> {
+                                    val isRefreshing by unifiedLibraryViewModel.isRefreshing.collectAsStateWithLifecycle()
                                     PullToRefreshBox(
-                                        isRefreshing = false,
+                                        isRefreshing = isRefreshing,
                                         onRefresh = {
                                             unifiedLibraryViewModel.refreshSelected()
                                         },

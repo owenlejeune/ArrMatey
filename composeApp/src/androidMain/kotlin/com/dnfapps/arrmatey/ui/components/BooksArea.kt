@@ -385,12 +385,12 @@ fun BookRow(
             onClick = {
                 onNavigateToBookRelease(book.id)
             },
-            modifier = Modifier.size(24.dp),
             enabled = book.monitored,
         ) {
             Icon(
                 imageVector = Icons.Default.Person,
-                contentDescription = null,
+                contentDescription = mokoString(MR.strings.interactive_search),
+                modifier = Modifier.size(20.dp),
             )
         }
         IconButton(
@@ -398,7 +398,6 @@ fun BookRow(
                 onAutomaticSearch(book.id)
             },
             enabled = book.monitored && !searchInProgress(book.id),
-            modifier = Modifier.size(24.dp),
         ) {
             if (searchInProgress(book.id)) {
                 CircularProgressIndicator(
@@ -408,7 +407,8 @@ fun BookRow(
             } else {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = null,
+                    contentDescription = mokoString(MR.strings.automatic_search),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -416,7 +416,6 @@ fun BookRow(
             onClick = {
                 onToggleMonitor(book)
             },
-            modifier = Modifier.size(24.dp),
         ) {
             Icon(
                 imageVector =
@@ -425,7 +424,8 @@ fun BookRow(
                 } else {
                     Icons.Default.BookmarkBorder
                 },
-                contentDescription = null,
+                contentDescription = mokoString(MR.strings.toggle_monitored),
+                modifier = Modifier.size(20.dp),
             )
         }
     }

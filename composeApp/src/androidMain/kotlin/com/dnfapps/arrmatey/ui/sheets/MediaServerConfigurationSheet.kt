@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -129,6 +130,7 @@ private fun MediaServerConfigurationContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .imePadding()
             .padding(horizontal = 24.dp)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -156,7 +158,7 @@ private fun MediaServerConfigurationContent(
                 )
             }
             IconButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = null)
+                Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.close))
             }
         }
 
@@ -439,7 +441,7 @@ private fun PlexOAuthSection(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
                 containerColor = state.serverType.brandColor,
-                contentColor = Color.White,
+                contentColor = Color(0xFF1A1400),
             ),
         ) {
             Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -554,7 +556,7 @@ private fun JellyfinQuickConnectSection(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.url.isNotBlank(),
             colors = ButtonDefaults.buttonColors(
-                containerColor = state.serverType.brandColor,
+                containerColor = Color(0xFF7B3FA0),
                 contentColor = Color.White,
             ),
         ) {

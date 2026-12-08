@@ -166,6 +166,9 @@ class SeerrMediaDetailsViewModel(
 
     private val _selectedInstance = MutableStateFlow<Instance?>(null)
     val selectedInstance: StateFlow<Instance?> = _selectedInstance.asStateFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
     private var currentRepository: SeerrInstanceRepository? = null
 
     init {
@@ -188,7 +191,12 @@ class SeerrMediaDetailsViewModel(
         viewModelScope.launch {
             getSeerrMediaDetailsUseCase(tmdbId, mediaType, repository)
                 .collect { state ->
-                    _uiState.value = state
+                    if (state !is SeerrDetailsState.Loading || _uiState.value !is SeerrDetailsState.Success) {
+                        _uiState.value = state
+                    }
+                    if (state is SeerrDetailsState.Success || state is SeerrDetailsState.Error) {
+                        _isRefreshing.value = false
+                    }
                 }
         }
         viewModelScope.launch {
@@ -264,6 +272,7 @@ class SeerrMediaDetailsViewModel(
 
     fun refreshDetails() {
         currentRepository?.let {
+            _isRefreshing.value = true
             loadData(it)
         }
     }

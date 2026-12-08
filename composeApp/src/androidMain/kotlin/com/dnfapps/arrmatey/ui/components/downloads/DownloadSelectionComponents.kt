@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.ui.components.downloads
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -45,14 +46,14 @@ fun DownloadSelectionTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, null)
+                Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.close))
             }
         },
         actions = {
             IconButton(onClick = onSelectAll) {
                 Icon(
                     imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
-                    contentDescription = null,
+                    contentDescription = mokoString(if (isAllSelected) MR.strings.deselect_all else MR.strings.select_all),
                 )
             }
         },
@@ -68,6 +69,7 @@ fun DownloadSelectionBottomBar(
     FlowRow(
         modifier =
         Modifier
+            .navigationBarsPadding()
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp)
             .fillMaxWidth(),

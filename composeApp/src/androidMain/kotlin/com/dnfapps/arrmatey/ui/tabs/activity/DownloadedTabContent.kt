@@ -21,7 +21,7 @@ import com.dnfapps.arrmatey.arr.api.model.DownloadedMediaItem
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.ui.components.DownloadedMediaItemView
 import com.dnfapps.arrmatey.ui.components.EmptyDownloadedState
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -62,7 +62,7 @@ fun DownloadedTabContent(
                         start = 16.dp,
                         end = 16.dp,
                         top = 16.dp,
-                        bottom = 16.dp + LocalFloatingBarBottomPadding.current,
+                        bottom = 16.dp + effectiveBottomInset(),
                     ),
                 ) {
                     items(

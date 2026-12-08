@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.arr.api.model.CalendarItem
@@ -45,8 +44,8 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -128,7 +127,7 @@ fun CalendarMonthView(
                         start = 16.dp,
                         end = 16.dp,
                         top = 16.dp,
-                        bottom = 16.dp + LocalFloatingBarBottomPadding.current,
+                        bottom = 16.dp + effectiveBottomInset(),
                     ),
                 ) {
                     item {
@@ -175,7 +174,7 @@ fun CalendarMonthView(
                         currentMonth = today
                         selectedDate = today
                     },
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(bottom = effectiveBottomInset()).padding(12.dp),
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
@@ -206,18 +205,19 @@ private fun MonthHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onPreviousMonth) {
-            Icon(Icons.Default.ChevronLeft, contentDescription = null)
+            Icon(Icons.Default.ChevronLeft, contentDescription = mokoString(MR.strings.previous_month))
         }
 
-        Text(
-            text = "${currentMonth.month.name} ${currentMonth.year}",
-            style = MaterialTheme.typography.titleLarge,
-            color = if (isCurrentMonth) MaterialTheme.colorScheme.primary else Color.Unspecified,
-            modifier = Modifier.clickable { onTitleClick() },
-        )
+        TextButton(onClick = onTitleClick) {
+            Text(
+                text = "${currentMonth.month.name} ${currentMonth.year}",
+                style = MaterialTheme.typography.titleLarge,
+                color = if (isCurrentMonth) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            )
+        }
 
         IconButton(onClick = onNextMonth) {
-            Icon(Icons.Default.ChevronRight, contentDescription = null)
+            Icon(Icons.Default.ChevronRight, contentDescription = mokoString(MR.strings.next_month))
         }
     }
 }

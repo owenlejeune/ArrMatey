@@ -57,9 +57,9 @@ import com.dnfapps.arrmatey.ui.components.downloads.NoDownloadClientsView
 import com.dnfapps.arrmatey.ui.components.downloads.TorrentActionsCard
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.menu.DownloadQueueFilterMenu
 import com.dnfapps.arrmatey.ui.theme.ArrRed
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 import com.skydoves.flexible.bottomsheet.material3.FlexibleBottomSheet
@@ -252,11 +252,12 @@ fun DownloadsTab(
                                 }
                             }
                         } else {
+                            val baseBottomPadding = effectiveBottomInset()
                             val animatedBottomPadding by animateDpAsState(
                                 targetValue = if (isInSelectionMode) {
-                                    maxOf(LocalFloatingBarBottomPadding.current, 100.dp)
+                                    maxOf(baseBottomPadding, 100.dp)
                                 } else {
-                                    LocalFloatingBarBottomPadding.current
+                                    baseBottomPadding
                                 },
                                 label = "downloads_bottom_padding",
                             )

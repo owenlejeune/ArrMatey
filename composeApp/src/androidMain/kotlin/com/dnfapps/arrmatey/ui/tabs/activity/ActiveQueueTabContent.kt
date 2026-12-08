@@ -23,7 +23,7 @@ import com.dnfapps.arrmatey.arr.api.model.QueueItem
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.ui.components.ActivityItem
 import com.dnfapps.arrmatey.ui.components.EmptyActivityState
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,12 +61,13 @@ fun ActiveQueueTabContent(
                         .verticalScroll(rememberScrollState()),
                 )
             } else {
+                val baseBottomPadding = effectiveBottomInset()
                 val effectiveBottomPadding = if (bottomPadding > 0.dp) bottomPadding else 100.dp
                 val animatedBottomPadding by animateDpAsState(
                     targetValue = if (isInSelectionMode) {
-                        maxOf(LocalFloatingBarBottomPadding.current, effectiveBottomPadding)
+                        maxOf(baseBottomPadding, effectiveBottomPadding)
                     } else {
-                        LocalFloatingBarBottomPadding.current
+                        baseBottomPadding
                     },
                     label = "active_queue_bottom_padding",
                 )

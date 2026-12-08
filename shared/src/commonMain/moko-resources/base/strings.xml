@@ -1441,4 +1441,23 @@
     <string name="cert_ca_badge">CA</string>
     <string name="cert_invalid_format">Unable to parse certificate. Check that the PEM content is valid.</string>
     <string name="clear">Clear</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="open_navigation_drawer">Open navigation menu</string>
+    <string name="more_options">More options</string>
+    <string name="deselect_all">Deselect All</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="switch_to_list_view">Switch to list view</string>
+    <string name="switch_to_month_view">Switch to month view</string>
+    <string name="warning">Warning</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="restore_defaults">Restore defaults</string>
+    <string name="switch_service">Switch service</string>
+    <string name="hidden_item">Hidden</string>
+    <string name="play">Play</string>
+    <string name="automatic_search">Automatic search</string>
+    <string name="interactive_search">Interactive search</string>
+    <string name="edit_navigation_drawer">Edit navigation drawer</string>
+    <string name="toggle_monitored">Toggle monitored</string>
 </resources>

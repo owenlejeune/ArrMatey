@@ -51,9 +51,9 @@ import com.dnfapps.arrmatey.ui.components.ItemDescriptionCard
 import com.dnfapps.arrmatey.ui.components.OverlayTopAppBar
 import com.dnfapps.arrmatey.ui.components.PersonDetailsHeader
 import com.dnfapps.arrmatey.ui.components.PosterItem
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.MinColumnsAdaptiveGridCells
 import com.dnfapps.arrmatey.utils.GridDensity
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.StringResource
@@ -114,8 +114,9 @@ fun SeerrPersonDetailsScreen(
                 is SeerrDetailsState.Success -> {
                     val item = state.item as PersonDetails
                     val credits by viewModel.personCredits.collectAsStateWithLifecycle()
+                    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
                     PullToRefreshBox(
-                        isRefreshing = false,
+                        isRefreshing = isRefreshing,
                         onRefresh = { viewModel.refreshDetails() },
                     ) {
                         LazyVerticalGrid(
@@ -128,7 +129,7 @@ fun SeerrPersonDetailsScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding =
                             PaddingValues(
-                                bottom = 24.dp + LocalFloatingBarBottomPadding.current,
+                                bottom = 24.dp + effectiveBottomInset(),
                                 start = 24.dp,
                                 end = 24.dp,
                             ),

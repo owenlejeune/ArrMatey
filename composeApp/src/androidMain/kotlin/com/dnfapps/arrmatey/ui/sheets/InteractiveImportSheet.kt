@@ -60,6 +60,7 @@ import com.dnfapps.arrmatey.entensions.BULLET
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.dismiss
 import com.dnfapps.arrmatey.shared.import_selected
 import com.dnfapps.arrmatey.shared.interactive_import
 import com.dnfapps.arrmatey.shared.interactive_import_scanned_description
@@ -73,6 +74,7 @@ import com.dnfapps.arrmatey.shared.select_movie
 import com.dnfapps.arrmatey.shared.select_series
 import com.dnfapps.arrmatey.shared.selected_count
 import com.dnfapps.arrmatey.ui.components.ContainerCard
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 
@@ -274,12 +276,11 @@ fun InteractiveImportContent(
                     )
                     IconButton(
                         onClick = { errorMessage = null },
-                        modifier = Modifier.size(24.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            contentDescription = mokoString(MR.strings.dismiss),
+                            modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                         )
                     }
@@ -502,6 +503,7 @@ private fun InteractiveImportFileRow(
                 }
 
                 if (item.file.reasons.isNotEmpty()) {
+                    val warningColor = LocalArrSemanticColors.current.warning
                     Column(
                         modifier = Modifier.padding(top = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -510,7 +512,7 @@ private fun InteractiveImportFileRow(
                             Text(
                                 text = reason,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFE65100),
+                                color = warningColor,
                             )
                         }
                     }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -64,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -263,12 +265,15 @@ fun ArrConfigurationScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier =
-                    Modifier.clickable(
-                        enabled = enabled,
-                    ) {
-                        val fullUrl = "${uiState.apiEndpoint}/$getApiKey"
-                        context.openLink(fullUrl)
-                    },
+                    Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable(
+                            enabled = enabled,
+                            role = Role.Button,
+                        ) {
+                            val fullUrl = "${uiState.apiEndpoint}/$getApiKey"
+                            context.openLink(fullUrl)
+                        },
                 ) {
                     Text(
                         text = mokoString(MR.strings.api_key_in_browser),

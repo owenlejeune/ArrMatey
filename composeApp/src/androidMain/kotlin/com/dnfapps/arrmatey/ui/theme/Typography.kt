@@ -15,24 +15,41 @@ private val GoogleSansFontFamily =
     )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-fun typography(): Typography {
-    val fontFamily = GoogleSansFontFamily
-    val typography = Typography()
-    return typography.copy(
-        displayLarge = typography.displayLarge.copy(fontFamily = fontFamily),
-        displayMedium = typography.displayMedium.copy(fontFamily = fontFamily),
-        displaySmall = typography.displaySmall.copy(fontFamily = fontFamily),
-        headlineLarge = typography.headlineLarge.copy(fontFamily = fontFamily),
-        headlineMedium = typography.headlineMedium.copy(fontFamily = fontFamily),
-        headlineSmall = typography.headlineSmall.copy(fontFamily = fontFamily),
-        titleLarge = typography.titleLarge.copy(fontFamily = fontFamily),
-        titleMedium = typography.titleMedium.copy(fontFamily = fontFamily),
-        titleSmall = typography.titleSmall.copy(fontFamily = fontFamily),
-        bodyLarge = typography.bodyLarge.copy(fontFamily = fontFamily),
-        bodyMedium = typography.bodyMedium.copy(fontFamily = fontFamily),
-        bodySmall = typography.bodySmall.copy(fontFamily = fontFamily),
-        labelLarge = typography.labelLarge.copy(fontFamily = fontFamily),
-        labelMedium = typography.labelMedium.copy(fontFamily = fontFamily),
-        labelSmall = typography.labelSmall.copy(fontFamily = fontFamily),
-    )
-}
+val ArrTypography: Typography =
+    Typography().run {
+        val fontFamily = GoogleSansFontFamily
+        copy(
+            displayLarge = displayLarge.copy(fontFamily = fontFamily),
+            displayMedium = displayMedium.copy(fontFamily = fontFamily),
+            displaySmall = displaySmall.copy(fontFamily = fontFamily),
+            headlineLarge = headlineLarge.copy(fontFamily = fontFamily),
+            headlineMedium = headlineMedium.copy(fontFamily = fontFamily),
+            headlineSmall = headlineSmall.copy(fontFamily = fontFamily),
+            titleLarge = titleLarge.copy(fontFamily = fontFamily),
+            titleMedium = titleMedium.copy(fontFamily = fontFamily),
+            titleSmall = titleSmall.copy(fontFamily = fontFamily),
+            bodyLarge = bodyLarge.copy(fontFamily = fontFamily),
+            bodyMedium = bodyMedium.copy(fontFamily = fontFamily),
+            bodySmall = bodySmall.copy(fontFamily = fontFamily),
+            labelLarge = labelLarge.copy(fontFamily = fontFamily),
+            labelMedium = labelMedium.copy(fontFamily = fontFamily),
+            labelSmall = labelSmall.copy(fontFamily = fontFamily),
+            displayLargeEmphasized = displayLargeEmphasized.copy(fontFamily = fontFamily),
+            displayMediumEmphasized = displayMediumEmphasized.copy(fontFamily = fontFamily),
+            displaySmallEmphasized = displaySmallEmphasized.copy(fontFamily = fontFamily),
+            headlineLargeEmphasized = headlineLargeEmphasized.copy(fontFamily = fontFamily),
+            headlineMediumEmphasized = headlineMediumEmphasized.copy(fontFamily = fontFamily),
+            headlineSmallEmphasized = headlineSmallEmphasized.copy(fontFamily = fontFamily),
+            titleLargeEmphasized = titleLargeEmphasized.copy(fontFamily = fontFamily),
+            titleMediumEmphasized = titleMediumEmphasized.copy(fontFamily = fontFamily),
+            titleSmallEmphasized = titleSmallEmphasized.copy(fontFamily = fontFamily),
+            bodyLargeEmphasized = bodyLargeEmphasized.copy(fontFamily = fontFamily),
+            bodyMediumEmphasized = bodyMediumEmphasized.copy(fontFamily = fontFamily),
+            bodySmallEmphasized = bodySmallEmphasized.copy(fontFamily = fontFamily),
+            labelLargeEmphasized = labelLargeEmphasized.copy(fontFamily = fontFamily),
+            labelMediumEmphasized = labelMediumEmphasized.copy(fontFamily = fontFamily),
+            labelSmallEmphasized = labelSmallEmphasized.copy(fontFamily = fontFamily),
+        )
+    }
+
+fun typography(): Typography = ArrTypography

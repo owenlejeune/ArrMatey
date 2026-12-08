@@ -154,7 +154,7 @@ fun BookDetailsScreen(
                     ) {
                         Icon(
                             imageVector = if (currentBook.monitored) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = null,
+                            contentDescription = mokoString(MR.strings.toggle_monitored),
                         )
                     }
                     IconButton(
@@ -168,7 +168,7 @@ fun BookDetailsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = null,
+                            contentDescription = mokoString(MR.strings.delete),
                         )
                     }
                 },

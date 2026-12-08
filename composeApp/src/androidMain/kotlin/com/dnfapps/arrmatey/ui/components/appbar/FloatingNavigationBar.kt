@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -253,13 +255,18 @@ fun FloatingNavigationBar(
                 )
 
                 Surface(
-                    onClick = { (action ?: lastNonNullAction)?.onClick?.invoke() },
+                    onClick = { activeAction?.onClick?.invoke() },
                     shape = CircleShape,
                     color = animatedContainerColor,
                     contentColor = animatedContentColor,
                     tonalElevation = tonalElevation,
                     shadowElevation = shadowElevation,
-                    modifier = Modifier.size(if (compact) 48.dp else 56.dp),
+                    modifier =
+                    Modifier
+                        .size(if (compact) 48.dp else 56.dp)
+                        .semantics {
+                            activeAction?.contentDescription?.let { contentDescription = it }
+                        },
                 ) {
                     AnimatedContent(
                         targetState = action ?: lastNonNullAction,
@@ -379,6 +386,7 @@ fun FloatingNavigationBarItem(
     Box(
         modifier =
         modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .semantics {
                 this.selected = selected
                 this.role = Role.Tab

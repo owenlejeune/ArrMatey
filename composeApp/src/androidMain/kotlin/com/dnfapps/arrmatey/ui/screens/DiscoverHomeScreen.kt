@@ -150,7 +150,7 @@ fun DiscoverHomeScreen(
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(
                                     imageVector = Icons.Default.MoreVert,
-                                    contentDescription = null,
+                                    contentDescription = mokoString(MR.strings.more_options),
                                 )
                             }
                             DropdownMenuPopup(

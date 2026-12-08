@@ -112,12 +112,12 @@ fun DownloadClientDashboard(
                             onNavigateToEditDownloadClient(id)
                         },
                     ) {
-                        Icon(Icons.Default.Edit, null)
+                        Icon(Icons.Default.Edit, contentDescription = mokoString(MR.strings.edit))
                     }
 
                     Box {
                         IconButton(onClick = { menuExpanded = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = null)
+                            Icon(Icons.Default.MoreVert, contentDescription = mokoString(MR.strings.more_options))
                         }
 
                         DropdownMenuPopup(

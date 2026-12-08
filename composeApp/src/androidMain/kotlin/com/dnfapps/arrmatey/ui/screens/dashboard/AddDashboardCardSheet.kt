@@ -382,7 +382,6 @@ private fun DashboardCardAddPreview(
                 )
                 FilledTonalIconButton(
                     onClick = { onAddCard(card) },
-                    modifier = Modifier.size(32.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,

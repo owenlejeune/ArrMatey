@@ -34,7 +34,7 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.ui.components.EmptyWantedState
 import com.dnfapps.arrmatey.ui.components.SlidableWantedItem
 import com.dnfapps.arrmatey.ui.components.WantedMediaItemView
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoString
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -81,7 +81,7 @@ fun WantedTabContent(
                         start = 16.dp,
                         end = 16.dp,
                         top = 16.dp,
-                        bottom = 16.dp + LocalFloatingBarBottomPadding.current,
+                        bottom = 16.dp + effectiveBottomInset(),
                     ),
                 ) {
                     item {

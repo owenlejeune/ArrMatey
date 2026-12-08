@@ -63,6 +63,8 @@ fun SafeSnackbar(snackbarData: SnackbarData) {
         snackbarData = snackbarData,
         containerColor = containerColor,
         contentColor = contentColor,
+        actionColor = contentColor,
+        dismissActionContentColor = contentColor,
     )
 }
 

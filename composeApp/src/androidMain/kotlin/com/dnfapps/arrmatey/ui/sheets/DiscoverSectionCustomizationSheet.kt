@@ -66,7 +66,7 @@ fun DiscoverSectionCustomizationSheet(
                 IconButton(onClick = onResetPreferences) {
                     Icon(
                         imageVector = Icons.Default.Restore,
-                        contentDescription = null,
+                        contentDescription = mokoString(MR.strings.reset),
                     )
                 }
             }

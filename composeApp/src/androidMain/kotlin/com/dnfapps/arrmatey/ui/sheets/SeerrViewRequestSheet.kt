@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +49,7 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ContainerCard
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 
@@ -282,14 +282,15 @@ private fun AdvancedSection(
                 enabled = !requestInProgress,
             )
 
+            val semanticColors = LocalArrSemanticColors.current
             Button(
                 onClick = onApproveRequest,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !requestInProgress,
                 colors =
                 ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF4CAF50),
-                    contentColor = Color.White,
+                    containerColor = semanticColors.success,
+                    contentColor = semanticColors.onSuccess,
                 ),
             ) {
                 if (requestInProgress) {

@@ -190,7 +190,13 @@ fun CalendarHomeScreen(
                                     CalendarViewMode.List -> Icons.Default.CalendarMonth
                                     CalendarViewMode.Month -> Icons.Default.CalendarViewDay
                                 },
-                                contentDescription = null,
+                                contentDescription =
+                                mokoString(
+                                    when (calendarState.filterState.viewMode) {
+                                        CalendarViewMode.List -> MR.strings.switch_to_month_view
+                                        CalendarViewMode.Month -> MR.strings.switch_to_list_view
+                                    },
+                                ),
                             )
                         }
                     }

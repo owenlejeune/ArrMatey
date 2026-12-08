@@ -50,8 +50,8 @@ import com.dnfapps.arrmatey.arr.viewmodel.ProwlarrIndexersViewModel
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ContainerCard
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlin.time.ExperimentalTime
@@ -113,8 +113,9 @@ fun ProwlarrIndexersContent(
                         )
                     }
                 } else {
+                    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
                     PullToRefreshBox(
-                        isRefreshing = false,
+                        isRefreshing = isRefreshing,
                         onRefresh = { viewModel.refresh() },
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -136,7 +137,7 @@ fun ProwlarrIndexersContent(
                                     onShowIssues = { showIndexerStatus = indexerStatus },
                                 )
                             }
-                            item { Spacer(modifier = Modifier.size(4.dp + LocalFloatingBarBottomPadding.current)) }
+                            item { Spacer(modifier = Modifier.size(4.dp + effectiveBottomInset())) }
                         }
                     }
                 }

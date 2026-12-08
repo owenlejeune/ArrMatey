@@ -2,7 +2,6 @@ package com.dnfapps.arrmatey.ui.screens.monitoring
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,6 +50,7 @@ import com.dnfapps.arrmatey.monitoring.model.PlaybackStreamSession
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.helpers.rememberRemoteImageData
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 import java.util.Locale
 
@@ -65,7 +66,7 @@ fun PlaybackStreamDetailsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showTerminateDialog by remember { mutableStateOf(false) }
     var terminateMessage by remember { mutableStateOf("") }
-    val isDark = isSystemInDarkTheme()
+    val semanticColors = LocalArrSemanticColors.current
 
     val isTranscoding = session.isTranscoding || session.streamDecision == PlaybackStreamDecision.Transcode
     val decisionBadgeText =
@@ -78,15 +79,15 @@ fun PlaybackStreamDetailsSheet(
 
     val badgeContainerColor =
         if (isTranscoding) {
-            Color(0xFFF59E0B).copy(alpha = if (isDark) 0.25f else 0.15f)
+            semanticColors.warningContainer
         } else {
-            Color(0xFF4CAF50).copy(alpha = if (isDark) 0.25f else 0.15f)
+            semanticColors.successContainer
         }
     val badgeContentColor =
         if (isTranscoding) {
-            if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309)
+            semanticColors.onWarningContainer
         } else {
-            if (isDark) Color(0xFF81C784) else Color(0xFF2E7D32)
+            semanticColors.onSuccessContainer
         }
 
     ModalBottomSheet(
@@ -97,6 +98,7 @@ fun PlaybackStreamDetailsSheet(
             modifier =
             Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState()),

@@ -258,7 +258,8 @@ fun ArrLibraryScreen(
         visible = isFloatingBarVisible && showFab,
         action =
         FloatingBarAction(
-            icon = { Icon(Icons.Default.Add, null) },
+            icon = { Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add)) },
+            contentDescription = mokoString(MR.strings.add),
             onClick = { onNavigateToSearch("", activeType, instancesState.selectedInstance?.id) },
         ),
     )
@@ -275,7 +276,7 @@ fun ArrLibraryScreen(
                     FloatingActionButton(
                         onClick = { onNavigateToSearch("", activeType, instancesState.selectedInstance?.id) },
                     ) {
-                        Icon(Icons.Default.Add, null)
+                        Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add))
                     }
                 }
             }
@@ -419,8 +420,9 @@ fun ArrLibraryScreen(
                     }
 
                     is ArrLibrary.Success -> {
+                        val isRefreshing by arrMediaViewModel.isRefreshing.collectAsStateWithLifecycle()
                         PullToRefreshBox(
-                            isRefreshing = false,
+                            isRefreshing = isRefreshing,
                             onRefresh = {
                                 arrMediaViewModel.refresh()
                             },
@@ -631,14 +633,14 @@ internal fun SelectionTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, null)
+                Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.close))
             }
         },
         actions = {
             IconButton(onClick = onSelectAll) {
                 Icon(
                     imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
-                    contentDescription = null,
+                    contentDescription = mokoString(if (isAllSelected) MR.strings.deselect_all else MR.strings.select_all),
                 )
             }
         },

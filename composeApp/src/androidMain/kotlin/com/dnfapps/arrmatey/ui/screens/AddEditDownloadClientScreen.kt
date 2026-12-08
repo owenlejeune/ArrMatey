@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -167,7 +168,7 @@ fun AddEditDownloadClientScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = null,
+                                contentDescription = mokoString(MR.strings.delete),
                             )
                         }
                     } else if (uiState.hasUnsavedDraft) {
@@ -213,6 +214,7 @@ fun AddEditDownloadClientScreen(
             Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = navigationBarBottomInset() + 16.dp),

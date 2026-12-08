@@ -49,6 +49,10 @@ import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.navigation.ArrScreen
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.toSearch
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.add
+import com.dnfapps.arrmatey.shared.open_navigation_drawer
+import com.dnfapps.arrmatey.utils.mokoString
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -84,7 +88,7 @@ fun HomeNavigationRail(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 IconButton(onClick = onOpenDrawer) {
-                    Icon(Icons.Default.Menu, contentDescription = null)
+                    Icon(Icons.Default.Menu, contentDescription = mokoString(MR.strings.open_navigation_drawer))
                 }
 
                 val currentTab = overlayTab ?: selectedTab
@@ -102,7 +106,7 @@ fun HomeNavigationRail(
                         FloatingActionButton(
                             onClick = { navigator.toSearch(type = currentTab?.associatedType) },
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
+                            Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add))
                         }
                     }
                 }
