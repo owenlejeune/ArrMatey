@@ -56,33 +56,35 @@ data class Instance(
     val tlsTrustMode: TlsTrustMode = TlsTrustMode.SystemDefault,
     val customCaCertificate: String? = null,
 ) {
-    fun getEffectiveBaseUrl(): String {
-        if (!localNetworkEnabled ||
-            localNetworkSsids.isEmpty() ||
-            localNetworkEndpoint.isNullOrBlank()
-        ) {
-            return url
-        }
-        return try {
-            val currentSsid = getNetworkUtils().getCurrentWifiSsid()
-            if (currentSsid != null && localNetworkSsids.any { it.equals(currentSsid, ignoreCase = true) }) {
-                localNetworkEndpoint
-            } else {
-                url
-            }
-        } catch (e: Exception) {
-            url
-        }
+    fun getEffectiveBaseUrl(): String = getEffectiveBaseUrlForNetwork(isUsingLocalNetwork())
+
+    fun getEffectiveBaseUrlForNetwork(isLocalNetwork: Boolean): String = if (isLocalNetwork && !localNetworkEndpoint.isNullOrBlank()) {
+        localNetworkEndpoint
+    } else {
+        url
     }
 
-    fun isUsingLocalNetwork(): Boolean = try {
-        val currentSsid = getNetworkUtils().getCurrentWifiSsid()
-        localNetworkEnabled &&
-            !localNetworkEndpoint.isNullOrBlank() &&
-            currentSsid != null &&
-            localNetworkSsids.any { it.equals(currentSsid, ignoreCase = true) }
+    fun isUsingLocalNetwork(): Boolean = isUsingLocalNetworkForSsid(safeCurrentWifiSsid())
+
+    fun isUsingLocalNetworkForSsid(currentSsid: String?): Boolean = localNetworkEnabled &&
+        !localNetworkEndpoint.isNullOrBlank() &&
+        currentSsid != null &&
+        localNetworkSsids.any { it.equals(currentSsid, ignoreCase = true) }
+
+    fun getActiveHeaders(): List<InstanceHeader> {
+        val currentSsid = safeCurrentWifiSsid()
+        return getActiveHeadersForNetwork(isUsingLocalNetworkForSsid(currentSsid), currentSsid)
+    }
+
+    fun getActiveHeadersForNetwork(
+        isLocalNetwork: Boolean,
+        currentSsid: String?,
+    ): List<InstanceHeader> = headers.filter { it.shouldSend(isLocalNetwork, currentSsid) }
+
+    private fun safeCurrentWifiSsid(): String? = try {
+        getNetworkUtils().getCurrentWifiSsid()
     } catch (e: Exception) {
-        false
+        null
     }
 
     val supportsManualImport: Boolean

@@ -10,6 +10,19 @@ data class InstanceHeader(
     val restrictedSsids: List<String> = emptyList(),
 ) {
     constructor(key: String, value: String) : this(key, value, HeaderRestrictionType.Always, emptyList())
+
+    fun shouldSend(
+        isUsingLocalNetwork: Boolean,
+        currentSsid: String?,
+    ): Boolean {
+        if (key.isBlank() || value.isBlank()) return false
+        return when (restrictionType) {
+            HeaderRestrictionType.Always -> true
+            HeaderRestrictionType.RemoteOnly -> !isUsingLocalNetwork
+            HeaderRestrictionType.SpecificSsids ->
+                currentSsid != null && restrictedSsids.any { it.equals(currentSsid, ignoreCase = true) }
+        }
+    }
 }
 
 @Serializable

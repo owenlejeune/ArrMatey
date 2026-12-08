@@ -96,7 +96,7 @@ val androidModule =
 
         // Others
         single<ImageLoader> {
-            ArrImageLoader(get(), get(), get(), get())
+            ArrImageLoader(get(), get(), get(), get(), get())
                 .imageLoader
         }
 
