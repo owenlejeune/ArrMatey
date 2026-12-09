@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -262,6 +264,7 @@ fun DownloadClientDashboard(
                             Text(
                                 text = mokoString(MR.strings.disk_space),
                                 style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.semantics { heading() },
                             )
                             DiskSpaceSection(overview.diskSpaces)
                         }

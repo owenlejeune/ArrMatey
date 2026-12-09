@@ -24,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -60,7 +61,6 @@ import com.dnfapps.arrmatey.ui.components.downloads.TorrentActionsCard
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.menu.DownloadQueueFilterMenu
-import com.dnfapps.arrmatey.ui.theme.ArrRed
 import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
@@ -233,20 +233,22 @@ fun DownloadsTab(
                                         imageVector = Icons.Default.ErrorOutline,
                                         contentDescription = null,
                                         modifier = Modifier.size(64.dp),
-                                        tint = ArrRed,
+                                        tint = MaterialTheme.colorScheme.error,
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
                                         text = errorMessage!!,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = ArrRed,
+                                        color = MaterialTheme.colorScheme.error,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.padding(horizontal = 32.dp),
                                     )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    OutlinedButton(onClick = { viewModel.refresh() }) {
+                                        Text(text = mokoString(MR.strings.retry))
+                                    }
                                 } else if (isRefreshing) {
-                                    LoadingIndicator(
-                                        modifier = Modifier.size(64.dp),
-                                    )
+                                    LoadingIndicator()
                                 } else {
                                     Text(text = mokoString(MR.strings.no_activity))
                                 }

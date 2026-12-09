@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,14 +35,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.interactive
 import com.dnfapps.arrmatey.shared.search
 import com.dnfapps.arrmatey.utils.mokoString
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SlidableWantedItem(
     onAutomaticSearch: () -> Unit,
@@ -51,15 +58,34 @@ fun SlidableWantedItem(
 ) {
     var isExpanded by remember { mutableStateOf(false) }
     val offsetSize = 180f
+    val rtlSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val searchLabel = mokoString(MR.strings.search)
+    val interactiveLabel = mokoString(MR.strings.interactive)
 
-    val offset by animateFloatAsState(if (isExpanded) -offsetSize else 0f)
+    val offset by animateFloatAsState(
+        targetValue = if (isExpanded) -offsetSize else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "WantedSlideOffset",
+    )
 
     Box(
         modifier =
         modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clickable {
+            .semantics {
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(searchLabel) {
+                            onAutomaticSearch()
+                            true
+                        },
+                        CustomAccessibilityAction(interactiveLabel) {
+                            onInteractiveSearch()
+                            true
+                        },
+                    )
+            }.clickable {
                 isExpanded = !isExpanded
             },
     ) {
@@ -74,13 +100,17 @@ fun SlidableWantedItem(
         ) {
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = fadeIn() + expandHorizontally(),
-                exit = fadeOut() + shrinkHorizontally(),
+                enter =
+                fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+                exit =
+                fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(
-                        Icons.Default.Search to mokoString(MR.strings.search),
-                        Icons.Default.Person to mokoString(MR.strings.interactive),
+                        Icons.Default.Search to searchLabel,
+                        Icons.Default.Person to interactiveLabel,
                     ).forEachIndexed { index, (icon, text) ->
                         Box(
                             modifier =
@@ -128,7 +158,7 @@ fun SlidableWantedItem(
             Modifier
                 .fillMaxWidth()
                 .graphicsLayer {
-                    translationX = offset.dp.toPx()
+                    translationX = rtlSign * offset.dp.toPx()
                 },
         ) {
             content()
