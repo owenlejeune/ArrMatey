@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -41,6 +40,7 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.tracearr.api.model.TracearrMediaType
 import com.dnfapps.arrmatey.tracearr.state.TracearrHistoryState
 import com.dnfapps.arrmatey.tracearr.viewmodel.TracearrHistoryViewModel
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
@@ -88,7 +88,7 @@ fun TracearrHistoryScreen(
         },
         contentWindowInsets = WindowInsets.statusBars,
     ) { paddingValues ->
-        PullToRefreshBox(
+        ArrPullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { viewModel.refresh() },
             modifier =
@@ -104,7 +104,7 @@ fun TracearrHistoryScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LoadingIndicator(modifier = Modifier.size(96.dp))
+                        LoadingIndicator()
                     }
                 }
                 is TracearrHistoryState.NoInstance -> {

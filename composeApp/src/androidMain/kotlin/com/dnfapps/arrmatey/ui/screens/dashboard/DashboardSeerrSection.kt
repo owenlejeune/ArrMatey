@@ -3,7 +3,6 @@ package com.dnfapps.arrmatey.ui.screens.dashboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,14 +67,6 @@ fun SeerrSection(
         CardDefaults.cardColors(
             containerColor = containerColor,
         ),
-        border =
-        if (isEditing ||
-            seerrInstances.isEmpty()
-        ) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        } else {
-            null
-        },
     ) {
         Column(
             modifier = Modifier.padding(internalPadding),
@@ -129,16 +120,17 @@ fun SeerrSection(
                             count = totalIssues,
                             iconColor =
                             if (totalIssues > 0) {
-                                MaterialTheme.colorScheme.error
+                                MaterialTheme.colorScheme.onErrorContainer
                             } else {
                                 MaterialTheme.colorScheme.secondary
                             },
                             containerColor =
                             if (totalIssues > 0) {
-                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+                                MaterialTheme.colorScheme.errorContainer
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerHigh
                             },
+                            contentColor = if (totalIssues > 0) MaterialTheme.colorScheme.onErrorContainer else null,
                             onClick = if (!isEditing) onIssueClick else null,
                         )
                     }

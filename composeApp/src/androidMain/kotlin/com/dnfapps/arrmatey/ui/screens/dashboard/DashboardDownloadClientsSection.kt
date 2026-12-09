@@ -1,6 +1,5 @@
 package com.dnfapps.arrmatey.ui.screens.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +55,6 @@ fun DashboardDownloadClientsSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -93,8 +91,7 @@ fun DashboardDownloadClientsSection(
                     ) {
                         Surface(
                             shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         ) {
                             Box(modifier = Modifier.padding(6.dp)) {
                                 Image(
@@ -147,7 +144,6 @@ fun DashboardDownloadClientsSection(
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.secondaryContainer,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +169,6 @@ fun DashboardDownloadClientsSection(
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)),
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -219,7 +214,6 @@ fun DashboardDownloadClientsSection(
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         ) {
                             Text(
                                 text = "${totalDownloadSpeed.bytesAsFileSizeString()}/s",

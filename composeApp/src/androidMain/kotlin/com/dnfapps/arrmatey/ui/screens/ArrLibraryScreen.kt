@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -38,6 +37,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,14 +50,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -98,7 +96,6 @@ import com.dnfapps.arrmatey.arr.api.model.hasRootFolderChanged
 import com.dnfapps.arrmatey.arr.state.ArrLibrary
 import com.dnfapps.arrmatey.arr.viewmodel.ArrMediaViewModel
 import com.dnfapps.arrmatey.arr.viewmodel.InstancesViewModel
-import com.dnfapps.arrmatey.compose.utils.breakable
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.entensions.openLink
 import com.dnfapps.arrmatey.instances.model.InstanceType
@@ -106,12 +103,16 @@ import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.navigation.navigationManager
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.ConfirmDeleteAlert
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.InstanceOptionsMenu
 import com.dnfapps.arrmatey.ui.components.InstancePicker
+import com.dnfapps.arrmatey.ui.components.LibraryGridSkeleton
 import com.dnfapps.arrmatey.ui.components.MediaView
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
+import com.dnfapps.arrmatey.ui.components.SelectionFloatingToolbar
+import com.dnfapps.arrmatey.ui.components.SelectionToolbarIconAction
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
@@ -126,10 +127,6 @@ import com.dnfapps.arrmatey.ui.sheets.EditMovieSheet
 import com.dnfapps.arrmatey.ui.sheets.EditSeriesSheet
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
-import com.skydoves.flexible.bottomsheet.material3.FlexibleBottomSheet
-import com.skydoves.flexible.core.FlexibleSheetSize
-import com.skydoves.flexible.core.FlexibleSheetValue
-import com.skydoves.flexible.core.rememberFlexibleBottomSheetState
 import dev.icerock.moko.resources.compose.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -145,6 +142,7 @@ fun ArrLibraryScreen(
     wideRailIsVisible: Boolean = false,
     onNavigateToSearch: (String, InstanceType, Long?) -> Unit,
     onNavigateToDetails: (ArrMedia, Long?) -> Unit,
+    onNavigateToManualImport: ((Long?) -> Unit)? = null,
     arrMediaViewModel: ArrMediaViewModel = koinViewModel(
         key = "arrMedia_${types.joinToString("_") { it.name }}",
         parameters = { parametersOf(types) },
@@ -258,10 +256,13 @@ fun ArrLibraryScreen(
         visible = isFloatingBarVisible && showFab,
         action =
         FloatingBarAction(
-            icon = { Icon(Icons.Default.Add, null) },
+            icon = { Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add)) },
+            contentDescription = mokoString(MR.strings.add),
             onClick = { onNavigateToSearch("", activeType, instancesState.selectedInstance?.id) },
         ),
     )
+
+    val motionScheme = MaterialTheme.motionScheme
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -269,13 +270,13 @@ fun ArrLibraryScreen(
             if (!isFloatingBarVisible) {
                 AnimatedVisibility(
                     visible = showFab,
-                    enter = scaleIn(animationSpec = tween(200)) + fadeIn(animationSpec = tween(200)),
-                    exit = scaleOut(animationSpec = tween(200)) + fadeOut(animationSpec = tween(200)),
+                    enter = scaleIn(animationSpec = motionScheme.fastSpatialSpec()) + fadeIn(animationSpec = motionScheme.fastEffectsSpec()),
+                    exit = scaleOut(animationSpec = motionScheme.fastSpatialSpec()) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()),
                 ) {
                     FloatingActionButton(
                         onClick = { onNavigateToSearch("", activeType, instancesState.selectedInstance?.id) },
                     ) {
-                        Icon(Icons.Default.Add, null)
+                        Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add))
                     }
                 }
             }
@@ -285,11 +286,11 @@ fun ArrLibraryScreen(
                 targetState = isInSelectionMode,
                 transitionSpec = {
                     (
-                        fadeIn(animationSpec = tween(200, delayMillis = 50)) +
-                            slideInVertically(animationSpec = tween(200, delayMillis = 50)) { -it / 2 }
+                        fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                            slideInVertically(animationSpec = motionScheme.fastSpatialSpec()) { -it / 2 }
                         ).togetherWith(
-                        fadeOut(animationSpec = tween(150)) +
-                            slideOutVertically(animationSpec = tween(150)) { -it / 2 },
+                        fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                            slideOutVertically(animationSpec = motionScheme.fastSpatialSpec()) { -it / 2 },
                     )
                 },
                 label = "SelectionTopBarAnimation",
@@ -327,7 +328,13 @@ fun ArrLibraryScreen(
                                 onUpdateLibrary = { arrMediaViewModel.updateLibrary() },
                                 onBackupDatabase = { arrMediaViewModel.backupDatabase() },
                                 onManualImport = if (instancesState.selectedInstance?.supportsManualImport == true) {
-                                    { showManualImportSheet = true }
+                                    {
+                                        if (onNavigateToManualImport != null) {
+                                            onNavigateToManualImport(instancesState.selectedInstance?.id)
+                                        } else {
+                                            showManualImportSheet = true
+                                        }
+                                    }
                                 } else {
                                     null
                                 },
@@ -386,21 +393,15 @@ fun ArrLibraryScreen(
             if (instancesState.instances.isEmpty()) {
                 NoInstanceView(type)
             } else if (instancesState.selectedInstance == null) {
-                LoadingIndicator(
-                    modifier = Modifier.size(96.dp),
-                )
+                LibraryGridSkeleton()
             } else {
                 when (val state = uiState) {
                     is ArrLibrary.Initial -> {
-                        LoadingIndicator(
-                            modifier = Modifier.size(96.dp),
-                        )
+                        LibraryGridSkeleton()
                     }
 
                     is ArrLibrary.Loading -> {
-                        LoadingIndicator(
-                            modifier = Modifier.size(96.dp),
-                        )
+                        LibraryGridSkeleton()
                     }
 
                     is ArrLibrary.Error -> {
@@ -419,8 +420,9 @@ fun ArrLibraryScreen(
                     }
 
                     is ArrLibrary.Success -> {
-                        PullToRefreshBox(
-                            isRefreshing = false,
+                        val isRefreshing by arrMediaViewModel.isRefreshing.collectAsStateWithLifecycle()
+                        ArrPullToRefreshBox(
+                            isRefreshing = isRefreshing,
                             onRefresh = {
                                 arrMediaViewModel.refresh()
                             },
@@ -480,38 +482,24 @@ fun ArrLibraryScreen(
             )
         }
 
-        if (isInSelectionMode) {
-            FlexibleBottomSheet(
-                onDismissRequest = { arrMediaViewModel.exitSelectionMode() },
-                sheetState =
-                rememberFlexibleBottomSheetState(
-                    isModal = false,
-                    initialValue = FlexibleSheetValue.IntermediatelyExpanded,
-                    flexibleSheetSize =
-                    FlexibleSheetSize(
-                        fullyExpanded = FlexibleSheetSize.WrapContent,
-                        intermediatelyExpanded = 0.15f,
-                        slightlyExpanded = 0.15f,
-                    ),
-                ),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                SelectionBottomBar(
-                    count = selectionCount,
-                    type = activeType,
-                    hasBazarr = hasBazarr,
-                    isMonitored = selectedItem?.monitored == true,
-                    onEdit = {
-                        showEditSheet = selectedItem
-                    },
-                    onToggleMonitor = { arrMediaViewModel.toggleMonitoringForSelected() },
-                    onRefresh = { arrMediaViewModel.refreshSelected() },
-                    onSearchMonitored = { arrMediaViewModel.performAutomaticLookupSelected() },
-                    onSearchSubtitles = { arrMediaViewModel.performSubtitleSearchSelected() },
-                    onUpdateMonitoring = { showMonitorOptionsSheet = true },
-                    onDelete = { confirmBulkDelete = true },
-                )
-            }
+        SelectionFloatingToolbar(
+            visible = isInSelectionMode,
+        ) {
+            SelectionBottomBar(
+                count = selectionCount,
+                type = activeType,
+                hasBazarr = hasBazarr,
+                isMonitored = selectedItem?.monitored == true,
+                onEdit = {
+                    showEditSheet = selectedItem
+                },
+                onToggleMonitor = { arrMediaViewModel.toggleMonitoringForSelected() },
+                onRefresh = { arrMediaViewModel.refreshSelected() },
+                onSearchMonitored = { arrMediaViewModel.performAutomaticLookupSelected() },
+                onSearchSubtitles = { arrMediaViewModel.performSubtitleSearchSelected() },
+                onUpdateMonitoring = { showMonitorOptionsSheet = true },
+                onDelete = { confirmBulkDelete = true },
+            )
         }
 
         confirmDelete?.let { item ->
@@ -631,14 +619,14 @@ internal fun SelectionTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, null)
+                Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.close))
             }
         },
         actions = {
             IconButton(onClick = onSelectAll) {
                 Icon(
                     imageVector = if (isAllSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
-                    contentDescription = null,
+                    contentDescription = mokoString(if (isAllSelected) MR.strings.deselect_all else MR.strings.select_all),
                 )
             }
         },
@@ -659,99 +647,53 @@ internal fun SelectionBottomBar(
     onUpdateMonitoring: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    FlowRow(
-        modifier =
-        Modifier
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp)
-            .fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        SelectionActionItem(
-            icon = Icons.Default.Edit,
-            label = mokoString(MR.strings.edit),
-            onClick = onEdit,
-            enabled = count == 1,
-        )
-        SelectionActionItem(
-            icon = if (isMonitored) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-            label = mokoString(if (isMonitored) MR.strings.monitored else MR.strings.unmonitored),
-            onClick = onToggleMonitor,
-            enabled = count == 1,
-        )
-
-        SelectionActionItem(
-            icon = Icons.Default.Refresh,
-            label = mokoString(MR.strings.refresh),
-            onClick = onRefresh,
-            enabled = count > 0,
-        )
-        SelectionActionItem(
-            icon = Icons.Default.Search,
-            label = mokoString(MR.strings.search_monitored),
-            onClick = onSearchMonitored,
-            enabled = count > 0,
-        )
-
-        if (hasBazarr && (type == InstanceType.Sonarr || type == InstanceType.Radarr)) {
-            SelectionActionItem(
-                icon = Icons.Default.Search,
-                label = mokoString(MR.strings.bazarr_search_subtitles),
-                onClick = onSearchSubtitles,
-                enabled = count > 0,
-            )
-        }
-
-        if (type != InstanceType.Radarr) {
-            SelectionActionItem(
-                icon = Icons.Default.Bookmark,
-                label = mokoString(MR.strings.update_monitoring),
-                onClick = onUpdateMonitoring,
-                enabled = count > 0,
-            )
-        }
-
-        SelectionActionItem(
-            icon = Icons.Default.Delete,
-            label = mokoString(MR.strings.delete),
-            onClick = onDelete,
-            isError = true,
+    SelectionToolbarIconAction(
+        icon = Icons.Default.Edit,
+        label = mokoString(MR.strings.edit),
+        onClick = onEdit,
+        enabled = count == 1,
+    )
+    SelectionToolbarIconAction(
+        icon = if (isMonitored) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+        label = mokoString(if (isMonitored) MR.strings.monitored else MR.strings.unmonitored),
+        onClick = onToggleMonitor,
+        enabled = count == 1,
+    )
+    SelectionToolbarIconAction(
+        icon = Icons.Default.Refresh,
+        label = mokoString(MR.strings.refresh),
+        onClick = onRefresh,
+        enabled = count > 0,
+    )
+    SelectionToolbarIconAction(
+        icon = Icons.Default.Search,
+        label = mokoString(MR.strings.search_monitored),
+        onClick = onSearchMonitored,
+        enabled = count > 0,
+    )
+    if (hasBazarr && (type == InstanceType.Sonarr || type == InstanceType.Radarr)) {
+        SelectionToolbarIconAction(
+            icon = Icons.Default.Subtitles,
+            label = mokoString(MR.strings.bazarr_search_subtitles),
+            onClick = onSearchSubtitles,
             enabled = count > 0,
         )
     }
-}
-
-@Composable
-private fun SelectionActionItem(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    isError: Boolean = false,
-) {
-    Button(
-        onClick = onClick,
-        colors =
-        if (isError) {
-            ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            )
-        } else {
-            ButtonDefaults.buttonColors()
-        },
-        enabled = enabled,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier.padding(end = 4.dp),
-        )
-        Text(
-            text = label.breakable(),
+    if (type != InstanceType.Radarr) {
+        SelectionToolbarIconAction(
+            icon = Icons.Default.Tune,
+            label = mokoString(MR.strings.update_monitoring),
+            onClick = onUpdateMonitoring,
+            enabled = count > 0,
         )
     }
+    SelectionToolbarIconAction(
+        icon = Icons.Default.Delete,
+        label = mokoString(MR.strings.delete),
+        onClick = onDelete,
+        isDestructive = true,
+        enabled = count > 0,
+    )
 }
 
 @Composable

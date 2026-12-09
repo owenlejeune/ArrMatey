@@ -121,10 +121,7 @@ fun UnifiedSearchScreen(
             ) {
                 if (isSearching && searchState.isEmpty()) {
                     LoadingIndicator(
-                        modifier =
-                        Modifier
-                            .size(96.dp)
-                            .align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center),
                     )
                 } else if (searchState.isEmpty() && textFieldState.text.isNotEmpty()) {
                     Column(

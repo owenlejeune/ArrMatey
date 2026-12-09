@@ -44,7 +44,7 @@ fun ErrorBanner(
             IconButton(onClick = onDismiss) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = null,
+                    contentDescription = mokoString(MR.strings.dismiss),
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }

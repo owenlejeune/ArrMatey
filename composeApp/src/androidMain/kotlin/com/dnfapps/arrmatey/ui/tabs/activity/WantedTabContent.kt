@@ -17,13 +17,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,10 +31,11 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.api.model.WantedMediaItem
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.shared.*
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.EmptyWantedState
 import com.dnfapps.arrmatey.ui.components.SlidableWantedItem
 import com.dnfapps.arrmatey.ui.components.WantedMediaItemView
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoString
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -54,11 +55,9 @@ fun WantedTabContent(
     isManualImportEnabled: Boolean = true,
 ) {
     if (instances.isNotEmpty() && (!hasLoaded && isLoading)) {
-        LoadingIndicator(
-            modifier = Modifier.size(96.dp),
-        )
+        LoadingIndicator()
     } else {
-        PullToRefreshBox(
+        ArrPullToRefreshBox(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
             isRefreshing = isLoading,
@@ -81,7 +80,7 @@ fun WantedTabContent(
                         start = 16.dp,
                         end = 16.dp,
                         top = 16.dp,
-                        bottom = 16.dp + LocalFloatingBarBottomPadding.current,
+                        bottom = 16.dp + effectiveBottomInset(),
                     ),
                 ) {
                     item {
@@ -91,6 +90,7 @@ fun WantedTabContent(
                         ) {
                             Button(
                                 onClick = onSearchAll,
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))

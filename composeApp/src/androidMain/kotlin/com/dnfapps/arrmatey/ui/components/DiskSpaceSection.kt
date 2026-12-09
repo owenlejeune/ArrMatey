@@ -1,6 +1,5 @@
 package com.dnfapps.arrmatey.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +26,7 @@ import com.dnfapps.arrmatey.arr.api.model.ArrDiskSpace
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.ui.theme.ArrYellow
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
@@ -39,7 +38,6 @@ fun DiskSpaceSection(diskSpaces: List<ArrDiskSpace>) {
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             diskSpaces.forEachIndexed { index, disk ->
@@ -77,7 +75,6 @@ fun DiskSpaceItem(disk: ArrDiskSpace) {
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
             ) {
                 val chipText =
                     if (hasDiskStats && disk.freeSpace > 0L) {
@@ -98,10 +95,11 @@ fun DiskSpaceItem(disk: ArrDiskSpace) {
         if (hasDiskStats) {
             Spacer(modifier = Modifier.height(10.dp))
 
+            val warningColor = LocalArrSemanticColors.current.warning
             val progressColor =
                 when {
                     disk.usedPercentage > 0.90f -> MaterialTheme.colorScheme.error
-                    disk.usedPercentage > 0.75f -> ArrYellow
+                    disk.usedPercentage > 0.75f -> warningColor
                     else -> MaterialTheme.colorScheme.primary
                 }
 

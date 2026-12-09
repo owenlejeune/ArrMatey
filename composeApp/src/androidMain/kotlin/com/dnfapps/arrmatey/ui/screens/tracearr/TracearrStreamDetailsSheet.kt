@@ -2,7 +2,6 @@ package com.dnfapps.arrmatey.ui.screens.tracearr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +72,7 @@ import com.dnfapps.arrmatey.tracearr.api.model.TracearrStreamSession
 import com.dnfapps.arrmatey.ui.components.ContainerCard
 import com.dnfapps.arrmatey.ui.helpers.rememberRemoteImageData
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.ui.theme.TracearrBlue
 import com.dnfapps.arrmatey.ui.theme.getTracearrServerColor
 import com.dnfapps.arrmatey.utils.AspectRatio
@@ -95,14 +95,26 @@ fun TracearrStreamDetailsSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val isDark = isSystemInDarkTheme()
+    val semanticColors = LocalArrSemanticColors.current
     val isPaused = session.state?.equals("paused", ignoreCase = true) == true
     val isPlaying = session.state?.equals("playing", ignoreCase = true) == true
     val stateColor =
         when {
-            isPaused -> if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309)
-            isPlaying -> if (isDark) Color(0xFF81C784) else Color(0xFF2E7D32)
-            else -> if (isDark) Color(0xFF64B5F6) else Color(0xFF1976D2)
+            isPaused -> semanticColors.warning
+            isPlaying -> semanticColors.success
+            else -> semanticColors.info
+        }
+    val stateContainerColor =
+        when {
+            isPaused -> semanticColors.warningContainer
+            isPlaying -> semanticColors.successContainer
+            else -> semanticColors.infoContainer
+        }
+    val stateOnContainerColor =
+        when {
+            isPaused -> semanticColors.onWarningContainer
+            isPlaying -> semanticColors.onSuccessContainer
+            else -> semanticColors.onInfoContainer
         }
 
     val stateText =
@@ -200,13 +212,13 @@ fun TracearrStreamDetailsSheet(
                 )
                 Surface(
                     shape = CircleShape,
-                    color = (if (isPaused) Color(0xFFF59E0B) else stateColor).copy(alpha = if (isDark) 0.25f else 0.15f),
+                    color = stateContainerColor,
                 ) {
                     Text(
                         text = stateText,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = stateColor,
+                        color = stateOnContainerColor,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
@@ -713,19 +725,19 @@ private fun SectionCard(
 
 @Composable
 private fun DecisionBadge(isTranscode: Boolean) {
-    val isDark = isSystemInDarkTheme()
+    val semanticColors = LocalArrSemanticColors.current
     val text = if (isTranscode) mokoString(MR.strings.transcode) else mokoString(MR.strings.direct_play)
     val containerColor =
         if (isTranscode) {
-            Color(0xFFF59E0B).copy(alpha = if (isDark) 0.25f else 0.15f)
+            semanticColors.warningContainer
         } else {
-            Color(0xFF4CAF50).copy(alpha = if (isDark) 0.25f else 0.15f)
+            semanticColors.successContainer
         }
     val contentColor =
         if (isTranscode) {
-            if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309)
+            semanticColors.onWarningContainer
         } else {
-            if (isDark) Color(0xFF81C784) else Color(0xFF2E7D32)
+            semanticColors.onSuccessContainer
         }
 
     Surface(

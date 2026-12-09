@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -57,7 +60,6 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.SettingsGroup
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
-import com.dnfapps.arrmatey.ui.sheets.MediaServerConfigurationSheet
 import com.dnfapps.arrmatey.utils.mokoString
 import com.dnfapps.arrmatey.utils.navigationBarBottomInset
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,6 +68,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun IntegrationsSettingsScreen(
     onBack: () -> Unit,
+    onConfigureMediaServer: ((MediaServerType) -> Unit)? = null,
     viewModel: MoreScreenViewModel = koinViewModel(),
     mediaServerViewModel: MediaServerSettingsViewModel = koinViewModel(),
 ) {
@@ -103,6 +106,9 @@ fun IntegrationsSettingsScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = 720.dp)
+                .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = navigationBarBottomInset() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -123,7 +129,13 @@ fun IntegrationsSettingsScreen(
                         } else {
                             mokoString(MR.strings.not_configured)
                         },
-                        onClick = { mediaServerViewModel.openConfiguration(MediaServerType.Plex) },
+                        onClick = {
+                            if (onConfigureMediaServer != null) {
+                                onConfigureMediaServer(MediaServerType.Plex)
+                            } else {
+                                mediaServerViewModel.openConfiguration(MediaServerType.Plex)
+                            }
+                        },
                         trailingContent = {
                             if (plexIntegration != null) {
                                 Icon(
@@ -150,7 +162,13 @@ fun IntegrationsSettingsScreen(
                         } else {
                             mokoString(MR.strings.not_configured)
                         },
-                        onClick = { mediaServerViewModel.openConfiguration(MediaServerType.Jellyfin) },
+                        onClick = {
+                            if (onConfigureMediaServer != null) {
+                                onConfigureMediaServer(MediaServerType.Jellyfin)
+                            } else {
+                                mediaServerViewModel.openConfiguration(MediaServerType.Jellyfin)
+                            }
+                        },
                         trailingContent = {
                             if (jellyfinIntegration != null) {
                                 Icon(
@@ -177,7 +195,13 @@ fun IntegrationsSettingsScreen(
                         } else {
                             mokoString(MR.strings.not_configured)
                         },
-                        onClick = { mediaServerViewModel.openConfiguration(MediaServerType.Emby) },
+                        onClick = {
+                            if (onConfigureMediaServer != null) {
+                                onConfigureMediaServer(MediaServerType.Emby)
+                            } else {
+                                mediaServerViewModel.openConfiguration(MediaServerType.Emby)
+                            }
+                        },
                         trailingContent = {
                             if (embyIntegration != null) {
                                 Icon(
@@ -360,12 +384,5 @@ fun IntegrationsSettingsScreen(
                 footer = mokoString(MR.strings.tmdb_links_description),
             )
         }
-    }
-
-    if (configState != null) {
-        MediaServerConfigurationSheet(
-            onDismiss = { mediaServerViewModel.closeConfiguration() },
-            viewModel = mediaServerViewModel,
-        )
     }
 }

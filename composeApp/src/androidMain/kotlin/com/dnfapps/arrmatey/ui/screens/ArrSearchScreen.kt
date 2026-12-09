@@ -130,10 +130,7 @@ fun ArrSearchScreen(
                 is ArrLibrary.Initial -> {}
                 is ArrLibrary.Loading -> {
                     LoadingIndicator(
-                        modifier =
-                        Modifier
-                            .size(96.dp)
-                            .align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center),
                     )
                 }
 

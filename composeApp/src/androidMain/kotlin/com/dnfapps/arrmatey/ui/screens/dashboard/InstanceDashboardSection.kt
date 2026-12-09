@@ -1,6 +1,5 @@
 package com.dnfapps.arrmatey.ui.screens.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +40,7 @@ import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.ui.theme.ArrYellow
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
@@ -58,7 +57,6 @@ fun InstanceDashboardSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -140,7 +138,6 @@ private fun InstanceDashboardCard(
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             ) {
                 Box(modifier = Modifier.padding(6.dp)) {
                     Image(
@@ -174,7 +171,6 @@ private fun InstanceDashboardCard(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.errorContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -197,10 +193,10 @@ private fun InstanceDashboardCard(
                     }
                 }
                 hasWarnings -> {
+                    val semanticColors = LocalArrSemanticColors.current
                     Surface(
                         shape = CircleShape,
-                        color = ArrYellow.copy(alpha = 0.2f),
-                        border = BorderStroke(1.dp, ArrYellow.copy(alpha = 0.4f)),
+                        color = semanticColors.warningContainer,
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -210,14 +206,14 @@ private fun InstanceDashboardCard(
                             Icon(
                                 imageVector = Icons.Default.Warning,
                                 contentDescription = null,
-                                tint = ArrYellow,
+                                tint = semanticColors.onWarningContainer,
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = "${state.healthItems.size}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = semanticColors.onWarningContainer,
                             )
                         }
                     }
@@ -225,14 +221,13 @@ private fun InstanceDashboardCard(
                 else -> {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Box(modifier = Modifier.padding(4.dp)) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -242,6 +237,7 @@ private fun InstanceDashboardCard(
         }
 
         if (state.disks.isNotEmpty()) {
+            val warningColor = LocalArrSemanticColors.current.warning
             Column(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -250,7 +246,7 @@ private fun InstanceDashboardCard(
                     val diskProgressColor =
                         when {
                             disk.usedPercentage > 0.90f -> MaterialTheme.colorScheme.error
-                            disk.usedPercentage > 0.75f -> ArrYellow
+                            disk.usedPercentage > 0.75f -> warningColor
                             else -> MaterialTheme.colorScheme.primary
                         }
 

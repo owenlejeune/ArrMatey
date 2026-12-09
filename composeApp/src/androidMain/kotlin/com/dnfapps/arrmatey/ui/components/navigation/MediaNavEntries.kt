@@ -37,6 +37,7 @@ import com.dnfapps.arrmatey.ui.screens.TracearrUserScreen
 import com.dnfapps.arrmatey.ui.screens.UnifiedMediaDetailsScreen
 import com.dnfapps.arrmatey.ui.screens.UnifiedSearchScreen
 import com.dnfapps.arrmatey.ui.screens.WebViewScreen
+import com.dnfapps.arrmatey.ui.sheets.ManualImportScreen
 import com.dnfapps.arrmatey.utils.mokoString
 import org.koin.compose.koinInject
 
@@ -110,7 +111,7 @@ fun EntryProviderScope<NavKey>.mediaNavEntries(
             url = details.url,
             bannerMessage = mokoString(MR.strings.setup_seerr_for_in_app_details),
             onBannerClick = { navManager.openNewInstanceScreen(InstanceType.Seerr) },
-            wideRailIsVisible = isExpanded,
+            wideRailIsVisible = wideRailIsVisible,
             onBack = { navigation.popBackStack() },
         )
     }
@@ -262,6 +263,12 @@ fun EntryProviderScope<NavKey>.mediaNavEntries(
                     }
                 }
             },
+        )
+    }
+    entry<MediaScreen.ManualImport> { params ->
+        ManualImportScreen(
+            initialInstanceId = params.initialInstanceId,
+            onBack = { navigation.popBackStack() },
         )
     }
     entry<MediaScreen.Preview<ArrMedia>> { preview ->

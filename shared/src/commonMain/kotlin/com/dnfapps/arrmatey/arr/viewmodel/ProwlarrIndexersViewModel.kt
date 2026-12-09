@@ -38,6 +38,9 @@ class ProwlarrIndexersViewModel(
     private val _indexerStatus = MutableStateFlow<List<IndexerStatus>>(emptyList())
     val indexerStatus: StateFlow<List<IndexerStatus>> = _indexerStatus.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var currentRepository: ProwlarrInstanceRepository? = null
 
     init {
@@ -67,7 +70,12 @@ class ProwlarrIndexersViewModel(
                         else -> state
                     }
                 }.collect { state ->
-                    _indexers.value = state
+                    if (state !is ProwlarrIndexersState.Loading || _indexers.value !is ProwlarrIndexersState.Success) {
+                        _indexers.value = state
+                    }
+                    if (state is ProwlarrIndexersState.Success || state is ProwlarrIndexersState.Error) {
+                        _isRefreshing.value = false
+                    }
                 }
         }
         viewModelScope.launch {
@@ -82,6 +90,7 @@ class ProwlarrIndexersViewModel(
 
     fun refresh() {
         currentRepository?.let {
+            _isRefreshing.value = true
             loadData(it)
         }
     }

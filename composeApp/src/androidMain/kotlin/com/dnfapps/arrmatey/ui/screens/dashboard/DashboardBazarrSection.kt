@@ -3,7 +3,6 @@ package com.dnfapps.arrmatey.ui.screens.dashboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,8 +29,7 @@ import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.ui.theme.ArrBlue
-import com.dnfapps.arrmatey.ui.theme.ArrYellow
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
@@ -67,14 +65,6 @@ fun BazarrSection(
         CardDefaults.cardColors(
             containerColor = containerColor,
         ),
-        border =
-        if (isEditing ||
-            bazarrStats.isEmpty()
-        ) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        } else {
-            null
-        },
     ) {
         Column(
             modifier = Modifier.padding(internalPadding),
@@ -108,6 +98,7 @@ fun BazarrSection(
                     textAlign = TextAlign.Center,
                 )
             } else {
+                val semanticColors = LocalArrSemanticColors.current
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -117,14 +108,14 @@ fun BazarrSection(
                         icon = Icons.Default.Tv,
                         label = mokoString(MR.strings.bazarr_wanted_episodes),
                         count = totalEpisodes,
-                        iconColor = ArrBlue,
+                        iconColor = semanticColors.info,
                     )
                     CountStatItem(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.Movie,
                         label = mokoString(MR.strings.bazarr_wanted_movies),
                         count = totalMovies,
-                        iconColor = ArrYellow,
+                        iconColor = semanticColors.warning,
                     )
                 }
             }

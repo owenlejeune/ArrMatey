@@ -39,8 +39,8 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -99,7 +99,7 @@ fun CalendarListView(
                 start = 16.dp,
                 end = 16.dp,
                 top = 8.dp,
-                bottom = 8.dp + LocalFloatingBarBottomPadding.current,
+                bottom = 8.dp + effectiveBottomInset(),
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -164,7 +164,7 @@ fun CalendarListView(
                             listState.animateScrollToItem(focusIndex)
                         }
                     },
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(bottom = effectiveBottomInset()).padding(12.dp),
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {

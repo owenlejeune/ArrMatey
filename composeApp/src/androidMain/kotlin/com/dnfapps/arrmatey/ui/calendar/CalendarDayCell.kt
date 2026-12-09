@@ -102,7 +102,7 @@ fun CalendarDayCell(
                     color =
                     when {
                         isSelected -> MaterialTheme.colorScheme.onPrimary
-                        isToday -> MaterialTheme.colorScheme.primary
+                        isToday -> MaterialTheme.colorScheme.onPrimaryContainer
                         else -> MaterialTheme.colorScheme.onSurface
                     },
                     fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,

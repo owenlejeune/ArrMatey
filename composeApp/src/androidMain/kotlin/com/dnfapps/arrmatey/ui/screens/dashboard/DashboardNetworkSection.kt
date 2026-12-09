@@ -1,6 +1,5 @@
 package com.dnfapps.arrmatey.ui.screens.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.ui.theme.ArrBlue
-import com.dnfapps.arrmatey.ui.theme.ArrGreen
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
@@ -46,7 +44,6 @@ fun DashboardNetworkSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -115,6 +112,7 @@ fun DashboardNetworkSection(
                             )
                         }
 
+                        val semanticColors = LocalArrSemanticColors.current
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (status.isLocalSwitchingEnabled) {
                                 Box(
@@ -123,11 +121,9 @@ fun DashboardNetworkSection(
                                         .clip(MaterialTheme.shapes.small)
                                         .background(
                                             if (status.isLocal) {
-                                                ArrBlue.copy(alpha = 0.1f)
+                                                semanticColors.infoContainer
                                             } else {
-                                                MaterialTheme.colorScheme.secondaryContainer.copy(
-                                                    alpha = 0.5f,
-                                                )
+                                                MaterialTheme.colorScheme.secondaryContainer
                                             },
                                         ).padding(horizontal = 8.dp, vertical = 4.dp),
                                 ) {
@@ -140,7 +136,12 @@ fun DashboardNetworkSection(
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (status.isLocal) ArrBlue else MaterialTheme.colorScheme.primary,
+                                        color =
+                                        if (status.isLocal) {
+                                            semanticColors.onInfoContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        },
                                     )
                                 }
                             }
@@ -151,11 +152,9 @@ fun DashboardNetworkSection(
                                     .clip(MaterialTheme.shapes.small)
                                     .background(
                                         if (status.isOnline) {
-                                            ArrGreen.copy(alpha = 0.1f)
+                                            semanticColors.successContainer
                                         } else {
-                                            MaterialTheme.colorScheme.errorContainer.copy(
-                                                alpha = 0.5f,
-                                            )
+                                            MaterialTheme.colorScheme.errorContainer
                                         },
                                     ).padding(horizontal = 8.dp, vertical = 4.dp),
                             ) {
@@ -168,7 +167,12 @@ fun DashboardNetworkSection(
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (status.isOnline) ArrGreen else MaterialTheme.colorScheme.error,
+                                    color =
+                                    if (status.isOnline) {
+                                        semanticColors.onSuccessContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onErrorContainer
+                                    },
                                 )
                             }
                         }

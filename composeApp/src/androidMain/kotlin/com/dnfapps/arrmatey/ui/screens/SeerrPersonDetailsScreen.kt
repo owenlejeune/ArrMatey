@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -24,7 +23,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,14 +44,15 @@ import com.dnfapps.arrmatey.seerr.state.SeerrDetailsState
 import com.dnfapps.arrmatey.seerr.viewmodel.SeerrMediaDetailsViewModel
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.ItemDescriptionCard
 import com.dnfapps.arrmatey.ui.components.OverlayTopAppBar
 import com.dnfapps.arrmatey.ui.components.PersonDetailsHeader
 import com.dnfapps.arrmatey.ui.components.PosterItem
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.MinColumnsAdaptiveGridCells
 import com.dnfapps.arrmatey.utils.GridDensity
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.StringResource
@@ -90,10 +89,7 @@ fun SeerrPersonDetailsScreen(
                 is SeerrDetailsState.Loading,
                 -> {
                     LoadingIndicator(
-                        modifier =
-                        Modifier
-                            .size(96.dp)
-                            .align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center),
                     )
                 }
                 is SeerrDetailsState.Error -> {
@@ -114,8 +110,9 @@ fun SeerrPersonDetailsScreen(
                 is SeerrDetailsState.Success -> {
                     val item = state.item as PersonDetails
                     val credits by viewModel.personCredits.collectAsStateWithLifecycle()
-                    PullToRefreshBox(
-                        isRefreshing = false,
+                    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+                    ArrPullToRefreshBox(
+                        isRefreshing = isRefreshing,
                         onRefresh = { viewModel.refreshDetails() },
                     ) {
                         LazyVerticalGrid(
@@ -128,7 +125,7 @@ fun SeerrPersonDetailsScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding =
                             PaddingValues(
-                                bottom = 24.dp + LocalFloatingBarBottomPadding.current,
+                                bottom = 24.dp + effectiveBottomInset(),
                                 start = 24.dp,
                                 end = 24.dp,
                             ),

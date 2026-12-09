@@ -21,15 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.datastore.InstancePreferences
@@ -37,6 +33,7 @@ import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.components.ArrConnectedButtonGroup
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
 import com.dnfapps.arrmatey.ui.components.LargeLabelledSwitch
@@ -165,29 +162,12 @@ fun ArrViewCustomizationSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    ViewType.entries.forEachIndexed { index, viewType ->
-                        SegmentedButton(
-                            modifier = Modifier.weight(1f),
-                            shape =
-                            SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = ViewType.entries.size,
-                            ),
-                            onClick = { onViewTypeChanged(viewType) },
-                            selected = viewType == preferences.viewType,
-                            label = {
-                                Text(
-                                    text = mokoString(viewType.resource),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                        )
-                    }
-                }
+                ArrConnectedButtonGroup(
+                    options = ViewType.entries,
+                    selectedOption = preferences.viewType,
+                    onSelect = onViewTypeChanged,
+                    label = { mokoString(it.resource) },
+                )
 
                 LargeLabelledSwitch(
                     label = mokoString(MR.strings.apply_globally),
@@ -279,31 +259,13 @@ fun ListTypeOptions(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Blur.entries.forEachIndexed { index, blur ->
-                    SegmentedButton(
-                        modifier = Modifier.weight(1f),
-                        shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = Blur.entries.size,
-                        ),
-                        onClick = { onBannerBlurChanged(blur) },
-                        selected = blur == preferences.bannerBlur,
-                        label = {
-                            Text(
-                                text = mokoString(blur.label),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        enabled = preferences.showBannerBackground,
-                    )
-                }
-            }
+            ArrConnectedButtonGroup(
+                options = Blur.entries,
+                selectedOption = preferences.bannerBlur,
+                onSelect = onBannerBlurChanged,
+                label = { mokoString(it.label) },
+                enabled = preferences.showBannerBackground,
+            )
         }
         PosterOptions(
             preferences = preferences,
@@ -344,30 +306,12 @@ fun GridTypeOptions(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                GridDensity.entries.forEachIndexed { index, density ->
-                    SegmentedButton(
-                        modifier = Modifier.weight(1f),
-                        shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = GridDensity.entries.size,
-                        ),
-                        onClick = { onGridDensityChanged(density) },
-                        selected = density == preferences.gridDensity,
-                        label = {
-                            Text(
-                                text = mokoString(density.label),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
+            ArrConnectedButtonGroup(
+                options = GridDensity.entries,
+                selectedOption = preferences.gridDensity,
+                onSelect = onGridDensityChanged,
+                label = { mokoString(it.label) },
+            )
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -377,30 +321,12 @@ fun GridTypeOptions(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                GridSpacing.entries.forEachIndexed { index, spacing ->
-                    SegmentedButton(
-                        modifier = Modifier.weight(1f),
-                        shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = GridSpacing.entries.size,
-                        ),
-                        onClick = { onGridSpacingChanged(spacing) },
-                        selected = spacing == preferences.gridSpacing,
-                        label = {
-                            Text(
-                                text = mokoString(spacing.label),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
+            ArrConnectedButtonGroup(
+                options = GridSpacing.entries,
+                selectedOption = preferences.gridSpacing,
+                onSelect = onGridSpacingChanged,
+                label = { mokoString(it.label) },
+            )
         }
         PosterOptions(
             preferences = preferences,
@@ -427,30 +353,12 @@ fun PosterOptions(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                PosterElevation.entries.forEachIndexed { index, elevation ->
-                    SegmentedButton(
-                        modifier = Modifier.weight(1f),
-                        shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = PosterElevation.entries.size,
-                        ),
-                        onClick = { onPosterElevationChanged(elevation) },
-                        selected = elevation == preferences.posterElevation,
-                        label = {
-                            Text(
-                                text = mokoString(elevation.label),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
+            ArrConnectedButtonGroup(
+                options = PosterElevation.entries,
+                selectedOption = preferences.posterElevation,
+                onSelect = onPosterElevationChanged,
+                label = { mokoString(it.label) },
+            )
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -460,30 +368,12 @@ fun PosterOptions(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                PosterRadius.entries.forEachIndexed { index, radius ->
-                    SegmentedButton(
-                        modifier = Modifier.weight(1f),
-                        shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = PosterRadius.entries.size,
-                        ),
-                        onClick = { onPosterRadiusChanged(radius) },
-                        selected = radius == preferences.posterRadius,
-                        label = {
-                            Text(
-                                text = mokoString(radius.label),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
+            ArrConnectedButtonGroup(
+                options = PosterRadius.entries,
+                selectedOption = preferences.posterRadius,
+                onSelect = onPosterRadiusChanged,
+                label = { mokoString(it.label) },
+            )
         }
     }
 }

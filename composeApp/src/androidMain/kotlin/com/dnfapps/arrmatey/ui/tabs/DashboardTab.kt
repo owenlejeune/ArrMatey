@@ -1,9 +1,9 @@
 package com.dnfapps.arrmatey.ui.tabs
 
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation3.runtime.entryProvider
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.arr.api.model.ArrAlbum
 import com.dnfapps.arrmatey.arr.api.model.ArrMovie
 import com.dnfapps.arrmatey.arr.api.model.Audiobook
@@ -22,6 +22,7 @@ import com.dnfapps.arrmatey.navigation.toArrDetailsOrPreview
 import com.dnfapps.arrmatey.navigation.toBookDetails
 import com.dnfapps.arrmatey.navigation.toDetails
 import com.dnfapps.arrmatey.navigation.toEpisodeDetails
+import com.dnfapps.arrmatey.navigation.toManualImport
 import com.dnfapps.arrmatey.navigation.toPersonDetails
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
 import com.dnfapps.arrmatey.ui.components.navigation.mediaNavEntries
@@ -85,6 +86,9 @@ fun DashboardTab(
                     onBack = { navigation.popBackStack() },
                     onNavigateToEditInstance = { instanceId ->
                         navigationManager.openEditInstanceScreen(instanceId)
+                    },
+                    onNavigateToManualImport = { instanceId ->
+                        navigation.toManualImport(instanceId)
                     },
                 )
             }

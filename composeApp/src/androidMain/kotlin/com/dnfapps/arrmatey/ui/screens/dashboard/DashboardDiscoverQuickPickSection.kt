@@ -3,13 +3,11 @@ package com.dnfapps.arrmatey.ui.screens.dashboard
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -64,6 +64,7 @@ import com.dnfapps.arrmatey.ui.components.PosterItem
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DashboardDiscoverQuickPickSection(
     state: CombinedDashboardState.Success,
@@ -75,11 +76,13 @@ fun DashboardDiscoverQuickPickSection(
     enabled: Boolean = true,
 ) {
     val currentItem = state.quickPickItem ?: state.quickPickMedia.firstOrNull()
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
     var rotationDegrees by remember { mutableFloatStateOf(0f) }
     val animatedRotation by animateFloatAsState(
         targetValue = rotationDegrees,
-        animationSpec = tween(durationMillis = 400),
+        animationSpec = spatialSpec,
         label = "ShuffleRotation",
     )
 
@@ -90,7 +93,6 @@ fun DashboardDiscoverQuickPickSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -143,8 +145,8 @@ fun DashboardDiscoverQuickPickSection(
                 AnimatedContent(
                     targetState = currentItem,
                     transitionSpec = {
-                        (fadeIn(tween(300)) + scaleIn(tween(300), initialScale = 0.92f)) togetherWith
-                            (fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.92f))
+                        (fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.92f)) togetherWith
+                            (fadeOut(effectsSpec) + scaleOut(spatialSpec, targetScale = 0.92f))
                     },
                     label = "QuickPickTransition",
                 ) { item ->
@@ -256,7 +258,6 @@ fun DashboardDiscoverQuickPickSection(
                                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                 ),
-                                modifier = Modifier.size(40.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Casino,
@@ -285,6 +286,12 @@ fun DashboardDiscoverQuickPickSection(
 
                             val mediaServerItem = item.mediaServerItem
                             if (mediaServerItem != null) {
+                                val (watchContainerColor, watchContentColor) =
+                                    when (mediaServerItem.serverType) {
+                                        MediaServerType.Plex -> mediaServerItem.serverType.brandColor to Color(0xFF1A1400)
+                                        MediaServerType.Jellyfin -> Color(0xFF7B3FA0) to Color.White
+                                        MediaServerType.Emby -> Color(0xFF2E7D32) to Color.White
+                                    }
                                 Button(
                                     onClick = {
                                         if (enabled) {
@@ -294,8 +301,8 @@ fun DashboardDiscoverQuickPickSection(
                                     modifier = Modifier.weight(1f),
                                     enabled = enabled,
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = mediaServerItem.serverType.brandColor,
-                                        contentColor = Color.White,
+                                        containerColor = watchContainerColor,
+                                        contentColor = watchContentColor,
                                     ),
                                 ) {
                                     Image(

@@ -10,7 +10,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.permissions.rememberLocalNetworkPermissionHandler
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.helpers.toFoldablePosture
 import com.dnfapps.arrmatey.ui.screens.HomeScreen
 import com.dnfapps.arrmatey.ui.screens.onboarding.OnboardingScreen
 import com.dnfapps.arrmatey.ui.theme.ArrMateyTheme
@@ -34,7 +36,7 @@ import org.koin.compose.koinInject
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun App(
-    windowSizeClass: WindowSizeClass,
+    adaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true),
     preferences: PreferencesStore = koinInject(),
 ) {
     val isFirstLaunch by preferences.isFirstLaunch.collectAsStateWithLifecycle(null)
@@ -70,7 +72,10 @@ fun App(
                     },
                 )
             } else if (firstLaunch == false) {
-                HomeScreen(windowSizeClass = windowSizeClass)
+                HomeScreen(
+                    windowSizeClass = adaptiveInfo.windowSizeClass,
+                    posture = adaptiveInfo.windowPosture.toFoldablePosture(),
+                )
             }
         }
 

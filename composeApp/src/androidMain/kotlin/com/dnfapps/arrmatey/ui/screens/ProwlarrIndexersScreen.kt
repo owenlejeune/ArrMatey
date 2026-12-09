@@ -29,7 +29,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,9 +48,10 @@ import com.dnfapps.arrmatey.arr.state.ProwlarrIndexersState
 import com.dnfapps.arrmatey.arr.viewmodel.ProwlarrIndexersViewModel
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.ContainerCard
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlin.time.ExperimentalTime
@@ -113,8 +113,9 @@ fun ProwlarrIndexersContent(
                         )
                     }
                 } else {
-                    PullToRefreshBox(
-                        isRefreshing = false,
+                    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+                    ArrPullToRefreshBox(
+                        isRefreshing = isRefreshing,
                         onRefresh = { viewModel.refresh() },
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -136,7 +137,7 @@ fun ProwlarrIndexersContent(
                                     onShowIssues = { showIndexerStatus = indexerStatus },
                                 )
                             }
-                            item { Spacer(modifier = Modifier.size(4.dp + LocalFloatingBarBottomPadding.current)) }
+                            item { Spacer(modifier = Modifier.size(4.dp + effectiveBottomInset())) }
                         }
                     }
                 }

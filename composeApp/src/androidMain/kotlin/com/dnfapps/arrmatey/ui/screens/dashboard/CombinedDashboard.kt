@@ -41,11 +41,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSearchBarState
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.arr.api.model.ArrAlbum
 import com.dnfapps.arrmatey.arr.api.model.ArrMedia
 import com.dnfapps.arrmatey.arr.api.model.ArrMovie
@@ -95,11 +93,14 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.tracearr.api.model.TracearrStreamSession
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
+import com.dnfapps.arrmatey.ui.components.DashboardSkeleton
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
+import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
 import com.dnfapps.arrmatey.ui.screens.monitoring.PlaybackStreamDetailsSheet
 import com.dnfapps.arrmatey.ui.screens.requests.IssueDetailsSheet
 import com.dnfapps.arrmatey.ui.screens.requests.IssuesList
@@ -412,7 +413,7 @@ fun CombinedDashboard(
     onNavigateToTracearrActivity: () -> Unit = {},
     onNavigateToDiscoverTab: () -> Unit = {},
 ) {
-    val isCompact = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact
+    val isCompact = windowSizeClass.isCompactWidth
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -492,7 +493,7 @@ fun CombinedDashboard(
                 navigationIcon = {
                     if (isEditing) {
                         IconButton(onClick = { viewModel.toggleEditing() }) {
-                            Icon(Icons.Default.Close, null)
+                            Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.close))
                         }
                     } else if (isCompact) {
                         NavigationDrawerButton()
@@ -506,7 +507,7 @@ fun CombinedDashboard(
                                 gridState.animateScrollToItem(0)
                             }
                         }) {
-                            Icon(Icons.Default.Restore, null)
+                            Icon(Icons.Default.Restore, contentDescription = mokoString(MR.strings.restore_defaults))
                         }
                     } else {
                         IconButton(onClick = { viewModel.toggleEditing() }) {
@@ -527,7 +528,8 @@ fun CombinedDashboard(
                 visible = isFloatingBarVisible && showFab,
                 action =
                 FloatingBarAction(
-                    icon = { Icon(Icons.Default.Add, null) },
+                    icon = { Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add)) },
+                    contentDescription = mokoString(MR.strings.add),
                     onClick = { showAddCardSheet = true },
                 ),
             )
@@ -535,7 +537,7 @@ fun CombinedDashboard(
             if (!isFloatingBarVisible && showFab) {
                 ExtendedFloatingActionButton(
                     onClick = { showAddCardSheet = true },
-                    icon = { Icon(Icons.Default.Add, null) },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(mokoString(MR.strings.add)) },
                 )
             }
@@ -574,15 +576,15 @@ fun CombinedDashboard(
                     },
                 )
             } else {
-                PullToRefreshBox(
-                    isRefreshing = false,
+                ArrPullToRefreshBox(
+                    isRefreshing = (state as? CombinedDashboardState.Success)?.isRefreshing == true,
                     onRefresh = { if (!isEditing) viewModel.refresh() },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     when (val currentState = state) {
                         is CombinedDashboardState.Initial -> {}
                         is CombinedDashboardState.Loading -> {
-                            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                            DashboardSkeleton(isCompact = isCompact)
                         }
 
                         is CombinedDashboardState.Success -> {
@@ -614,7 +616,12 @@ fun CombinedDashboard(
                             } else {
                                 LazyVerticalStaggeredGrid(
                                     state = gridState,
-                                    columns = StaggeredGridCells.Fixed(count = if (isCompact) 1 else 2),
+                                    columns =
+                                    if (isCompact) {
+                                        StaggeredGridCells.Fixed(1)
+                                    } else {
+                                        StaggeredGridCells.Adaptive(minSize = 360.dp)
+                                    },
                                     verticalItemSpacing = 16.dp,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     contentPadding =
@@ -808,7 +815,6 @@ fun CombinedDashboard(
                                                             }
                                                         },
                                                         enabled = index > 0,
-                                                        modifier = Modifier.size(32.dp),
                                                         colors =
                                                         IconButtonDefaults.filledTonalIconButtonColors(
                                                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -834,7 +840,6 @@ fun CombinedDashboard(
                                                             }
                                                         },
                                                         enabled = index < cards.lastIndex,
-                                                        modifier = Modifier.size(32.dp),
                                                         colors =
                                                         IconButtonDefaults.filledTonalIconButtonColors(
                                                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -851,7 +856,6 @@ fun CombinedDashboard(
                                                         onClick = {
                                                             viewModel.removeCard(dashboardCard)
                                                         },
-                                                        modifier = Modifier.size(32.dp),
                                                         colors =
                                                         IconButtonDefaults.iconButtonColors(
                                                             containerColor = MaterialTheme.colorScheme.error,
@@ -860,7 +864,7 @@ fun CombinedDashboard(
                                                     ) {
                                                         Icon(
                                                             Icons.Default.Close,
-                                                            null,
+                                                            contentDescription = mokoString(MR.strings.remove),
                                                             modifier = Modifier.size(18.dp),
                                                         )
                                                     }

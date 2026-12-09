@@ -51,7 +51,7 @@ fun InstancePicker(
             onClick = { isExpanded = true },
             colors = buttonColors,
         ) {
-            Icon(Hard_drive, null)
+            Icon(Hard_drive, contentDescription = mokoString(MR.strings.switch_service))
         }
 
         DropdownMenuPopup(

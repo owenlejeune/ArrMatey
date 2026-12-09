@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -19,8 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.arr.api.model.ArrAlbum
 import com.dnfapps.arrmatey.arr.api.model.ArrMovie
 import com.dnfapps.arrmatey.arr.api.model.Audiobook
@@ -52,6 +50,7 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.calendar.CalendarListView
 import com.dnfapps.arrmatey.ui.calendar.CalendarMonthView
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
@@ -190,7 +189,13 @@ fun CalendarHomeScreen(
                                     CalendarViewMode.List -> Icons.Default.CalendarMonth
                                     CalendarViewMode.Month -> Icons.Default.CalendarViewDay
                                 },
-                                contentDescription = null,
+                                contentDescription =
+                                mokoString(
+                                    when (calendarState.filterState.viewMode) {
+                                        CalendarViewMode.List -> MR.strings.switch_to_month_view
+                                        CalendarViewMode.Month -> MR.strings.switch_to_list_view
+                                    },
+                                ),
                             )
                         }
                     }
@@ -217,11 +222,9 @@ fun CalendarHomeScreen(
             contentAlignment = Alignment.Center,
         ) {
             if (!calendarState.hasLoaded && calendarState.isLoading && calendarState.items.isEmpty()) {
-                LoadingIndicator(
-                    modifier = Modifier.size(96.dp),
-                )
+                LoadingIndicator()
             } else {
-                PullToRefreshBox(
+                ArrPullToRefreshBox(
                     modifier = Modifier.fillMaxSize(),
                     isRefreshing = calendarState.isLoading,
                     onRefresh = { viewModel.load() },

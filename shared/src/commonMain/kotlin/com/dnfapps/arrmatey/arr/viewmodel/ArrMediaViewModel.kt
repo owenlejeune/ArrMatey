@@ -117,6 +117,9 @@ class ArrMediaViewModel(
     private val _deleteStatus = MutableStateFlow<OperationStatus>(OperationStatus.Idle)
     val deleteStatus: StateFlow<OperationStatus> = _deleteStatus.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private val _lastSearchResult = MutableStateFlow<Boolean?>(null)
     val lastSearchResult: StateFlow<Boolean?> = _lastSearchResult.asStateFlow()
 
@@ -408,7 +411,12 @@ class ArrMediaViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            currentRepository?.refreshLibrary()
+            _isRefreshing.value = true
+            try {
+                currentRepository?.refreshLibrary()
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 

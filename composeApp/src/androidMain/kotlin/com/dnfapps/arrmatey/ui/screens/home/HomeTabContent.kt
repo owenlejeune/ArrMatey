@@ -1,8 +1,8 @@
 package com.dnfapps.arrmatey.ui.screens.home
 
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.compose.TabItem
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.ui.screens.CustomWebpageViewerScreen
@@ -60,7 +60,7 @@ fun StandardTabContent(
         TabItem.Standard.CALENDAR -> CalendarTab(windowSizeClass, wideRailIsVisible)
         TabItem.Standard.REQUESTS -> SeerrTab(windowSizeClass, wideRailIsVisible)
         TabItem.Standard.PROWLARR -> ProwlarrTab(wideRailIsVisible)
-        TabItem.Standard.DASHBOARD -> DashboardTab(windowSizeClass)
+        TabItem.Standard.DASHBOARD -> DashboardTab(windowSizeClass, wideRailIsVisible)
         TabItem.Standard.BAZARR -> BazarrTab(windowSizeClass, wideRailIsVisible)
         TabItem.Standard.DISCOVER -> DiscoverTab(windowSizeClass, wideRailIsVisible)
         TabItem.Standard.MONITORING -> MonitoringTab(windowSizeClass, wideRailIsVisible)

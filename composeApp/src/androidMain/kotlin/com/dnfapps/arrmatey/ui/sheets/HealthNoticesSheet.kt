@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -26,6 +30,7 @@ import com.dnfapps.arrmatey.arr.state.ArrInstanceDashboardState
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ContainerCard
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
@@ -78,32 +83,60 @@ fun HealthNoticesSheet(
                             )
                         }
 
+                        val semanticColors = LocalArrSemanticColors.current
                         instanceState.healthItems.forEach { health ->
+                            val isError = health.type == ArrHealthType.Error
+                            val containerColor =
+                                if (isError) {
+                                    MaterialTheme.colorScheme.errorContainer
+                                } else {
+                                    semanticColors.warningContainer
+                                }
+                            val contentColor =
+                                if (isError) {
+                                    MaterialTheme.colorScheme.onErrorContainer
+                                } else {
+                                    semanticColors.onWarningContainer
+                                }
                             ContainerCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.medium,
                                 colors =
                                 CardDefaults.cardColors(
-                                    containerColor =
-                                    if (health.type == ArrHealthType.Error) {
-                                        MaterialTheme.colorScheme.errorContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
-                                    },
+                                    containerColor = containerColor,
+                                    contentColor = contentColor,
                                 ),
                             ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isError) Icons.Default.ErrorOutline else Icons.Default.WarningAmber,
+                                        contentDescription = null,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = mokoString(if (isError) MR.strings.error else MR.strings.warning),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = contentColor,
+                                    )
+                                }
                                 health.message?.let {
                                     Text(
                                         text = it,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
+                                        color = contentColor,
                                     )
                                 }
                                 health.source?.let {
                                     Text(
                                         text = it,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = contentColor.copy(alpha = 0.8f),
                                     )
                                 }
                             }

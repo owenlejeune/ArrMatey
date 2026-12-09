@@ -1,12 +1,11 @@
 package com.dnfapps.arrmatey.ui.components.navigation
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -14,8 +13,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
@@ -37,12 +38,13 @@ import com.dnfapps.arrmatey.navigation.Navigator
 import com.dnfapps.arrmatey.ui.helpers.FoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.LocalFoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
+import kotlinx.coroutines.CancellationException
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
-private const val PANEL_ANIMATION_DURATION_MS = 300
 private val DEFAULT_WIDE_RAIL_WIDTH = 80.dp
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TwoPaneMasterDetailNavDisplay(
     navigation: Navigator<NavKey>,
@@ -59,15 +61,32 @@ fun TwoPaneMasterDetailNavDisplay(
     val baseIndex = navigation.backStack.indexOfLast(isMasterScreen).coerceAtLeast(0)
     val detailBackStack = navigation.backStack.filterIndexed { index, _ -> index > baseIndex }
     val showDetails = isTwoPaneEnabled && detailBackStack.isNotEmpty()
+    var predictiveDismissProgress by remember { mutableFloatStateOf(0f) }
 
-    BackHandler(enabled = showDetails) {
-        navigation.popBackStack()
+    // Only intercept back when closing the last detail screen; deeper detail screens let
+    // the detail NavDisplay handle predictive back natively.
+    PredictiveBackHandler(enabled = showDetails && detailBackStack.size == 1) { progress ->
+        try {
+            progress.collect { backEvent ->
+                predictiveDismissProgress = backEvent.progress.coerceIn(0f, 1f)
+            }
+            predictiveDismissProgress = 0f
+            navigation.popBackStack()
+        } catch (_: CancellationException) {
+            predictiveDismissProgress = 0f
+        }
     }
 
+    val targetDetailProgress =
+        if (showDetails) {
+            (1f - predictiveDismissProgress * 0.35f).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
     val detailProgressState =
         animateFloatAsState(
-            targetValue = if (showDetails) 1f else 0f,
-            animationSpec = tween(durationMillis = PANEL_ANIMATION_DURATION_MS, easing = FastOutSlowInEasing),
+            targetValue = targetDetailProgress,
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
             label = "DetailPaneProgress",
         )
     val isRightPaneAnimating by remember { derivedStateOf { detailProgressState.value > 0f } }

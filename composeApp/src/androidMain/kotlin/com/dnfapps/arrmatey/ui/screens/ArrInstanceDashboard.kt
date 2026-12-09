@@ -25,9 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,9 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.arr.state.ArrDashboardState
 import com.dnfapps.arrmatey.arr.viewmodel.ArrInstanceDashboardViewModel
 import com.dnfapps.arrmatey.entensions.openLink
@@ -48,6 +48,7 @@ import com.dnfapps.arrmatey.model.InfoItem
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrHealthCard
+import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.DiskSpaceSection
 import com.dnfapps.arrmatey.ui.components.ErrorView
 import com.dnfapps.arrmatey.ui.components.InfoArea
@@ -55,6 +56,7 @@ import com.dnfapps.arrmatey.ui.components.InstanceOptionsMenu
 import com.dnfapps.arrmatey.ui.components.UpdateCard
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
+import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
 import com.dnfapps.arrmatey.ui.sheets.DirectoryManualImportSheet
 import com.dnfapps.arrmatey.utils.MokoStrings
 import com.dnfapps.arrmatey.utils.mokoString
@@ -72,9 +74,10 @@ fun ArrInstanceDashboard(
     moko: MokoStrings = koinInject(),
     onBack: () -> Unit = {},
     onNavigateToEditInstance: (Long) -> Unit = {},
+    onNavigateToManualImport: ((Long) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val isCompact = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact
+    val isCompact = windowSizeClass.isCompactWidth
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -132,7 +135,13 @@ fun ArrInstanceDashboard(
                         onUpdateLibrary = { viewModel.updateLibrary() },
                         onBackupDatabase = { viewModel.backupDatabase() },
                         onManualImport = if (instance?.supportsManualImport == true) {
-                            { showManualImportSheet = true }
+                            {
+                                if (onNavigateToManualImport != null) {
+                                    onNavigateToManualImport(id)
+                                } else {
+                                    showManualImportSheet = true
+                                }
+                            }
                         } else {
                             null
                         },
@@ -178,7 +187,7 @@ fun ArrInstanceDashboard(
                 onSuccess = { viewModel.refresh() },
             )
         }
-        PullToRefreshBox(
+        ArrPullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { viewModel.refresh() },
             modifier =
@@ -236,6 +245,7 @@ fun ArrInstanceDashboard(
                             Text(
                                 text = mokoString(MR.strings.health),
                                 style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.semantics { heading() },
                             )
                             state.healthItems.forEach {
                                 ArrHealthCard(it)
@@ -257,6 +267,7 @@ fun ArrInstanceDashboard(
                             Text(
                                 text = mokoString(MR.strings.disk_space),
                                 style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.semantics { heading() },
                             )
                             DiskSpaceSection(state.disks)
                         }

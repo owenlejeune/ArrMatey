@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
@@ -33,6 +32,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,10 +83,10 @@ import com.dnfapps.arrmatey.ui.components.ItemDescriptionCard
 import com.dnfapps.arrmatey.ui.components.OverlayTopAppBar
 import com.dnfapps.arrmatey.ui.components.bazarr.BazarrMediaSubtitlesSheet
 import com.dnfapps.arrmatey.ui.components.bazarr.BazarrSubtitleSearchSheet
-import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
 import com.dnfapps.arrmatey.ui.helpers.rememberRemoteImageData
 import com.dnfapps.arrmatey.utils.AspectRatio
+import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 import org.koin.compose.viewmodel.koinViewModel
@@ -156,7 +156,10 @@ fun BazarrDetailsScreen(
                         onClick = onBack,
                         colors = IconButtonDefaults.headerBarColors(),
                     ) {
-                        Icon(imageVector = Icons.AutoMirrored.Default.ArrowBack, contentDescription = null)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                            contentDescription = mokoString(MR.strings.back),
+                        )
                     }
                 },
                 actions = {
@@ -167,7 +170,7 @@ fun BazarrDetailsScreen(
                             },
                             colors = IconButtonDefaults.headerBarColors(),
                         ) {
-                            Icon(Icons.Default.Person, null)
+                            Icon(Icons.Default.Person, mokoString(MR.strings.interactive_search))
                         }
                     }
                     IconButton(
@@ -184,7 +187,7 @@ fun BazarrDetailsScreen(
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            Icon(Icons.Default.Search, null)
+                            Icon(Icons.Default.Search, mokoString(MR.strings.automatic_search))
                         }
                     }
                 },
@@ -276,7 +279,7 @@ fun BazarrDetailsScreen(
                 InfoArea(infoItems)
             }
 
-            Spacer(modifier = Modifier.height(LocalFloatingBarBottomPadding.current))
+            Spacer(modifier = Modifier.height(effectiveBottomInset()))
         }
 
         searchTarget?.let { target ->
@@ -387,10 +390,10 @@ private fun MissingSubtitleItem(
             ) {
                 LanguageTag(text = subtitle.name.uppercase())
 
-                IconButton(onClick = { /* TODO */ }) {
+                IconButton(onClick = onClick) {
                     Icon(
                         imageVector = Icons.Default.Search,
-                        contentDescription = null,
+                        contentDescription = mokoString(MR.strings.bazarr_search_subtitles),
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -468,6 +471,7 @@ private fun SubtitleItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BazarrEpisodesSection(
     episodes: List<BazarrEpisode>,
@@ -487,7 +491,7 @@ private fun BazarrEpisodesSection(
             var expanded by rememberSaveable { mutableStateOf(false) }
             val iconRotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
-                animationSpec = tween(durationMillis = 200),
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "iconRotation",
             )
 

@@ -34,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +54,7 @@ import com.dnfapps.arrmatey.entensions.BULLET
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ContainerCard
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 import org.koin.android.ext.koin.androidContext
 import org.koin.compose.viewmodel.koinViewModel
@@ -180,12 +180,11 @@ fun ManualImportSheetContent(
                     )
                     IconButton(
                         onClick = onClearError,
-                        modifier = Modifier.size(24.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            contentDescription = mokoString(MR.strings.dismiss),
+                            modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                         )
                     }
@@ -308,6 +307,7 @@ private fun ManualImportFileRow(
                 }
 
                 if (file.reasons.isNotEmpty()) {
+                    val warningColor = LocalArrSemanticColors.current.warning
                     Column(
                         modifier = Modifier.padding(top = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -316,7 +316,7 @@ private fun ManualImportFileRow(
                             Text(
                                 text = reason,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFE65100),
+                                color = warningColor,
                             )
                         }
                     }

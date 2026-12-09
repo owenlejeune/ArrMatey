@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -136,6 +138,7 @@ fun InfoArea(
             Text(
                 text = mokoString(title),
                 style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
             )
         }
         InfoAreaCard(
@@ -160,7 +163,10 @@ fun InfoArea(
             Text(
                 text = mokoString(title),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier =
+                Modifier
+                    .semantics { heading() }
+                    .padding(bottom = 12.dp),
             )
         }
         if (useDualColumn) {
@@ -212,6 +218,7 @@ fun InfoArea(
             Text(
                 text = mokoString(title),
                 style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
             )
         }
         arrCards.takeUnless { it.isEmpty() }?.let { cardItems ->

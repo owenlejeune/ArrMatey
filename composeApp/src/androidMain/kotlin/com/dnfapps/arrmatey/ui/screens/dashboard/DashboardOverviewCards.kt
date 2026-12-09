@@ -3,7 +3,6 @@ package com.dnfapps.arrmatey.ui.screens.dashboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,7 +32,7 @@ import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.icons.Hard_drive
-import com.dnfapps.arrmatey.ui.theme.ArrYellow
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
@@ -70,14 +69,6 @@ fun DashboardOverviewCards(
         CardDefaults.cardColors(
             containerColor = containerColor,
         ),
-        border =
-        if (isEditing ||
-            instances.isEmpty()
-        ) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        } else {
-            null
-        },
     ) {
         Column(
             modifier = Modifier.padding(internalPadding),
@@ -123,12 +114,13 @@ fun DashboardOverviewCards(
                         iconColor = MaterialTheme.colorScheme.primary,
                     )
 
+                    val semanticColors = LocalArrSemanticColors.current
                     val hasErrors = criticalIssues > 0
                     val hasWarnings = totalIssues > 0
                     val healthColor =
                         when {
-                            hasErrors -> MaterialTheme.colorScheme.error
-                            hasWarnings -> ArrYellow
+                            hasErrors -> MaterialTheme.colorScheme.onErrorContainer
+                            hasWarnings -> semanticColors.warning
                             else -> MaterialTheme.colorScheme.primary
                         }
 
@@ -140,10 +132,11 @@ fun DashboardOverviewCards(
                         iconColor = healthColor,
                         containerColor =
                         if (hasErrors) {
-                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+                            MaterialTheme.colorScheme.errorContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         },
+                        contentColor = if (hasErrors) MaterialTheme.colorScheme.onErrorContainer else null,
                         onClick = if (!isEditing) onHealthClick else null,
                     )
                 }

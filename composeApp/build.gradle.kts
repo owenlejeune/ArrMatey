@@ -133,7 +133,6 @@ dependencies {
 
     implementation(compose.runtime)
     implementation(compose.foundation)
-    implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation(compose.ui)
     implementation(compose.components.resources)
@@ -161,11 +160,9 @@ dependencies {
     implementation(libs.androidx.compose.adaptive.navigation.suite)
     implementation(libs.androidx.adaptive)
     implementation(libs.androidx.adaptive.layout)
-    implementation(libs.androidx.compose.window.size)
     implementation(libs.androidx.browser)
     implementation(libs.aboutlibraries.compose)
     implementation(libs.compose.markdown)
-    implementation(libs.flexible.bottomsheet)
 
     implementation(libs.kmp.logger)
     implementation(libs.androidx.lifecycle.viewmodelCompose)

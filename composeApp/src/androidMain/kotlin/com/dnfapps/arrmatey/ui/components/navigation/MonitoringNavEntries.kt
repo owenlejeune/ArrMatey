@@ -152,7 +152,7 @@ fun EntryProviderScope<NavKey>.monitoringNavEntries(
     }
     entry<TracearrScreen.Activity> {
         TracearrActivityScreen(
-            isLargeScreen = isExpanded,
+            isLargeScreen = isLargeScreen,
             onNavigateBack = { navigation.popBackStack() },
         )
     }

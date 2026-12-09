@@ -1,6 +1,5 @@
 package com.dnfapps.arrmatey.ui.screens.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tv
@@ -37,11 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.dnfapps.arrmatey.arr.state.CombinedDashboardState
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
@@ -68,7 +66,6 @@ fun ContinueWatchingSection(
         CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             modifier = Modifier.padding(vertical = 16.dp),
@@ -182,7 +179,7 @@ private fun ContinueWatchingCard(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             if (imageUrl != null) {
@@ -204,8 +201,8 @@ private fun ContinueWatchingCard(
 
             // Server type badge (top-start)
             Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = Color.Black.copy(alpha = 0.65f),
+                shape = MaterialTheme.shapes.extraSmall,
+                color = Color.Black.copy(alpha = 0.72f),
                 modifier =
                 Modifier
                     .align(Alignment.TopStart)
@@ -218,12 +215,12 @@ private fun ContinueWatchingCard(
                 ) {
                     Image(
                         painter = painterResource(item.serverType.icon),
-                        contentDescription = item.serverType.name,
+                        contentDescription = null,
                         modifier = Modifier.size(12.dp),
                     )
                     Text(
                         text = item.serverType.name,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
                     )
@@ -233,8 +230,8 @@ private fun ContinueWatchingCard(
             // Remaining time badge (top-end)
             if (remainingString != null) {
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = Color.Black.copy(alpha = 0.65f),
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = Color.Black.copy(alpha = 0.72f),
                     modifier =
                     Modifier
                         .align(Alignment.TopEnd)
@@ -242,7 +239,7 @@ private fun ContinueWatchingCard(
                 ) {
                     Text(
                         text = remainingString,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -254,12 +251,11 @@ private fun ContinueWatchingCard(
             Surface(
                 shape = CircleShape,
                 color = Color.Black.copy(alpha = 0.6f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
                 modifier =
                 Modifier
                     .align(Alignment.Center)
-                    .size(40.dp)
-                    .clickable(onClick = onPlayClick),
+                    .size(48.dp)
+                    .clickable(role = Role.Button, onClick = onPlayClick),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -267,7 +263,7 @@ private fun ContinueWatchingCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Play",
+                        contentDescription = mokoString(MR.strings.play),
                         tint = Color.White,
                         modifier = Modifier.size(24.dp),
                     )

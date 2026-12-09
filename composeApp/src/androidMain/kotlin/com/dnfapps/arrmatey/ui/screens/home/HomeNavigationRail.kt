@@ -1,8 +1,6 @@
 package com.dnfapps.arrmatey.ui.screens.home
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -15,11 +13,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -49,6 +51,10 @@ import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.navigation.ArrScreen
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.toSearch
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.add
+import com.dnfapps.arrmatey.shared.open_navigation_drawer
+import com.dnfapps.arrmatey.utils.mokoString
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -84,7 +90,7 @@ fun HomeNavigationRail(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 IconButton(onClick = onOpenDrawer) {
-                    Icon(Icons.Default.Menu, contentDescription = null)
+                    Icon(Icons.Default.Menu, contentDescription = mokoString(MR.strings.open_navigation_drawer))
                 }
 
                 val currentTab = overlayTab ?: selectedTab
@@ -101,8 +107,9 @@ fun HomeNavigationRail(
                     if (hasInstances && navigator?.backStack?.lastOrNull() is ArrScreen.Library) {
                         FloatingActionButton(
                             onClick = { navigator.toSearch(type = currentTab?.associatedType) },
+                            elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
+                            Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add))
                         }
                     }
                 }
@@ -110,7 +117,10 @@ fun HomeNavigationRail(
         },
     ) {
         Column(
-            modifier = Modifier.fillMaxHeight(),
+            modifier =
+            Modifier
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -134,7 +144,7 @@ fun HomeNavigationRail(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeNavigationRailItem(
     selected: Boolean,
@@ -144,7 +154,7 @@ fun HomeNavigationRailItem(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val animationSpec = tween<Color>(durationMillis = 200, easing = FastOutSlowInEasing)
+    val animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
 
     val indicatorColor by animateColorAsState(
         targetValue =

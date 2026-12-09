@@ -13,8 +13,6 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.dnfapps.arrmatey.arr.viewmodel.ActivityQueueViewModel
 import com.dnfapps.arrmatey.compose.TabItem
 import com.dnfapps.arrmatey.compose.TabManager
@@ -45,7 +44,7 @@ import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
 import com.dnfapps.arrmatey.ui.helpers.LocalFoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.globalKeyboardShortcuts
-import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
+import com.dnfapps.arrmatey.ui.helpers.shouldUseNavigationRail
 import com.dnfapps.arrmatey.ui.screens.home.HomeBottomNavBar
 import com.dnfapps.arrmatey.ui.screens.home.HomeDrawerContent
 import com.dnfapps.arrmatey.ui.screens.home.HomeFloatingNavBar
@@ -62,6 +61,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun HomeScreen(
     windowSizeClass: WindowSizeClass,
+    posture: FoldablePosture = FoldablePosture.Normal,
     navigationManager: NavigationManager = koinInject(),
     preferencesStore: PreferencesStore = koinInject(),
     activityQueue: ActivityQueueViewModel = koinViewModel(),
@@ -135,8 +135,8 @@ fun HomeScreen(
         closeOverlayInstead = overlayTab != null && !overlayTabBackOpensDrawer,
     )
 
-    val isExpanded = windowSizeClass.isExpandedWidth
-    val floatingBarIsVisible = !isExpanded && useFloatingNavigationBar && overlayTab == null && visibleTabs.size > 1
+    val useNavigationRail = windowSizeClass.shouldUseNavigationRail
+    val floatingBarIsVisible = !useNavigationRail && useFloatingNavigationBar && overlayTab == null && visibleTabs.size > 1
     var floatingBarHeight by remember { mutableIntStateOf(0) }
     val floatingBarBottomPadding =
         if (floatingBarIsVisible) {
@@ -148,15 +148,6 @@ fun HomeScreen(
     val floatingBarActionState = remember { FloatingBarActionState() }
 
     var showReorderSheet by remember { mutableStateOf(false) }
-
-    val posture =
-        remember(windowSizeClass, isExpanded) {
-            if (windowSizeClass.heightSizeClass == WindowHeightSizeClass.Compact && isExpanded) {
-                FoldablePosture.Tabletop()
-            } else {
-                FoldablePosture.Normal
-            }
-        }
 
     CompositionLocalProvider(
         LocalNavigationManager provides navigationManager,
@@ -171,7 +162,7 @@ fun HomeScreen(
                 visibleTabs = visibleTabs,
                 pagerState = pagerState,
                 windowSizeClass = windowSizeClass,
-                isExpanded = isExpanded,
+                useNavigationRail = useNavigationRail,
             )
         }
 
@@ -237,7 +228,7 @@ fun HomeScreen(
                 }
             },
         ) {
-            if (isExpanded) {
+            if (useNavigationRail) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     if (overlayTab == null && visibleTabs.size > 1) {
                         HomeNavigationRail(

@@ -3,10 +3,7 @@ package com.dnfapps.arrmatey.ui.components.appbar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +55,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -68,8 +69,6 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
 import com.dnfapps.arrmatey.ui.helpers.LocalIsTabActive
 import com.dnfapps.arrmatey.ui.theme.ArrMateyTheme
-
-private const val ANIMATION_DURATION_MILLIS = 300
 
 /**
  * CompositionLocal indicating whether the floating navigation bar is currently in compact mode.
@@ -130,7 +129,7 @@ fun ProvideFloatingBarAction(
  * If an active [FloatingBarAction] is provided (e.g. via [ProvideFloatingBarAction] or the [action] parameter),
  * a circular floating action button is displayed alongside the navigation bar.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FloatingNavigationBar(
     modifier: Modifier = Modifier,
@@ -142,8 +141,9 @@ fun FloatingNavigationBar(
     action: FloatingBarAction? = LocalFloatingBarActionState.current.currentAction,
     onLongClick: (() -> Unit)? = null,
     compact: Boolean =
-        LocalConfiguration.current.screenWidthDp < 400 ||
-            (action != null && LocalConfiguration.current.screenWidthDp < 430),
+        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }.let { windowWidth ->
+            windowWidth < 400.dp || (action != null && windowWidth < 430.dp)
+        },
     content: @Composable RowScope.() -> Unit,
 ) {
     CompositionLocalProvider(LocalFloatingNavBarCompact provides compact) {
@@ -191,41 +191,29 @@ fun FloatingNavigationBar(
                 lastNonNullAction = action
             }
 
+            val actionSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+            val actionEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+            val actionColorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+
             AnimatedVisibility(
                 visible = action != null,
                 enter =
                 scaleIn(
                     initialScale = 0.8f,
                     transformOrigin = TransformOrigin.Center,
-                    animationSpec =
-                    tween(
-                        durationMillis = ANIMATION_DURATION_MILLIS,
-                        easing = FastOutSlowInEasing,
-                    ),
+                    animationSpec = actionSpatialSpec,
                 ) +
                     fadeIn(
-                        animationSpec =
-                        tween(
-                            durationMillis = ANIMATION_DURATION_MILLIS,
-                            easing = FastOutSlowInEasing,
-                        ),
+                        animationSpec = actionEffectsSpec,
                     ),
                 exit =
                 scaleOut(
                     targetScale = 0.8f,
                     transformOrigin = TransformOrigin.Center,
-                    animationSpec =
-                    tween(
-                        durationMillis = ANIMATION_DURATION_MILLIS / 2,
-                        easing = FastOutSlowInEasing,
-                    ),
+                    animationSpec = actionSpatialSpec,
                 ) +
                     fadeOut(
-                        animationSpec =
-                        tween(
-                            durationMillis = ANIMATION_DURATION_MILLIS / 2,
-                            easing = FastOutSlowInEasing,
-                        ),
+                        animationSpec = actionEffectsSpec,
                     ),
                 label = "FloatingBarActionVisibility",
             ) {
@@ -235,68 +223,45 @@ fun FloatingNavigationBar(
 
                 val animatedContainerColor by animateColorAsState(
                     targetValue = targetContainerColor,
-                    animationSpec =
-                    tween(
-                        durationMillis = ANIMATION_DURATION_MILLIS,
-                        easing = FastOutSlowInEasing,
-                    ),
+                    animationSpec = actionColorSpec,
                     label = "FloatingBarActionContainerColor",
                 )
                 val animatedContentColor by animateColorAsState(
                     targetValue = targetContentColor,
-                    animationSpec =
-                    tween(
-                        durationMillis = ANIMATION_DURATION_MILLIS,
-                        easing = FastOutSlowInEasing,
-                    ),
+                    animationSpec = actionColorSpec,
                     label = "FloatingBarActionContentColor",
                 )
 
                 Surface(
-                    onClick = { (action ?: lastNonNullAction)?.onClick?.invoke() },
+                    onClick = { activeAction?.onClick?.invoke() },
                     shape = CircleShape,
                     color = animatedContainerColor,
                     contentColor = animatedContentColor,
                     tonalElevation = tonalElevation,
                     shadowElevation = shadowElevation,
-                    modifier = Modifier.size(if (compact) 48.dp else 56.dp),
+                    modifier =
+                    Modifier
+                        .size(if (compact) 48.dp else 56.dp)
+                        .semantics {
+                            activeAction?.contentDescription?.let { contentDescription = it }
+                        },
                 ) {
                     AnimatedContent(
                         targetState = action ?: lastNonNullAction,
                         transitionSpec = {
                             (
-                                fadeIn(
-                                    animationSpec =
-                                    tween(
-                                        durationMillis = ANIMATION_DURATION_MILLIS,
-                                        easing = FastOutSlowInEasing,
-                                    ),
-                                ) +
+                                fadeIn(animationSpec = actionEffectsSpec) +
                                     scaleIn(
                                         initialScale = 0.7f,
                                         transformOrigin = TransformOrigin.Center,
-                                        animationSpec =
-                                        tween(
-                                            durationMillis = ANIMATION_DURATION_MILLIS,
-                                            easing = FastOutSlowInEasing,
-                                        ),
+                                        animationSpec = actionSpatialSpec,
                                     )
                                 ).togetherWith(
-                                fadeOut(
-                                    animationSpec =
-                                    tween(
-                                        durationMillis = ANIMATION_DURATION_MILLIS / 2,
-                                        easing = FastOutSlowInEasing,
-                                    ),
-                                ) +
+                                fadeOut(animationSpec = actionEffectsSpec) +
                                     scaleOut(
                                         targetScale = 0.7f,
                                         transformOrigin = TransformOrigin.Center,
-                                        animationSpec =
-                                        tween(
-                                            durationMillis = ANIMATION_DURATION_MILLIS / 2,
-                                            easing = FastOutSlowInEasing,
-                                        ),
+                                        animationSpec = actionSpatialSpec,
                                     ),
                             )
                         },
@@ -322,7 +287,7 @@ fun FloatingNavigationBar(
  * When selected, the item expands smoothly to show an accent pill container containing
  * both the [icon] and the animated [label]. When unselected, only the [icon] is displayed.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FloatingNavigationBarItem(
     selected: Boolean,
@@ -348,37 +313,26 @@ fun FloatingNavigationBarItem(
 
     val horizontalPadding by animateDpAsState(
         targetValue = targetHorizontalPadding,
-        animationSpec =
-        tween(
-            durationMillis = ANIMATION_DURATION_MILLIS,
-            easing = FastOutSlowInEasing,
-        ),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "FloatingNavItemPadding",
     )
 
     val containerColor by animateColorAsState(
         targetValue = colors.containerColor(selected = selected, enabled = enabled),
-        animationSpec =
-        tween(
-            durationMillis = ANIMATION_DURATION_MILLIS,
-            easing = FastOutSlowInEasing,
-        ),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "FloatingNavItemContainerColor",
     )
 
     val contentColor by animateColorAsState(
         targetValue = colors.contentColor(selected = selected, enabled = enabled),
-        animationSpec =
-        tween(
-            durationMillis = ANIMATION_DURATION_MILLIS,
-            easing = FastOutSlowInEasing,
-        ),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "FloatingNavItemContentColor",
     )
 
     Box(
         modifier =
         modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .semantics {
                 this.selected = selected
                 this.role = Role.Tab
@@ -415,34 +369,18 @@ fun FloatingNavigationBarItem(
                         visible = shouldShowLabel,
                         enter =
                         fadeIn(
-                            animationSpec =
-                            tween(
-                                durationMillis = ANIMATION_DURATION_MILLIS,
-                                easing = LinearEasing,
-                            ),
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                         ) +
                             expandHorizontally(
-                                animationSpec =
-                                tween(
-                                    durationMillis = ANIMATION_DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing,
-                                ),
+                                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                                 expandFrom = Alignment.Start,
                             ),
                         exit =
                         fadeOut(
-                            animationSpec =
-                            tween(
-                                durationMillis = ANIMATION_DURATION_MILLIS / 2,
-                                easing = LinearEasing,
-                            ),
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                         ) +
                             shrinkHorizontally(
-                                animationSpec =
-                                tween(
-                                    durationMillis = ANIMATION_DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing,
-                                ),
+                                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                                 shrinkTowards = Alignment.Start,
                             ),
                     ) {

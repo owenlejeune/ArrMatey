@@ -75,7 +75,7 @@ fun FullScreenSearchAppBar(
                 leadingIcon = {
                     if (searchBarState.isExpanded()) {
                         IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = mokoString(MR.strings.back))
                         }
                     } else {
                         leadingIcon()
@@ -87,7 +87,7 @@ fun FullScreenSearchAppBar(
                     ) { isNotEmpty ->
                         if (isNotEmpty) {
                             IconButton(onClick = { textFieldState.clearText() }) {
-                                Icon(Icons.Default.Close, null)
+                                Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.clear))
                             }
                         } else {
                             trailingIcon()

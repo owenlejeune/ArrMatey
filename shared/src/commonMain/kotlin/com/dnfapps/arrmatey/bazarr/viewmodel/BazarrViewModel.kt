@@ -39,6 +39,9 @@ class BazarrViewModel(
     private val _selectedSection = MutableStateFlow(BazarrSection.entries.first())
     val selectedSection: StateFlow<BazarrSection> = _selectedSection.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private val refreshTrigger = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
 
     private val currentRepository =
@@ -87,9 +90,14 @@ class BazarrViewModel(
     fun refresh() {
         viewModelScope.launch {
             val repo = currentRepository.value ?: return@launch
-            repo.refresh()
-            refreshBazarrBadgesUseCase(repo)
-            refreshTrigger.emit(Unit)
+            _isRefreshing.value = true
+            try {
+                repo.refresh()
+                refreshBazarrBadgesUseCase(repo)
+                refreshTrigger.emit(Unit)
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 

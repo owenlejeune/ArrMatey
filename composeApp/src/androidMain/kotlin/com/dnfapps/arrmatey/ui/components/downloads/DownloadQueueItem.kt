@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,9 +81,9 @@ fun TorrentActionsCard(
         },
         shape = MaterialTheme.shapes.large,
         backgroundContent = { direction, _ ->
-            val color = when (direction) {
-                SwipeDirection.StartToEnd -> MaterialTheme.colorScheme.primary
-                SwipeDirection.EndToStart -> MaterialTheme.colorScheme.error
+            val (color, contentColor) = when (direction) {
+                SwipeDirection.StartToEnd -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+                SwipeDirection.EndToStart -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.onError
             }
             val icon = when (direction) {
                 SwipeDirection.StartToEnd -> if (item.status.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause
@@ -101,7 +100,7 @@ fun TorrentActionsCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = contentColor,
                     modifier = Modifier.size(24.dp),
                 )
             }

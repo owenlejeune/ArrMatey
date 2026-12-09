@@ -7,15 +7,21 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,14 +45,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,14 +80,88 @@ import com.dnfapps.arrmatey.mediaserver.viewmodel.MediaServerSettingsViewModel
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
+import com.dnfapps.arrmatey.ui.components.ArrFullScreenDialog
 import com.dnfapps.arrmatey.ui.components.ConfirmableButton
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.ui.components.LabelledSwitch
 import com.dnfapps.arrmatey.ui.components.SecurityTlsArea
+import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.screens.CustomHeaderSection
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 import org.koin.compose.viewmodel.koinViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MediaServerConfigurationScreen(
+    serverType: MediaServerType,
+    onBack: () -> Unit,
+    viewModel: MediaServerSettingsViewModel = koinViewModel(),
+) {
+    val configState by viewModel.configState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(serverType) {
+        if (configState?.serverType != serverType) {
+            viewModel.openConfiguration(serverType)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            viewModel.closeConfiguration()
+        }
+    }
+
+    LaunchedEffect(configState?.saveCompleted) {
+        if (configState?.saveCompleted == true) {
+            viewModel.closeConfiguration()
+            onBack()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                navigationIcon = { BackButton(onClick = onBack) },
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(serverType.icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            text = mokoString(MR.strings.configure_server, mokoString(serverType.resource)),
+                        )
+                    }
+                },
+            )
+        },
+        contentWindowInsets = WindowInsets.statusBars,
+    ) { paddingValues ->
+        Box(
+            modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            configState?.let { state ->
+                Box(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                    MediaServerConfigurationContent(
+                        state = state,
+                        viewModel = viewModel,
+                        onDismiss = onBack,
+                        showHeader = false,
+                    )
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,12 +179,11 @@ fun MediaServerConfigurationSheet(
     }
 
     configState?.let { state ->
-        ModalBottomSheet(
+        ArrFullScreenDialog(
             onDismissRequest = {
                 viewModel.closeConfiguration()
                 onDismiss()
             },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             MediaServerConfigurationContent(
                 state = state,
@@ -122,6 +202,7 @@ private fun MediaServerConfigurationContent(
     state: MediaServerConfigState,
     viewModel: MediaServerSettingsViewModel,
     onDismiss: () -> Unit,
+    showHeader: Boolean = true,
 ) {
     val context = LocalContext.current
     val copiedMessage = mokoString(MR.strings.copied_to_clipboard)
@@ -129,34 +210,37 @@ private fun MediaServerConfigurationContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .imePadding()
             .padding(horizontal = 24.dp)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp),
+            .padding(top = if (showHeader) 16.dp else 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+        if (showHeader) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Image(
-                    painter = painterResource(state.serverType.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                )
-                Text(
-                    text = mokoString(MR.strings.configure_server, mokoString(state.serverType.resource)),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            IconButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = null)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Image(
+                        painter = painterResource(state.serverType.icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    Text(
+                        text = mokoString(MR.strings.configure_server, mokoString(state.serverType.resource)),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = mokoString(MR.strings.close))
+                }
             }
         }
 
@@ -439,7 +523,7 @@ private fun PlexOAuthSection(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
                 containerColor = state.serverType.brandColor,
-                contentColor = Color.White,
+                contentColor = Color(0xFF1A1400),
             ),
         ) {
             Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -554,7 +638,7 @@ private fun JellyfinQuickConnectSection(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.url.isNotBlank(),
             colors = ButtonDefaults.buttonColors(
-                containerColor = state.serverType.brandColor,
+                containerColor = Color(0xFF7B3FA0),
                 contentColor = Color.White,
             ),
         ) {

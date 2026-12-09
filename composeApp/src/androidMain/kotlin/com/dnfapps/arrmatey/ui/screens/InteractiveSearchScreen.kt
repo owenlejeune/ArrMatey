@@ -173,9 +173,7 @@ fun InteractiveSearchScreen(
         ) {
             when (val state = releaseUiState) {
                 is ReleaseLibrary.Loading -> {
-                    LoadingIndicator(
-                        modifier = Modifier.size(96.dp),
-                    )
+                    LoadingIndicator()
                 }
                 is ReleaseLibrary.Success -> {
                     val distinctItems = remember(state.items) { state.items.distinctBy { it.guid } }

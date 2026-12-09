@@ -1,6 +1,8 @@
 package com.dnfapps.arrmatey.ui.theme
 
 import android.app.Activity
+import android.app.UiModeManager
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -9,6 +11,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,17 +34,20 @@ fun ArrMateyTheme(content: @Composable () -> Unit) {
 
     if (isPreview) {
         val colorScheme = if (isSystemDark) DarkColorPalette else LightColorPalette
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            typography = typography(),
-            shapes = ArrShapes,
-            content = {
-                Surface(
-                    color = colorScheme.background,
-                    content = content,
-                )
-            },
-        )
+        val semanticColors = if (isSystemDark) DarkArrSemanticColors else LightArrSemanticColors
+        CompositionLocalProvider(LocalArrSemanticColors provides semanticColors) {
+            MaterialExpressiveTheme(
+                colorScheme = colorScheme,
+                typography = ArrTypography,
+                shapes = ArrShapes,
+                content = {
+                    Surface(
+                        color = colorScheme.background,
+                        content = content,
+                    )
+                },
+            )
+        }
         return
     }
 
@@ -61,9 +67,24 @@ fun ArrMateyTheme(content: @Composable () -> Unit) {
             AppTheme.Light -> false
             AppTheme.Dark -> true
         }
+    val effectiveDarkTheme = isDarkTheme || appColor == AppColor.Amoled
 
     val context = LocalContext.current
     val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val systemContrast =
+        remember(context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                (context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.contrast ?: 0f
+            } else {
+                0f
+            }
+        }
+
+    fun arrMateyPalette(dark: Boolean) = when {
+        systemContrast >= 0.67f -> if (dark) DarkHighContrastColorPalette else LightHighContrastColorPalette
+        systemContrast >= 0.34f -> if (dark) DarkMediumContrastColorPalette else LightMediumContrastColorPalette
+        else -> if (dark) DarkColorPalette else LightColorPalette
+    }
 
     val colorScheme =
         when (appColor) {
@@ -71,32 +92,36 @@ fun ArrMateyTheme(content: @Composable () -> Unit) {
                 if (dynamicColor) {
                     if (isDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                 } else {
-                    if (isDarkTheme) DarkColorPalette else LightColorPalette
+                    arrMateyPalette(isDarkTheme)
                 }
             }
-            AppColor.ArrMatey -> {
-                if (isDarkTheme) DarkColorPalette else LightColorPalette
-            }
+            AppColor.ArrMatey -> arrMateyPalette(isDarkTheme)
             AppColor.Amoled -> AmoledDarkColorPalette
         }
+
+    val semanticColors = if (effectiveDarkTheme) DarkArrSemanticColors else LightArrSemanticColors
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDarkTheme
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = !effectiveDarkTheme
+            insetsController.isAppearanceLightNavigationBars = !effectiveDarkTheme
         }
     }
 
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        typography = typography(),
-        shapes = ArrShapes,
-        content = {
-            Surface(
-                color = colorScheme.background,
-                content = content,
-            )
-        },
-    )
+    CompositionLocalProvider(LocalArrSemanticColors provides semanticColors) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            typography = ArrTypography,
+            shapes = ArrShapes,
+            content = {
+                Surface(
+                    color = colorScheme.background,
+                    content = content,
+                )
+            },
+        )
+    }
 }

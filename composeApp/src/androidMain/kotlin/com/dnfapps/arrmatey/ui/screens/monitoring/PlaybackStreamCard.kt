@@ -1,8 +1,6 @@
 package com.dnfapps.arrmatey.ui.screens.monitoring
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +28,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +59,7 @@ import com.dnfapps.arrmatey.tracearr.api.model.TracearrDevicePlatform
 import com.dnfapps.arrmatey.tracearr.api.model.TracearrServerType
 import com.dnfapps.arrmatey.ui.helpers.rememberRemoteImageData
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
+import com.dnfapps.arrmatey.ui.theme.LocalArrSemanticColors
 import com.dnfapps.arrmatey.ui.theme.TracearrBlue
 import com.dnfapps.arrmatey.ui.theme.getTracearrServerColor
 import com.dnfapps.arrmatey.utils.mokoString
@@ -236,17 +236,17 @@ fun PlaybackStreamCard(
                                     session.isTranscoding || session.streamDecision == PlaybackStreamDecision.Transcode
 
                                 if (isTranscoding) {
-                                    val isDark = isSystemInDarkTheme()
+                                    val semanticColors = LocalArrSemanticColors.current
                                     Surface(
                                         shape = CircleShape,
-                                        color = Color(0xFFF59E0B).copy(alpha = if (isDark) 0.25f else 0.15f),
+                                        color = semanticColors.warningContainer,
                                         modifier = Modifier.size(24.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = Icons.Default.ElectricBolt,
                                                 contentDescription = mokoString(MR.strings.transcoding),
-                                                tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
+                                                tint = semanticColors.onWarningContainer,
                                                 modifier = Modifier.size(14.dp),
                                             )
                                         }
@@ -255,21 +255,8 @@ fun PlaybackStreamCard(
 
                                 PlaybackDeviceIcon(session)
 
-                                if (session.canTerminate) {
-                                    Box(
-                                        modifier =
-                                        Modifier
-                                            .size(24.dp)
-                                            .clip(CircleShape)
-                                            .then(
-                                                if (onTerminate != null) {
-                                                    Modifier.clickable(onClick = onTerminate)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
+                                if (session.canTerminate && onTerminate != null) {
+                                    IconButton(onClick = onTerminate) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
                                             contentDescription = mokoString(MR.strings.terminate),

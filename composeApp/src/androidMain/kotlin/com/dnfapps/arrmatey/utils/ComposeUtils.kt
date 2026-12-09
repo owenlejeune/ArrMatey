@@ -6,10 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.invoke
+import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 
 @Composable
 fun navigationBarBottomInset() = WindowInsets.navigationBars.getBottom(LocalDensity.current).dp()
+
+@Composable
+fun effectiveBottomInset(): Dp = maxOf(LocalFloatingBarBottomPadding.current, navigationBarBottomInset())
 
 @Composable
 fun Int.dp(): Dp {
