@@ -116,7 +116,7 @@ fun GridDownloadItem(
         border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                MaterialTheme.colorScheme.primaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceContainerHigh
             },
@@ -298,7 +298,7 @@ fun GridDownloadItem(
                     item.tags.forEach { tag ->
                         Surface(
                             shape = MaterialTheme.shapes.extraSmall,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         ) {
                             Text(
                                 text = tag,
@@ -313,7 +313,7 @@ fun GridDownloadItem(
 
             if (!isInSelectionMode && (onPause != null || onResume != null || onDelete != null)) {
                 Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -321,33 +321,29 @@ fun GridDownloadItem(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (item.status.isPaused && onResume != null) {
-                        IconButton(onClick = onResume, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = onResume) {
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = mokoString(MR.strings.resume),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
                             )
                         }
                     } else if (!item.status.isPaused && onPause != null) {
-                        IconButton(onClick = onPause, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = onPause) {
                             Icon(
                                 imageVector = Icons.Default.Pause,
                                 contentDescription = mokoString(MR.strings.pause),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
 
                     if (onDelete != null) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = onDelete) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = mokoString(MR.strings.delete),
                                 tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }

@@ -2,6 +2,7 @@ package com.dnfapps.arrmatey.ui.components.downloads
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Deselect
@@ -62,6 +63,8 @@ fun DownloadSelectionBottomBar(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDelete: () -> Unit,
+    showForceStart: Boolean = false,
+    onForceStart: (() -> Unit)? = null,
 ) {
     SelectionToolbarIconAction(
         icon = Icons.Default.Pause,
@@ -73,6 +76,13 @@ fun DownloadSelectionBottomBar(
         label = mokoString(MR.strings.resume),
         onClick = onResume,
     )
+    if (showForceStart && onForceStart != null) {
+        SelectionToolbarIconAction(
+            icon = Icons.Default.Bolt,
+            label = mokoString(MR.strings.force_start),
+            onClick = onForceStart,
+        )
+    }
     SelectionToolbarIconAction(
         icon = Icons.Default.Delete,
         label = mokoString(MR.strings.delete),

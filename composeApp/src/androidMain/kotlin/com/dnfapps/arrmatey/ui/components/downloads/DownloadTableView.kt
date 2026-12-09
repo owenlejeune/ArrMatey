@@ -161,7 +161,7 @@ fun DownloadTableView(
                             text = mokoString(MR.strings.actions),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(80.dp),
+                            modifier = Modifier.width(96.dp),
                         )
                     }
                 }
@@ -213,7 +213,7 @@ fun DownloadTableView(
                                 .fillMaxWidth()
                                 .background(
                                     if (isSelected) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                        MaterialTheme.colorScheme.primaryContainer
                                     } else {
                                         Color.Transparent
                                     },
@@ -349,44 +349,35 @@ fun DownloadTableView(
 
                             if (showActionsColumn) {
                                 Row(
-                                    modifier = Modifier.width(80.dp),
+                                    modifier = Modifier.width(96.dp),
                                     horizontalArrangement = Arrangement.End,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (item.status.isPaused) {
-                                        IconButton(
-                                            onClick = { onResume(item.id) },
-                                            modifier = Modifier.size(32.dp),
-                                        ) {
+                                        IconButton(onClick = { onResume(item.id) }) {
                                             Icon(
                                                 imageVector = Icons.Default.PlayArrow,
                                                 contentDescription = mokoString(MR.strings.resume),
-                                                modifier = Modifier.size(18.dp),
+                                                modifier = Modifier.size(20.dp),
                                                 tint = MaterialTheme.colorScheme.primary,
                                             )
                                         }
                                     } else {
-                                        IconButton(
-                                            onClick = { onPause(item.id) },
-                                            modifier = Modifier.size(32.dp),
-                                        ) {
+                                        IconButton(onClick = { onPause(item.id) }) {
                                             Icon(
                                                 imageVector = Icons.Default.Pause,
                                                 contentDescription = mokoString(MR.strings.pause),
-                                                modifier = Modifier.size(18.dp),
+                                                modifier = Modifier.size(20.dp),
                                                 tint = MaterialTheme.colorScheme.primary,
                                             )
                                         }
                                     }
 
-                                    IconButton(
-                                        onClick = { onDelete(item) },
-                                        modifier = Modifier.size(32.dp),
-                                    ) {
+                                    IconButton(onClick = { onDelete(item) }) {
                                         Icon(
                                             imageVector = Icons.Default.Delete,
                                             contentDescription = mokoString(MR.strings.delete),
-                                            modifier = Modifier.size(16.dp),
+                                            modifier = Modifier.size(18.dp),
                                             tint = MaterialTheme.colorScheme.error,
                                         )
                                     }
@@ -395,7 +386,7 @@ fun DownloadTableView(
                         }
 
                         HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                            color = MaterialTheme.colorScheme.outlineVariant,
                             modifier = Modifier.padding(horizontal = 8.dp),
                         )
                     }

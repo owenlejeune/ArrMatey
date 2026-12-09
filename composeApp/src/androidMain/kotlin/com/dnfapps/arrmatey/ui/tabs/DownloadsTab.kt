@@ -42,7 +42,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.window.core.layout.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
@@ -66,6 +67,7 @@ import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.error
 import com.dnfapps.arrmatey.shared.no_activity
+import com.dnfapps.arrmatey.shared.retry
 import com.dnfapps.arrmatey.shared.search_downloads
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
 import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
@@ -140,6 +142,7 @@ fun DownloadsTab(
     val isInSelectionMode by viewModel.selectionState.isInSelectionMode.collectAsStateWithLifecycle()
     val selectionCount by viewModel.selectionState.selectionCount.collectAsStateWithLifecycle()
     val selectedItems by viewModel.selectionState.selectedItems.collectAsStateWithLifecycle()
+    val canForceStartSelected by viewModel.canForceStartSelected.collectAsStateWithLifecycle()
 
     var deleteTarget by remember { mutableStateOf<DownloadItem?>(null) }
     var bulkDeleteTarget by remember { mutableStateOf(false) }
@@ -334,6 +337,12 @@ fun DownloadsTab(
                                 lastValidDetailItem.value = selectedItemForDetails
                             }
 
+                            val activeDownloadSort = when (sortState.sortBy) {
+                                SortBy.SessionUploaded -> DownloadSort.SESSION_UPLOADED
+                                SortBy.SessionDownloaded -> DownloadSort.SESSION_DOWNLOADED
+                                else -> DownloadSort.NAME
+                            }
+
                             if (supportsDualPanel && foldablePosture is FoldablePosture.Tabletop && showDetailsPanel) {
                                 Column(modifier = Modifier.fillMaxSize()) {
                                     Box(
@@ -350,6 +359,7 @@ fun DownloadsTab(
                                                 speedHistory = speedHistory[activeItem.id] ?: emptyList(),
                                                 onPause = { viewModel.pauseDownload(activeItem.id) },
                                                 onResume = { viewModel.resumeDownload(activeItem.id) },
+                                                onForceStart = { viewModel.forceStartDownload(activeItem.id) },
                                                 onDelete = { deleteTarget = activeItem },
                                                 onClose = { viewModel.selectItemForDetails(null) },
                                             )
@@ -365,6 +375,7 @@ fun DownloadsTab(
                                         DownloadItemsList(
                                             items = queueState.queueItems,
                                             layoutMode = effectiveLayoutMode,
+                                            activeSort = activeDownloadSort,
                                             selectedItems = selectedItems,
                                             selectedItemForDetails = selectedItemForDetails,
                                             isInSelectionMode = isInSelectionMode,
@@ -389,6 +400,7 @@ fun DownloadsTab(
                                         DownloadItemsList(
                                             items = queueState.queueItems,
                                             layoutMode = effectiveLayoutMode,
+                                            activeSort = activeDownloadSort,
                                             selectedItems = selectedItems,
                                             selectedItemForDetails = selectedItemForDetails,
                                             isInSelectionMode = isInSelectionMode,
@@ -433,6 +445,7 @@ fun DownloadsTab(
                                                     speedHistory = speedHistory[activeItem.id] ?: emptyList(),
                                                     onPause = { viewModel.pauseDownload(activeItem.id) },
                                                     onResume = { viewModel.resumeDownload(activeItem.id) },
+                                                    onForceStart = { viewModel.forceStartDownload(activeItem.id) },
                                                     onDelete = { deleteTarget = activeItem },
                                                     onClose = { viewModel.selectItemForDetails(null) },
                                                 )
@@ -444,6 +457,7 @@ fun DownloadsTab(
                                 DownloadItemsList(
                                     items = queueState.queueItems,
                                     layoutMode = effectiveLayoutMode,
+                                    activeSort = activeDownloadSort,
                                     selectedItems = selectedItems,
                                     selectedItemForDetails = selectedItemForDetails,
                                     isInSelectionMode = isInSelectionMode,
@@ -474,6 +488,8 @@ fun DownloadsTab(
                 onPause = { viewModel.pauseSelected() },
                 onResume = { viewModel.resumeSelected() },
                 onDelete = { bulkDeleteTarget = true },
+                showForceStart = canForceStartSelected,
+                onForceStart = { viewModel.forceStartSelected() },
             )
         }
 
@@ -485,6 +501,7 @@ fun DownloadsTab(
                     onDismiss = { viewModel.selectItemForDetails(null) },
                     onPause = { viewModel.pauseDownload(detailsItem.id) },
                     onResume = { viewModel.resumeDownload(detailsItem.id) },
+                    onForceStart = { viewModel.forceStartDownload(detailsItem.id) },
                     onDelete = {
                         viewModel.selectItemForDetails(null)
                         deleteTarget = detailsItem
@@ -521,6 +538,7 @@ fun DownloadsTab(
 private fun DownloadItemsList(
     items: List<DownloadItem>,
     layoutMode: DownloadLayoutMode,
+    activeSort: DownloadSort,
     selectedItems: Set<String>,
     selectedItemForDetails: DownloadItem?,
     isInSelectionMode: Boolean,
@@ -617,9 +635,20 @@ private fun DownloadItemsList(
                     DownloadLayoutMode.COMPACT -> {
                         CompactDownloadItem(
                             item = item,
-                            activeSort = DownloadSort.NAME,
+                            activeSort = activeSort,
                             isSelected = isSelected,
-                            onClick = { onSelectItemForDetails(item) },
+                            isInSelectionMode = isInSelectionMode,
+                            onLongClick = {
+                                onToggleSelection(item.id)
+                                onEnterSelectionMode()
+                            },
+                            onClick = {
+                                if (isInSelectionMode) {
+                                    onToggleSelection(item.id)
+                                } else {
+                                    onSelectItemForDetails(item)
+                                }
+                            },
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
                     }

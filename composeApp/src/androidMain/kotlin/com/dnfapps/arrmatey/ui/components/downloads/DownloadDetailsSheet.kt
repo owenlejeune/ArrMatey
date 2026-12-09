@@ -3,15 +3,21 @@ package com.dnfapps.arrmatey.ui.components.downloads
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +43,7 @@ import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsViewModel
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.close
 import com.dnfapps.arrmatey.shared.delete
+import com.dnfapps.arrmatey.shared.force_start
 import com.dnfapps.arrmatey.shared.pause
 import com.dnfapps.arrmatey.shared.resume
 import com.dnfapps.arrmatey.ui.components.downloads.details.FilesTabContent
@@ -56,6 +63,7 @@ fun DownloadDetailsSheet(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDelete: () -> Unit,
+    onForceStart: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: DownloadDetailsViewModel = koinViewModel(
         key = "${item.client.id}:${item.id}",
@@ -73,6 +81,7 @@ fun DownloadDetailsSheet(
             onPause = onPause,
             onResume = onResume,
             onDelete = onDelete,
+            onForceStart = onForceStart,
             viewModel = viewModel,
             modifier = Modifier
                 .fillMaxWidth()
@@ -90,6 +99,7 @@ fun DownloadDetailsContent(
     onResume: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    onForceStart: (() -> Unit)? = null,
     viewModel: DownloadDetailsViewModel = koinViewModel(
         key = "${item.client.id}:${item.id}",
         parameters = { parametersOf(item) },
@@ -131,7 +141,7 @@ fun DownloadDetailsContent(
         PrimaryScrollableTabRow(
             selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
             modifier = Modifier.fillMaxWidth(),
-            edgePadding = 16.dp,
+            edgePadding = 0.dp,
         ) {
             tabs.forEach { tab ->
                 Tab(
@@ -157,7 +167,7 @@ fun DownloadDetailsContent(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (item.status.isPaused) {
@@ -170,8 +180,30 @@ fun DownloadDetailsContent(
                 }
             }
 
-            OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
-                Text(mokoString(MR.strings.delete), color = MaterialTheme.colorScheme.error)
+            if (item.client.type.supportsForceStart && !item.status.isForced && onForceStart != null) {
+                FilledTonalButton(onClick = onForceStart, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = Icons.Default.Bolt,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = mokoString(MR.strings.force_start),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(mokoString(MR.strings.delete))
             }
         }
     }

@@ -17,6 +17,7 @@ enum class DownloadClientType(
     val website: String,
     val supportsExternalIp: Boolean = false,
     val supportsUpload: Boolean = true,
+    val supportsForceStart: Boolean = false,
 ) {
     SABnzbd(
         displayName = "SABnzbd",
@@ -48,6 +49,7 @@ enum class DownloadClientType(
         website = "https://www.qbittorrent.org/",
         supportsExternalIp = true,
         supportsUpload = true,
+        supportsForceStart = true,
     ),
     Deluge(
         displayName = "Deluge",
@@ -59,6 +61,7 @@ enum class DownloadClientType(
         website = "https://www.deluge-torrent.org/",
         supportsExternalIp = true,
         supportsUpload = true,
+        supportsForceStart = true,
     ),
     Transmission(
         displayName = "Transmission",
@@ -69,6 +72,7 @@ enum class DownloadClientType(
         github = "https://github.com/transmission/transmission",
         website = "https://transmissionbt.com/",
         supportsUpload = true,
+        supportsForceStart = true,
     ),
     RTorrent(
         displayName = "rTorrent",

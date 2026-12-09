@@ -151,6 +151,7 @@
     <string name="refresh">Refresh</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
+    <string name="force_start">Force Start</string>
     <string name="search_monitored">Search monitored</string>
     <string name="copy_link">Copy Link</string>
     <string name="api_key_in_browser">Open service settings to copy API key</string>

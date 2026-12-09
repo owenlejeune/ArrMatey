@@ -58,6 +58,22 @@ class QBittorrentClient(
 
     override suspend fun resumeDownload(ids: List<String>): NetworkResult<Unit> = authenticatedCall { postTorrentAction("api/v2/torrents/start", ids) }
 
+    override suspend fun forceStartDownload(ids: List<String>): NetworkResult<Unit> = authenticatedCall {
+        httpClient.safeCall {
+            post("api/v2/torrents/setForceStart") {
+                setBody(
+                    FormDataContent(
+                        Parameters.build {
+                            append("hashes", ids.joinToString("|"))
+                            append("value", "true")
+                        },
+                    ),
+                )
+            }
+            Unit
+        }
+    }
+
     override suspend fun deleteDownload(
         ids: List<String>,
         deleteFiles: Boolean,

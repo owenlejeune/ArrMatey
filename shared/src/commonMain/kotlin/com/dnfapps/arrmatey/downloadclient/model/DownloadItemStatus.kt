@@ -35,6 +35,9 @@ enum class DownloadItemStatus(
     val isPaused: Boolean
         get() = this == DownloadingPaused || this == UploadingPaused
 
+    val isForced: Boolean
+        get() = this == DownloadingForced || this == DownloadingMetadataForced || this == UploadingForced
+
     companion object {
         fun from(state: QBittorrentTorrentState) = when (state) {
             QBittorrentTorrentState.Error -> Error

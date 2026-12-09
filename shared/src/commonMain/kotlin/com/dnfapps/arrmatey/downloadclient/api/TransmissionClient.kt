@@ -115,6 +115,11 @@ class TransmissionClient(
         ids = ids,
     )
 
+    override suspend fun forceStartDownload(ids: List<String>): NetworkResult<Unit> = executeTorrentAction(
+        method = "torrent-start-now",
+        ids = ids,
+    )
+
     override suspend fun deleteDownload(
         ids: List<String>,
         deleteFiles: Boolean,

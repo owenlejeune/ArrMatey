@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueBundle
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueFilterState
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
 import com.dnfapps.arrmatey.downloadclient.usecase.DeleteDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.ForceStartDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.PauseDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ResumeDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientPreferencesUseCase
@@ -47,6 +48,7 @@ class DownloadQueueViewModel(
     private val downloadQueueService: DownloadQueueService,
     private val pauseDownloadUseCase: PauseDownloadUseCase,
     private val resumeDownloadUseCase: ResumeDownloadUseCase,
+    private val forceStartDownloadUseCase: ForceStartDownloadUseCase,
     private val deleteDownloadUseCase: DeleteDownloadUseCase,
     private val updateDownloadClientPreferencesUseCase: UpdateDownloadClientPreferencesUseCase,
     observeDownloadClientPreferencesUseCase: ObserveDownloadClientPreferencesUseCase,
@@ -118,6 +120,20 @@ class DownloadQueueViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null,
+        )
+
+    val canForceStartSelected: StateFlow<Boolean> =
+        combine(
+            selectionState.selectedItems,
+            downloadQueueState,
+        ) { selectedIds, state ->
+            selectedIds.isNotEmpty() && state.queueItems.any {
+                selectedIds.contains(it.id) && it.client.type.supportsForceStart
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
         )
 
     private val _commandState = MutableStateFlow<DownloadClientCommandState>(DownloadClientCommandState.Initial)
@@ -232,6 +248,12 @@ class DownloadQueueViewModel(
         }
     }
 
+    fun forceStartDownload(id: String) {
+        runSingleItemOp(id) { clientId ->
+            forceStartDownloadUseCase(clientId, listOf(id))
+        }
+    }
+
     fun deleteDownload(
         id: String,
         deleteFiles: Boolean,
@@ -304,11 +326,22 @@ class DownloadQueueViewModel(
         runBulkOp { clientId, ids -> resumeDownloadUseCase(clientId, ids) }
     }
 
+    fun forceStartSelected() {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsForceStart },
+        ) { clientId, ids ->
+            forceStartDownloadUseCase(clientId, ids)
+        }
+    }
+
     fun deleteSelected(deleteFiles: Boolean) {
         runBulkOp { clientId, ids -> deleteDownloadUseCase(clientId, ids, deleteFiles) }
     }
 
-    private fun runBulkOp(op: (clientId: Long, ids: List<String>) -> Flow<OperationStatus>) {
+    private fun runBulkOp(
+        itemFilter: (DownloadItem) -> Boolean = { true },
+        op: (clientId: Long, ids: List<String>) -> Flow<OperationStatus>,
+    ) {
         viewModelScope.launch {
             val selectedIds = selectionState.selectedItems.value
             if (selectedIds.isEmpty()) return@launch
@@ -316,7 +349,9 @@ class DownloadQueueViewModel(
             val itemsById = downloadQueueState.value.queueItems.associateBy { it.id }
             val idsByClient =
                 selectedIds
-                    .mapNotNull { id -> itemsById[id]?.let { it.client.id to id } }
+                    .mapNotNull { id ->
+                        itemsById[id]?.takeIf(itemFilter)?.let { it.client.id to id }
+                    }
                     .groupBy({ it.first }, { it.second })
 
             if (idsByClient.isEmpty()) {

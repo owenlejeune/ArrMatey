@@ -18,6 +18,9 @@ interface DownloadClientApi {
 
     suspend fun resumeDownload(ids: List<String>): NetworkResult<Unit>
 
+    suspend fun forceStartDownload(ids: List<String>): NetworkResult<Unit> =
+        NetworkResult.Error(message = "Force start is not supported for this client")
+
     suspend fun deleteDownload(
         ids: List<String>,
         deleteFiles: Boolean,
