@@ -9,8 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.downloadclient.state.DownloadClientCommandState
-import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.confirm
+import com.dnfapps.arrmatey.shared.delete_files
+import com.dnfapps.arrmatey.shared.no
+import com.dnfapps.arrmatey.shared.remove_download_generic
+import com.dnfapps.arrmatey.shared.remove_download_named
+import com.dnfapps.arrmatey.shared.remove_downloads_count
+import com.dnfapps.arrmatey.shared.yes
 import com.dnfapps.arrmatey.ui.components.LabelledCheckbox
 import com.dnfapps.arrmatey.ui.components.sheets.ArrDestructiveConfirmationSheet
 import com.dnfapps.arrmatey.utils.mokoString
@@ -22,10 +28,18 @@ fun DeleteDownloadDialog(
     commandState: DownloadClientCommandState,
     onDismiss: () -> Unit,
     onConfirm: (Boolean) -> Unit,
+    itemName: String? = null,
+    selectedCount: Int? = null,
     preferencesStore: PreferencesStore = koinInject(),
 ) {
     val savedDeleteFiles by preferencesStore.downloadDeleteFiles.collectAsStateWithLifecycle(false)
     var deleteFiles by remember(savedDeleteFiles) { mutableStateOf(savedDeleteFiles) }
+
+    val confirmationText = when {
+        !itemName.isNullOrBlank() -> mokoString(MR.strings.remove_download_named, itemName)
+        selectedCount != null && selectedCount > 0 -> mokoString(MR.strings.remove_downloads_count, selectedCount)
+        else -> mokoString(MR.strings.remove_download_generic)
+    }
 
     ArrDestructiveConfirmationSheet(
         onDismissRequest = onDismiss,
@@ -34,7 +48,7 @@ fun DeleteDownloadDialog(
             onConfirm(deleteFiles)
         },
         title = mokoString(MR.strings.confirm),
-        text = "Remove this download?",
+        text = confirmationText,
         confirmText = mokoString(MR.strings.yes),
         dismissText = mokoString(MR.strings.no),
         confirmEnabled = commandState !is DownloadClientCommandState.Loading,

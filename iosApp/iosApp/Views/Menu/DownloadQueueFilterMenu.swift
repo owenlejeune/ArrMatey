@@ -6,6 +6,7 @@ struct DownloadQueueFilterMenu: View {
     @Binding var sortBy: SortBy
     @Binding var sortOrder: Shared.SortOrder
     @Binding var layoutMode: DownloadLayoutMode
+    @Binding var groupByMode: DownloadGroupByMode
 
     let availableTags: [String]
     let onToggleStatus: (DownloadItemStatus) -> Void
@@ -131,6 +132,18 @@ struct DownloadQueueFilterMenu: View {
                     }
                 } label: {
                     Label(MR.strings().layout_mode.localized(), systemImage: "rectangle.grid.2x2")
+                }
+
+                Menu {
+                    ForEach(DownloadGroupByMode.allCases, id: \.self) { mode in
+                        Button {
+                            groupByMode = mode
+                        } label: {
+                            Label(mode.resource.localized(), systemImage: groupByMode == mode ? "checkmark" : "")
+                        }
+                    }
+                } label: {
+                    Label(MR.strings().group_by.localized(), systemImage: "square.stack.3d.up")
                 }
             }
 

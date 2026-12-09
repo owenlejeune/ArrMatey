@@ -19,9 +19,12 @@ class DownloadQueueViewModelS: ObservableObject {
     @Published private(set) var isInSelectionMode: Bool = false
     @Published private(set) var selectionCount: Int32 = 0
     @Published private(set) var selectedItems: Set<String> = []
+    @Published private(set) var canForceStartSelected: Bool = false
     @Published private(set) var selectedItem: DownloadItem? = nil
     @Published private(set) var layoutMode: DownloadLayoutMode = .standard
-    @Published private(set) var speedHistory: [String: [Pair<KotlinLong, KotlinLong>]] = [:]
+    @Published private(set) var groupByMode: DownloadGroupByMode = .none
+    @Published private(set) var groupedQueueItems: [DownloadItemGroup] = []
+    @Published private(set) var speedHistory: [String: [KotlinPair<KotlinLong, KotlinLong>]] = [:]
 
     init() {
         self.viewModel = KoinBridge.shared.getDownloadQueueViewModel()
@@ -55,10 +58,17 @@ class DownloadQueueViewModelS: ObservableObject {
         viewModel.selectionState.selectedItems.observeAsync(on: self) { owner, items in
             owner.selectedItems = Set(items.compactMap { $0 as? String })
         }
+        viewModel.canForceStartSelected.observeAsync(on: self) { owner, canForce in
+            owner.canForceStartSelected = canForce.boolValue
+        }
         viewModel.selectedItem.observeAsync(on: self, to: \.selectedItem)
         viewModel.layoutMode.observeAsync(on: self, to: \.layoutMode)
+        viewModel.groupByMode.observeAsync(on: self, to: \.groupByMode)
+        viewModel.groupedQueueItems.observeAsync(on: self) { owner, groups in
+            owner.groupedQueueItems = groups
+        }
         viewModel.speedHistory.observeAsync(on: self) { owner, map in
-            owner.speedHistory = map as? [String: [Pair<KotlinLong, KotlinLong>]] ?? [:]
+            owner.speedHistory = map as? [String: [KotlinPair<KotlinLong, KotlinLong>]] ?? [:]
         }
     }
 
@@ -80,6 +90,10 @@ class DownloadQueueViewModelS: ObservableObject {
 
     func resumeDownload(_ id: String) {
         viewModel.resumeDownload(id: id)
+    }
+
+    func forceStartDownload(_ id: String) {
+        viewModel.forceStartDownload(id: id)
     }
 
     func deleteDownload(_ id: String, deleteFiles: Bool) {
@@ -120,6 +134,10 @@ class DownloadQueueViewModelS: ObservableObject {
 
     func resumeSelected() {
         viewModel.resumeSelected()
+    }
+
+    func forceStartSelected() {
+        viewModel.forceStartSelected()
     }
 
     func deleteSelected(deleteFiles: Bool) {

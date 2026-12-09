@@ -23,10 +23,15 @@ import com.dnfapps.arrmatey.extensions.orderedSortedWith
 import com.dnfapps.arrmatey.instances.usecase.ObserveDownloadClientPreferencesUseCase
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.active
 import com.dnfapps.arrmatey.shared.download_item_no_longer_available
+import com.dnfapps.arrmatey.shared.inactive
 import com.dnfapps.arrmatey.shared.no_items_available_for_action
+import com.dnfapps.arrmatey.shared.no_tracker
 import com.dnfapps.arrmatey.shared.operation_failed
+import com.dnfapps.arrmatey.shared.uncategorized
 import com.dnfapps.arrmatey.utils.MultiSelectState
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
@@ -156,6 +161,18 @@ class DownloadQueueViewModel(
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = DownloadGroupByMode.NONE,
             )
+
+    val groupedQueueItems: StateFlow<List<DownloadItemGroup>> =
+        combine(
+            downloadQueueState,
+            groupByMode,
+        ) { queueBundle, mode ->
+            applyGrouping(mode, queueBundle.queueItems)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList(),
+        )
 
     private val _selectedItemForDetails = MutableStateFlow<DownloadItem?>(null)
     val selectedItemForDetails: StateFlow<DownloadItem?> = _selectedItemForDetails.asStateFlow()
@@ -511,6 +528,76 @@ class DownloadQueueViewModel(
             )
     }
 
+    private fun applyGrouping(
+        mode: DownloadGroupByMode,
+        items: List<DownloadItem>,
+    ): List<DownloadItemGroup> {
+        if (items.isEmpty() || mode == DownloadGroupByMode.NONE) {
+            return if (items.isEmpty()) emptyList() else listOf(DownloadItemGroup("all", null, null, items))
+        }
+        return when (mode) {
+            DownloadGroupByMode.NONE -> listOf(DownloadItemGroup("all", null, null, items))
+            DownloadGroupByMode.CATEGORY -> {
+                items
+                    .groupBy { it.category.ifBlank { "" } }
+                    .entries
+                    .sortedWith(compareBy<Map.Entry<String, List<DownloadItem>>> { it.key.isEmpty() }.thenBy { it.key })
+                    .map { (cat, groupItems) ->
+                        DownloadItemGroup(
+                            key = "cat:$cat",
+                            label = cat.ifEmpty { null },
+                            labelResource = if (cat.isEmpty()) MR.strings.uncategorized else null,
+                            items = groupItems,
+                        )
+                    }
+            }
+            DownloadGroupByMode.STATUS -> {
+                items
+                    .groupBy { it.status }
+                    .entries
+                    .sortedBy { it.key.ordinal }
+                    .map { (status, groupItems) ->
+                        DownloadItemGroup(
+                            key = "status:${status.name}",
+                            label = null,
+                            labelResource = status.resource,
+                            items = groupItems,
+                        )
+                    }
+            }
+            DownloadGroupByMode.TRACKER -> {
+                items
+                    .groupBy { it.tracker?.takeIf { t -> t.isNotBlank() } ?: "" }
+                    .entries
+                    .sortedWith(compareBy<Map.Entry<String, List<DownloadItem>>> { it.key.isEmpty() }.thenBy { it.key })
+                    .map { (tracker, groupItems) ->
+                        DownloadItemGroup(
+                            key = "tracker:$tracker",
+                            label = tracker.ifEmpty { null },
+                            labelResource = if (tracker.isEmpty()) MR.strings.no_tracker else null,
+                            items = groupItems,
+                        )
+                    }
+            }
+            DownloadGroupByMode.SESSION_ACTIVITY -> {
+                val (activeItems, inactiveItems) = items.partition { item ->
+                    item.downloadSpeed > 0L ||
+                        item.uploadSpeed > 0L ||
+                        (item.downloadedSession ?: 0L) > 0L ||
+                        (item.uploadedSession ?: 0L) > 0L
+                }
+                buildList {
+                    if (activeItems.isNotEmpty()) {
+                        add(DownloadItemGroup("activity:active", null, MR.strings.active, activeItems))
+                    }
+                    if (inactiveItems.isNotEmpty()) {
+                        add(DownloadItemGroup("activity:inactive", null, MR.strings.inactive, inactiveItems))
+                    }
+                }
+            }
+        }
+    }
+
     private fun safeSavePreference(transform: (DownloadQueueSortState) -> DownloadQueueSortState) {
         viewModelScope.launch {
             val updated = transform(sortState.value)
@@ -518,3 +605,10 @@ class DownloadQueueViewModel(
         }
     }
 }
+
+data class DownloadItemGroup(
+    val key: String,
+    val label: String?,
+    val labelResource: StringResource?,
+    val items: List<DownloadItem>,
+)

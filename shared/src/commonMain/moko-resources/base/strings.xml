@@ -1068,6 +1068,12 @@
     <string name="group_by">Group By</string>
     <string name="group_none">None</string>
     <string name="group_session_activity">Session Activity</string>
+    <string name="uncategorized">Uncategorized</string>
+    <string name="no_tracker">No Tracker</string>
+    <string name="inactive">Inactive</string>
+    <string name="remove_download_generic">Remove this download?</string>
+    <string name="remove_download_named">Remove \"%s\"?</string>
+    <string name="remove_downloads_count">Remove %d selected downloads?</string>
     <string name="trackers">Trackers</string>
     <string name="peers">Peers</string>
     <string name="http_sources">HTTP Sources</string>

@@ -3,20 +3,32 @@ import SwiftUI
 
 struct DownloadDetailsView: View {
     let item: DownloadItem
-    let speedHistory: [Pair<KotlinLong, KotlinLong>]
+    let speedHistory: [KotlinPair<KotlinLong, KotlinLong>]
     let onClose: (() -> Void)?
+    let onPause: (() -> Void)?
+    let onResume: (() -> Void)?
+    let onForceStart: (() -> Void)?
+    let onDelete: (() -> Void)?
 
     @StateObject private var viewModel: DownloadDetailsViewModelS
     @State private var selectedTab: DownloadDetailsTab = .overview
 
     init(
         item: DownloadItem,
-        speedHistory: [Pair<KotlinLong, KotlinLong>] = [],
-        onClose: (() -> Void)? = nil
+        speedHistory: [KotlinPair<KotlinLong, KotlinLong>] = [],
+        onClose: (() -> Void)? = nil,
+        onPause: (() -> Void)? = nil,
+        onResume: (() -> Void)? = nil,
+        onForceStart: (() -> Void)? = nil,
+        onDelete: (() -> Void)? = nil
     ) {
         self.item = item
         self.speedHistory = speedHistory
         self.onClose = onClose
+        self.onPause = onPause
+        self.onResume = onResume
+        self.onForceStart = onForceStart
+        self.onDelete = onDelete
         _viewModel = StateObject(wrappedValue: DownloadDetailsViewModelS(item: item))
     }
 
@@ -40,6 +52,37 @@ struct DownloadDetailsView: View {
                     .lineLimit(2)
 
                 Spacer()
+
+                if onPause != nil || onResume != nil || onForceStart != nil || onDelete != nil {
+                    Menu {
+                        if item.status.isPaused, let onResume = onResume {
+                            Button(action: onResume) {
+                                Label(MR.strings().resume.localized(), systemImage: "play.fill")
+                            }
+                        } else if !item.status.isPaused, let onPause = onPause {
+                            Button(action: onPause) {
+                                Label(MR.strings().pause.localized(), systemImage: "pause.fill")
+                            }
+                        }
+
+                        if item.client.type.supportsForceStart && !item.status.isForced, let onForceStart = onForceStart {
+                            Button(action: onForceStart) {
+                                Label(MR.strings().force_start.localized(), systemImage: "bolt.fill")
+                            }
+                        }
+
+                        if let onDelete = onDelete {
+                            Divider()
+                            Button(role: .destructive, action: onDelete) {
+                                Label(MR.strings().delete.localized(), systemImage: "trash")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.title3)
+                    }
+                    .accessibilityLabel(MR.strings().more_options.localized())
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 16)
@@ -97,6 +140,25 @@ struct DownloadDetailsView: View {
                 Text(item.status.resource.localized())
                     .font(.subheadline.bold())
                     .foregroundColor(.accentColor)
+
+                if speedHistory.count >= 2 {
+                    SpeedSparklineView(
+                        speedHistory: speedHistory,
+                        supportsUpload: item.client.type.supportsUpload
+                    )
+                    .padding(.top, 4)
+
+                    HStack(spacing: 12) {
+                        Text("↓ \(item.downloadSpeed.bytesAsFileSizeString())/s")
+                            .font(.caption)
+                            .foregroundColor(.accentColor)
+                        if item.client.type.supportsUpload {
+                            Text("↑ \(item.uploadSpeed.bytesAsFileSizeString())/s")
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                        }
+                    }
+                }
             }
             .padding(16)
             .background(Color(uiColor: .secondarySystemGroupedBackground))
@@ -280,5 +342,42 @@ struct DownloadDetailsView: View {
                 }
             }
         }
+    }
+}
+
+private struct SpeedSparklineView: View {
+    let speedHistory: [KotlinPair<KotlinLong, KotlinLong>]
+    let supportsUpload: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let dlValues = speedHistory.map { Double($0.first?.int64Value ?? 0) }
+            let ulValues = speedHistory.map { Double($0.second?.int64Value ?? 0) }
+            let maxVal = max(dlValues.max() ?? 0, supportsUpload ? (ulValues.max() ?? 0) : 0, 1.0)
+
+            let buildPath: ([Double]) -> Path? = { values in
+                guard values.count >= 2 else { return nil }
+                var path = Path()
+                let stepX = size.width / CGFloat(values.count - 1)
+                for (index, value) in values.enumerated() {
+                    let x = CGFloat(index) * stepX
+                    let y = size.height - (CGFloat(value / maxVal) * (size.height - 4) + 2)
+                    if index == 0 {
+                        path.move(to: CGPoint(x: x, y: y))
+                    } else {
+                        path.addLine(to: CGPoint(x: x, y: y))
+                    }
+                }
+                return path
+            }
+
+            if supportsUpload, let ulPath = buildPath(ulValues) {
+                context.stroke(ulPath, with: .color(.orange), lineWidth: 2)
+            }
+            if let dlPath = buildPath(dlValues) {
+                context.stroke(dlPath, with: .color(.accentColor), lineWidth: 2)
+            }
+        }
+        .frame(height: 44)
     }
 }

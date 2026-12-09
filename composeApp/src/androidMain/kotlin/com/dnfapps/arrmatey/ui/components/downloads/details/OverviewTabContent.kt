@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
+import com.dnfapps.arrmatey.entensions.ARROW_DOWN
+import com.dnfapps.arrmatey.entensions.ARROW_UP
 import com.dnfapps.arrmatey.model.InfoItem
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.added_on_label
@@ -47,12 +50,14 @@ import com.dnfapps.arrmatey.shared.total_size
 import com.dnfapps.arrmatey.shared.transfer
 import com.dnfapps.arrmatey.shared.yes
 import com.dnfapps.arrmatey.ui.components.InfoArea
+import com.dnfapps.arrmatey.ui.components.downloads.SpeedSparklineCanvas
 import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
 fun OverviewTabContent(
     item: DownloadItem,
     details: DownloadItemDetails?,
+    speedHistory: List<Pair<Long, Long>> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -100,6 +105,29 @@ fun OverviewTabContent(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                 )
+
+                if (speedHistory.size >= 2) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SpeedSparklineCanvas(speedHistory = speedHistory)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "$ARROW_DOWN ${item.downloadSpeed.bytesAsFileSizeString()}/s",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        if (item.client.type.supportsUpload) {
+                            Text(
+                                text = "$ARROW_UP ${item.uploadSpeed.bytesAsFileSizeString()}/s",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                    }
+                }
             }
         }
 
