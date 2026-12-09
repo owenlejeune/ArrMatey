@@ -114,6 +114,8 @@ class TracearrTabNavigator : BaseNavigator<NavKey>(TracearrScreen.Main)
 
 class MediaServerLibraryTabNavigator : BaseNavigator<NavKey>(MediaServerLibraryScreen.Library)
 
+class DownloadsTabNavigator : BaseNavigator<DownloadsScreen>(DownloadsScreen.List)
+
 /**
  * Shared media navigation extensions.
  */

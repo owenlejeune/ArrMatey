@@ -241,3 +241,12 @@ sealed interface TracearrScreen : NavKey {
 sealed interface MediaServerLibraryScreen : NavKey {
     data object Library : MediaServerLibraryScreen
 }
+
+sealed interface DownloadsScreen : NavKey {
+    data object List : DownloadsScreen
+
+    data class Details(
+        val clientId: Long,
+        val itemId: String,
+    ) : DownloadsScreen
+}

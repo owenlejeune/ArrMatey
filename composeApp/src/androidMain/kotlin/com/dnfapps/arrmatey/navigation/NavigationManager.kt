@@ -28,6 +28,7 @@ class NavigationManager(
     val dashboard: DashboardTabNavigator,
     val bazarr: BazarrTabNavigator,
     val tracearr: TracearrTabNavigator,
+    val downloads: DownloadsTabNavigator = DownloadsTabNavigator(),
     private val appState: AppState,
     private val tabManager: TabManager,
     private val instanceRepository: InstanceRepository,

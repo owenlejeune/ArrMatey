@@ -130,14 +130,14 @@ struct DownloadsTab: View {
         } message: {
             Text(deleteConfirmationMessage)
         }
-        .sheet(item: Binding(
+        .navigationDestination(item: Binding(
             get: { horizontalSizeClass == .regular ? nil : detailsItem },
             set: { detailsItem = $0 }
         )) { item in
             DownloadDetailsView(
                 item: item,
                 speedHistory: viewModel.speedHistory[item.id] ?? [],
-                onClose: { detailsItem = nil },
+                onClose: nil,
                 onPause: { viewModel.pauseDownload(item.id) },
                 onResume: { viewModel.resumeDownload(item.id) },
                 onForceStart: { viewModel.forceStartDownload(item.id) },
