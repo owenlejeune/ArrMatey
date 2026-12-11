@@ -8,6 +8,9 @@ struct DownloadDetailsView: View {
     let onPause: (() -> Void)?
     let onResume: (() -> Void)?
     let onForceStart: (() -> Void)?
+    let onRecheck: (() -> Void)?
+    let onReannounce: (() -> Void)?
+    let onQueuePriority: ((DownloadQueueAction) -> Void)?
     let onDelete: (() -> Void)?
 
     @StateObject private var viewModel: DownloadDetailsViewModelS
@@ -20,6 +23,9 @@ struct DownloadDetailsView: View {
         onPause: (() -> Void)? = nil,
         onResume: (() -> Void)? = nil,
         onForceStart: (() -> Void)? = nil,
+        onRecheck: (() -> Void)? = nil,
+        onReannounce: (() -> Void)? = nil,
+        onQueuePriority: ((DownloadQueueAction) -> Void)? = nil,
         onDelete: (() -> Void)? = nil
     ) {
         self.item = item
@@ -28,6 +34,9 @@ struct DownloadDetailsView: View {
         self.onPause = onPause
         self.onResume = onResume
         self.onForceStart = onForceStart
+        self.onRecheck = onRecheck
+        self.onReannounce = onReannounce
+        self.onQueuePriority = onQueuePriority
         self.onDelete = onDelete
         _viewModel = StateObject(wrappedValue: DownloadDetailsViewModelS(item: item))
     }
@@ -53,28 +62,57 @@ struct DownloadDetailsView: View {
 
                 Spacer()
 
-                if onPause != nil || onResume != nil || onForceStart != nil || onDelete != nil {
+                if onPause != nil || onResume != nil || onForceStart != nil || onRecheck != nil || onReannounce != nil || onQueuePriority != nil || onDelete != nil {
                     Menu {
-                        if item.status.isPaused, let onResume = onResume {
-                            Button(action: onResume) {
-                                Label(MR.strings().resume.localized(), systemImage: "play.fill")
+                        Section {
+                            if item.status.isPaused, let onResume = onResume {
+                                Button(action: onResume) {
+                                    Label(MR.strings().resume.localized(), systemImage: "play.fill")
+                                }
+                            } else if !item.status.isPaused, let onPause = onPause {
+                                Button(action: onPause) {
+                                    Label(MR.strings().pause.localized(), systemImage: "pause.fill")
+                                }
                             }
-                        } else if !item.status.isPaused, let onPause = onPause {
-                            Button(action: onPause) {
-                                Label(MR.strings().pause.localized(), systemImage: "pause.fill")
+
+                            if item.client.type.supportsForceStart && !item.status.isForced, let onForceStart = onForceStart {
+                                Button(action: onForceStart) {
+                                    Label(MR.strings().force_start.localized(), systemImage: "bolt.fill")
+                                }
+                            }
+
+                            if item.client.type.supportsRecheck, let onRecheck = onRecheck {
+                                Button(action: onRecheck) {
+                                    Label(MR.strings().recheck.localized(), systemImage: "arrow.triangle.2.circlepath")
+                                }
+                            }
+
+                            if item.client.type.supportsReannounce, let onReannounce = onReannounce {
+                                Button(action: onReannounce) {
+                                    Label(MR.strings().reannounce.localized(), systemImage: "antenna.radiowaves.left.and.right")
+                                }
                             }
                         }
 
-                        if item.client.type.supportsForceStart && !item.status.isForced, let onForceStart = onForceStart {
-                            Button(action: onForceStart) {
-                                Label(MR.strings().force_start.localized(), systemImage: "bolt.fill")
+                        if item.client.type.supportsQueuePriority, let onQueuePriority = onQueuePriority {
+                            Menu {
+                                ForEach(DownloadQueueAction.allCases, id: \.self) { action in
+                                    Button {
+                                        onQueuePriority(action)
+                                    } label: {
+                                        Text(action.resource.localized())
+                                    }
+                                }
+                            } label: {
+                                Label(MR.strings().queue_priority.localized(), systemImage: "list.number")
                             }
                         }
 
                         if let onDelete = onDelete {
-                            Divider()
-                            Button(role: .destructive, action: onDelete) {
-                                Label(MR.strings().delete.localized(), systemImage: "trash")
+                            Section {
+                                Button(role: .destructive, action: onDelete) {
+                                    Label(MR.strings().delete.localized(), systemImage: "trash")
+                                }
                             }
                         }
                     } label: {

@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
 import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.networking.NetworkResult
@@ -33,6 +34,8 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.put
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -119,6 +122,50 @@ class TransmissionClient(
         method = "torrent-start-now",
         ids = ids,
     )
+
+    override suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> = executeTorrentAction(
+        method = "torrent-verify",
+        ids = ids,
+    )
+
+    override suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> = executeTorrentAction(
+        method = "torrent-reannounce",
+        ids = ids,
+    )
+
+    override suspend fun setQueuePriority(
+        ids: List<String>,
+        action: DownloadQueueAction,
+    ): NetworkResult<Unit> {
+        val method = when (action) {
+            DownloadQueueAction.TOP -> "queue-move-top"
+            DownloadQueueAction.UP -> "queue-move-up"
+            DownloadQueueAction.DOWN -> "queue-move-down"
+            DownloadQueueAction.BOTTOM -> "queue-move-bottom"
+        }
+        return executeTorrentAction(method = method, ids = ids)
+    }
+
+    override suspend fun addDownload(
+        urlOrMagnet: String?,
+        fileBytes: ByteArray?,
+        fileName: String?,
+        category: String?,
+        savePath: String?,
+        paused: Boolean,
+    ): NetworkResult<Unit> {
+        val arguments = buildJsonObject {
+            urlOrMagnet?.takeIf { it.isNotBlank() }?.let { put("filename", it) }
+            fileBytes?.let { put("metainfo", Base64.encode(it)) }
+            savePath?.takeIf { it.isNotBlank() }?.let { put("download-dir", it) }
+            put("paused", paused)
+        }
+        return when (val result = executeTransmissionRequest<JsonObject>(method = "torrent-add", arguments = arguments)) {
+            is NetworkResult.Success -> NetworkResult.Success(Unit)
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> result
+        }
+    }
 
     override suspend fun deleteDownload(
         ids: List<String>,

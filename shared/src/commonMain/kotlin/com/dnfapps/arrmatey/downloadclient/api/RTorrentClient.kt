@@ -70,6 +70,42 @@ class RTorrentClient(
         return executeTorrentAction(METHOD_START, ids)
     }
 
+    override suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> {
+        if (ids.isEmpty()) return NetworkResult.Success(Unit)
+        return executeTorrentAction(METHOD_CHECK_HASH, ids)
+    }
+
+    override suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> {
+        if (ids.isEmpty()) return NetworkResult.Success(Unit)
+        return executeTorrentAction(METHOD_TRACKER_ANNOUNCE, ids)
+    }
+
+    override suspend fun addDownload(
+        urlOrMagnet: String?,
+        fileBytes: ByteArray?,
+        fileName: String?,
+        category: String?,
+        savePath: String?,
+        paused: Boolean,
+    ): NetworkResult<Unit> {
+        val result = when {
+            fileBytes != null -> {
+                val method = if (paused) METHOD_LOAD_RAW_VERBOSE else METHOD_LOAD_RAW_START_VERBOSE
+                call(method, listOf("", fileBytes))
+            }
+            !urlOrMagnet.isNullOrBlank() -> {
+                val method = if (paused) METHOD_LOAD_VERBOSE else METHOD_LOAD_START_VERBOSE
+                call(method, listOf("", urlOrMagnet))
+            }
+            else -> return NetworkResult.Error(message = "No URL, magnet, or file provided")
+        }
+        return when (result) {
+            is NetworkResult.Success -> NetworkResult.Success(Unit)
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> result
+        }
+    }
+
     override suspend fun deleteDownload(ids: List<String>, deleteFiles: Boolean): NetworkResult<Unit> {
         if (ids.isEmpty()) return NetworkResult.Success(Unit)
         return executeTorrentAction(METHOD_ERASE, ids)

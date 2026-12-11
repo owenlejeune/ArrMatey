@@ -5,4 +5,7 @@ enum class NzbgetEditQueueAction(val value: String) {
     GroupResume("GroupResume"),
     GroupDelete("GroupDelete"),
     GroupParkDelete("GroupParkDelete"),
+    GroupMoveTop("GroupMoveTop"),
+    GroupMoveBottom("GroupMoveBottom"),
+    GroupMoveOffset("GroupMoveOffset"),
 }

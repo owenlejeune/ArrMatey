@@ -18,6 +18,9 @@ enum class DownloadClientType(
     val supportsExternalIp: Boolean = false,
     val supportsUpload: Boolean = true,
     val supportsForceStart: Boolean = false,
+    val supportsRecheck: Boolean = false,
+    val supportsReannounce: Boolean = false,
+    val supportsQueuePriority: Boolean = false,
 ) {
     SABnzbd(
         displayName = "SABnzbd",
@@ -28,6 +31,7 @@ enum class DownloadClientType(
         github = "https://github.com/sabnzbd/sabnzbd",
         website = "https://sabnzbd.org/",
         supportsUpload = false,
+        supportsQueuePriority = true,
     ),
     NZBGet(
         displayName = "NZBGet",
@@ -38,6 +42,7 @@ enum class DownloadClientType(
         github = "https://github.com/nzbget-ng/nzbget",
         website = "https://nzbget.com/",
         supportsUpload = false,
+        supportsQueuePriority = true,
     ),
     QBittorrent(
         displayName = "qBittorrent",
@@ -50,6 +55,9 @@ enum class DownloadClientType(
         supportsExternalIp = true,
         supportsUpload = true,
         supportsForceStart = true,
+        supportsRecheck = true,
+        supportsReannounce = true,
+        supportsQueuePriority = true,
     ),
     Deluge(
         displayName = "Deluge",
@@ -61,7 +69,9 @@ enum class DownloadClientType(
         website = "https://www.deluge-torrent.org/",
         supportsExternalIp = true,
         supportsUpload = true,
-        supportsForceStart = true,
+        supportsRecheck = true,
+        supportsReannounce = true,
+        supportsQueuePriority = true,
     ),
     Transmission(
         displayName = "Transmission",
@@ -73,6 +83,9 @@ enum class DownloadClientType(
         website = "https://transmissionbt.com/",
         supportsUpload = true,
         supportsForceStart = true,
+        supportsRecheck = true,
+        supportsReannounce = true,
+        supportsQueuePriority = true,
     ),
     RTorrent(
         displayName = "rTorrent",
@@ -82,6 +95,8 @@ enum class DownloadClientType(
         tabIcon = MR.images.rtorrent_tab,
         github = "https://github.com/rakshasa/rtorrent",
         website = "https://rakshasa.github.io/rtorrent/",
+        supportsRecheck = true,
+        supportsReannounce = true,
     ),
     ;
 

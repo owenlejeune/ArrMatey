@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,6 +66,8 @@ fun DownloadSelectionBottomBar(
     onDelete: () -> Unit,
     showForceStart: Boolean = false,
     onForceStart: (() -> Unit)? = null,
+    showRecheck: Boolean = false,
+    onRecheck: (() -> Unit)? = null,
 ) {
     SelectionToolbarIconAction(
         icon = Icons.Default.Pause,
@@ -81,6 +84,13 @@ fun DownloadSelectionBottomBar(
             icon = Icons.Default.Bolt,
             label = mokoString(MR.strings.force_start),
             onClick = onForceStart,
+        )
+    }
+    if (showRecheck && onRecheck != null) {
+        SelectionToolbarIconAction(
+            icon = Icons.Default.Sync,
+            label = mokoString(MR.strings.recheck),
+            onClick = onRecheck,
         )
     }
     SelectionToolbarIconAction(

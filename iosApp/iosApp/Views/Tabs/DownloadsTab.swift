@@ -11,6 +11,7 @@ struct DownloadsTab: View {
     @State private var deleteTarget: DownloadItem? = nil
     @State private var deleteId: String? = nil
     @State private var showDeleteConfirm: Bool = false
+    @State private var showAddDownloadSheet: Bool = false
     @State private var detailsItem: DownloadItem? = nil
     @State private var searchQuery: String = ""
     @State private var toastMessage: String? = nil
@@ -51,6 +52,9 @@ struct DownloadsTab: View {
                                 onPause: { viewModel.pauseDownload(selected.id) },
                                 onResume: { viewModel.resumeDownload(selected.id) },
                                 onForceStart: { viewModel.forceStartDownload(selected.id) },
+                                onRecheck: { viewModel.recheckDownload(selected.id) },
+                                onReannounce: { viewModel.reannounceDownload(selected.id) },
+                                onQueuePriority: { action in viewModel.setQueuePriority(selected.id, action: action) },
                                 onDelete: {
                                     detailsItem = nil
                                     deleteTarget = selected
@@ -79,6 +83,7 @@ struct DownloadsTab: View {
         .onChange(of: viewModel.isCommandSuccess) { _, isSuccess in
             if isSuccess {
                 deleteTarget = nil
+                showAddDownloadSheet = false
                 viewModel.resetCommandState()
             }
         }
@@ -141,11 +146,32 @@ struct DownloadsTab: View {
                 onPause: { viewModel.pauseDownload(item.id) },
                 onResume: { viewModel.resumeDownload(item.id) },
                 onForceStart: { viewModel.forceStartDownload(item.id) },
+                onRecheck: { viewModel.recheckDownload(item.id) },
+                onReannounce: { viewModel.reannounceDownload(item.id) },
+                onQueuePriority: { action in viewModel.setQueuePriority(item.id, action: action) },
                 onDelete: {
                     detailsItem = nil
                     deleteTarget = item
                     deleteId = item.id
                     showDeleteConfirm = true
+                }
+            )
+        }
+        .sheet(isPresented: $showAddDownloadSheet) {
+            AddDownloadSheet(
+                clients: clientsViewModel.downloadClientsState.downloadClients,
+                isSubmitting: viewModel.isCommandLoading,
+                onDismiss: { showAddDownloadSheet = false },
+                onConfirm: { clientId, urlOrMagnet, fileData, fileName, category, savePath, paused in
+                    viewModel.addDownload(
+                        clientId: clientId,
+                        urlOrMagnet: urlOrMagnet,
+                        fileData: fileData,
+                        fileName: fileName,
+                        category: category,
+                        savePath: savePath,
+                        paused: paused
+                    )
                 }
             )
         }
@@ -184,6 +210,17 @@ struct DownloadsTab: View {
                     } label: {
                         Image(systemName: "line.3.horizontal")
                     }
+                }
+            }
+
+            if !clientsViewModel.downloadClientsState.downloadClients.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showAddDownloadSheet = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(MR.strings().add_download.localized())
                 }
             }
 
@@ -236,6 +273,14 @@ struct DownloadsTab: View {
 
                 Button(action: { viewModel.forceStartSelected() }) {
                     Label(MR.strings().force_start.localized(), systemImage: "bolt.fill")
+                }
+            }
+
+            if viewModel.canRecheckSelected {
+                Spacer()
+
+                Button(action: { viewModel.recheckSelected() }) {
+                    Label(MR.strings().recheck.localized(), systemImage: "arrow.triangle.2.circlepath")
                 }
             }
 

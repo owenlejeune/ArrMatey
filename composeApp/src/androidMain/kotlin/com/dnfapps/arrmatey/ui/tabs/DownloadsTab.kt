@@ -1,7 +1,12 @@
 package com.dnfapps.arrmatey.ui.tabs
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,9 +30,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +76,7 @@ import com.dnfapps.arrmatey.navigation.DownloadsTabNavigator
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.Navigator
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.add_download
 import com.dnfapps.arrmatey.shared.error
 import com.dnfapps.arrmatey.shared.no_activity
 import com.dnfapps.arrmatey.shared.retry
@@ -76,6 +84,9 @@ import com.dnfapps.arrmatey.shared.search_downloads
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
 import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.SelectionFloatingToolbar
+import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
+import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
+import com.dnfapps.arrmatey.ui.components.downloads.AddDownloadSheet
 import com.dnfapps.arrmatey.ui.components.downloads.CompactDownloadItem
 import com.dnfapps.arrmatey.ui.components.downloads.DeleteDownloadDialog
 import com.dnfapps.arrmatey.ui.components.downloads.DownloadSelectionBottomBar
@@ -88,6 +99,7 @@ import com.dnfapps.arrmatey.ui.components.downloads.TorrentActionsCard
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
+import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
 import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
 import com.dnfapps.arrmatey.ui.helpers.isMultiPaneSupported
 import com.dnfapps.arrmatey.ui.menu.DownloadQueueFilterMenu
@@ -193,9 +205,11 @@ private fun DownloadsListScreen(
     val selectionCount by viewModel.selectionState.selectionCount.collectAsStateWithLifecycle()
     val selectedItems by viewModel.selectionState.selectedItems.collectAsStateWithLifecycle()
     val canForceStartSelected by viewModel.canForceStartSelected.collectAsStateWithLifecycle()
+    val canRecheckSelected by viewModel.canRecheckSelected.collectAsStateWithLifecycle()
 
     var deleteTarget by remember { mutableStateOf<DownloadItem?>(null) }
     var bulkDeleteTarget by remember { mutableStateOf(false) }
+    val showAddDownloadSheet by navigationManager.showAddDownloadSheet.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val genericErrorMessage = mokoString(MR.strings.error)
@@ -219,6 +233,7 @@ private fun DownloadsListScreen(
             is DownloadClientCommandState.Success -> {
                 deleteTarget = null
                 bulkDeleteTarget = false
+                navigationManager.closeAddDownloadSheet()
                 viewModel.resetCommandState()
             }
 
@@ -241,9 +256,46 @@ private fun DownloadsListScreen(
         viewModel.exitSelectionMode()
     }
 
+    val showFab = !wideRailIsVisible && !isInSelectionMode && downloadClientState.downloadClients.isNotEmpty()
+    val isFloatingBarVisible = LocalFloatingBarVisible.current
+    val motionScheme = MaterialTheme.motionScheme
+
+    ProvideFloatingBarAction(
+        visible = isFloatingBarVisible && showFab,
+        action = FloatingBarAction(
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = mokoString(MR.strings.add_download),
+                )
+            },
+            contentDescription = mokoString(MR.strings.add_download),
+            onClick = { navigationManager.openAddDownloadSheet() },
+        ),
+    )
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            if (!isFloatingBarVisible) {
+                AnimatedVisibility(
+                    visible = showFab,
+                    enter = scaleIn(animationSpec = motionScheme.fastSpatialSpec()) + fadeIn(animationSpec = motionScheme.fastEffectsSpec()),
+                    exit = scaleOut(animationSpec = motionScheme.fastSpatialSpec()) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()),
+                ) {
+                    FloatingActionButton(
+                        onClick = { navigationManager.openAddDownloadSheet() },
+                        modifier = Modifier.padding(bottom = effectiveBottomInset()),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = mokoString(MR.strings.add_download),
+                        )
+                    }
+                }
+            }
+        },
         topBar = {
             if (isInSelectionMode) {
                 DownloadSelectionTopBar(
@@ -425,6 +477,8 @@ private fun DownloadsListScreen(
                 onDelete = { bulkDeleteTarget = true },
                 showForceStart = canForceStartSelected,
                 onForceStart = { viewModel.forceStartSelected() },
+                showRecheck = canRecheckSelected,
+                onRecheck = { viewModel.recheckSelected() },
             )
         }
 
@@ -448,6 +502,25 @@ private fun DownloadsListScreen(
                 onDismiss = { bulkDeleteTarget = false },
                 onConfirm = { deleteFiles ->
                     viewModel.deleteSelected(deleteFiles)
+                },
+            )
+        }
+
+        if (showAddDownloadSheet) {
+            AddDownloadSheet(
+                clients = downloadClientState.downloadClients,
+                commandState = commandState,
+                onDismiss = { navigationManager.closeAddDownloadSheet() },
+                onConfirm = { clientId, urlOrMagnet, fileBytes, fileName, category, savePath, paused ->
+                    viewModel.addDownload(
+                        clientId = clientId,
+                        urlOrMagnet = urlOrMagnet,
+                        fileBytes = fileBytes,
+                        fileName = fileName,
+                        category = category,
+                        savePath = savePath,
+                        paused = paused,
+                    )
                 },
             )
         }

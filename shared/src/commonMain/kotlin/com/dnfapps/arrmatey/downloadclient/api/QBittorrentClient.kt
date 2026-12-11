@@ -17,6 +17,7 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemDetails
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
 import com.dnfapps.arrmatey.downloadclient.model.DownloadPeer
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.networking.NetworkResult
@@ -24,9 +25,13 @@ import com.dnfapps.networking.safeCall
 import com.dnfapps.networking.safeGet
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.FormDataContent
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
 
 class QBittorrentClient(
@@ -66,6 +71,66 @@ class QBittorrentClient(
                         Parameters.build {
                             append("hashes", ids.joinToString("|"))
                             append("value", "true")
+                        },
+                    ),
+                )
+            }
+            Unit
+        }
+    }
+
+    override suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> =
+        authenticatedCall { postTorrentAction("api/v2/torrents/recheck", ids) }
+
+    override suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> =
+        authenticatedCall { postTorrentAction("api/v2/torrents/reannounce", ids) }
+
+    override suspend fun setQueuePriority(
+        ids: List<String>,
+        action: DownloadQueueAction,
+    ): NetworkResult<Unit> {
+        val endpoint = when (action) {
+            DownloadQueueAction.TOP -> "api/v2/torrents/topPrio"
+            DownloadQueueAction.UP -> "api/v2/torrents/increasePrio"
+            DownloadQueueAction.DOWN -> "api/v2/torrents/decreasePrio"
+            DownloadQueueAction.BOTTOM -> "api/v2/torrents/bottomPrio"
+        }
+        return authenticatedCall { postTorrentAction(endpoint, ids) }
+    }
+
+    override suspend fun addDownload(
+        urlOrMagnet: String?,
+        fileBytes: ByteArray?,
+        fileName: String?,
+        category: String?,
+        savePath: String?,
+        paused: Boolean,
+    ): NetworkResult<Unit> = authenticatedCall {
+        httpClient.safeCall {
+            post("api/v2/torrents/add") {
+                setBody(
+                    MultiPartFormDataContent(
+                        formData {
+                            urlOrMagnet?.takeIf { it.isNotBlank() }?.let { append("urls", it) }
+                            fileBytes?.let { bytes ->
+                                append(
+                                    key = "torrents",
+                                    value = bytes,
+                                    headers = Headers.build {
+                                        append(HttpHeaders.ContentType, "application/x-bittorrent")
+                                        append(
+                                            HttpHeaders.ContentDisposition,
+                                            "filename=\"${fileName?.takeIf { it.isNotBlank() } ?: "download.torrent"}\"",
+                                        )
+                                    },
+                                )
+                            }
+                            category?.takeIf { it.isNotBlank() }?.let { append("category", it) }
+                            savePath?.takeIf { it.isNotBlank() }?.let { append("savepath", it) }
+                            if (paused) {
+                                append("paused", "true")
+                                append("stopped", "true")
+                            }
                         },
                     ),
                 )

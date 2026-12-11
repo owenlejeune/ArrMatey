@@ -12,12 +12,18 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -48,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.downloadclient.model.DownloadDetailsTab
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.state.DownloadClientCommandState
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsUiState
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsViewModel
@@ -61,6 +68,8 @@ import com.dnfapps.arrmatey.shared.error
 import com.dnfapps.arrmatey.shared.force_start
 import com.dnfapps.arrmatey.shared.more_options
 import com.dnfapps.arrmatey.shared.pause
+import com.dnfapps.arrmatey.shared.reannounce
+import com.dnfapps.arrmatey.shared.recheck
 import com.dnfapps.arrmatey.shared.resume
 import com.dnfapps.arrmatey.ui.components.downloads.DeleteDownloadDialog
 import com.dnfapps.arrmatey.ui.components.downloads.details.FilesTabContent
@@ -166,7 +175,11 @@ fun DownloadDetailsScreen(
                                 expanded = showActionsMenu,
                                 onDismissRequest = { showActionsMenu = false },
                             ) {
-                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                                val hasQueueGroup = activeItem.client.type.supportsQueuePriority
+                                val totalGroups = if (hasQueueGroup) 3 else 2
+                                var groupIdx = 0
+
+                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIdx++, totalGroups)) {
                                     if (activeItem.status.isPaused) {
                                         DropdownMenuItem(
                                             text = { Text(mokoString(MR.strings.resume)) },
@@ -212,11 +225,70 @@ fun DownloadDetailsScreen(
                                             },
                                         )
                                     }
+
+                                    if (activeItem.client.type.supportsRecheck) {
+                                        DropdownMenuItem(
+                                            text = { Text(mokoString(MR.strings.recheck)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Sync,
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            onClick = {
+                                                showActionsMenu = false
+                                                queueViewModel.recheckDownload(activeItem.id)
+                                            },
+                                        )
+                                    }
+
+                                    if (activeItem.client.type.supportsReannounce) {
+                                        DropdownMenuItem(
+                                            text = { Text(mokoString(MR.strings.reannounce)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Refresh,
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            onClick = {
+                                                showActionsMenu = false
+                                                queueViewModel.reannounceDownload(activeItem.id)
+                                            },
+                                        )
+                                    }
+                                }
+
+                                if (hasQueueGroup) {
+                                    Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
+                                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIdx++, totalGroups)) {
+                                        DownloadQueueAction.entries.forEach { action ->
+                                            val icon = when (action) {
+                                                DownloadQueueAction.TOP -> Icons.Default.VerticalAlignTop
+                                                DownloadQueueAction.UP -> Icons.Default.ArrowUpward
+                                                DownloadQueueAction.DOWN -> Icons.Default.ArrowDownward
+                                                DownloadQueueAction.BOTTOM -> Icons.Default.VerticalAlignBottom
+                                            }
+                                            DropdownMenuItem(
+                                                text = { Text(mokoString(action.resource)) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = icon,
+                                                        contentDescription = null,
+                                                    )
+                                                },
+                                                onClick = {
+                                                    showActionsMenu = false
+                                                    queueViewModel.setQueuePriority(activeItem.id, action)
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
 
                                 Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
 
-                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
+                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIdx, totalGroups)) {
                                     DropdownMenuItem(
                                         text = {
                                             Text(

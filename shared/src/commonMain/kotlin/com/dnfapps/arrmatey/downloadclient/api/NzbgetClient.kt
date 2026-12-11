@@ -13,6 +13,7 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientSystemOverview
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safePost
@@ -23,6 +24,10 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlin.io.encoding.Base64
 
 class NzbgetClient(
     private val downloadClient: DownloadClient,
@@ -109,6 +114,64 @@ class NzbgetClient(
                 } else {
                     NetworkResult.Error(message = ERROR_RESUME_FAILED)
                 }
+            }
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> result
+        }
+    }
+
+    override suspend fun setQueuePriority(
+        ids: List<String>,
+        action: DownloadQueueAction,
+    ): NetworkResult<Unit> {
+        val intIds = ids.mapNotNull { it.toIntOrNull() }
+        if (intIds.isEmpty()) return NetworkResult.Success(Unit)
+        val (rpcAction, offset) = when (action) {
+            DownloadQueueAction.TOP -> NzbgetEditQueueAction.GroupMoveTop to 0
+            DownloadQueueAction.UP -> NzbgetEditQueueAction.GroupMoveOffset to -1
+            DownloadQueueAction.DOWN -> NzbgetEditQueueAction.GroupMoveOffset to 1
+            DownloadQueueAction.BOTTOM -> NzbgetEditQueueAction.GroupMoveBottom to 0
+        }
+        val params = NzbgetEditQueueParams(action = rpcAction, offset = offset, ids = intIds)
+        return when (val result = callRpc<NzbgetEditQueueParams, Boolean>("editqueue", params)) {
+            is NetworkResult.Success -> {
+                if (result.data) NetworkResult.Success(Unit)
+                else NetworkResult.Error(message = "Failed to update queue priority")
+            }
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> result
+        }
+    }
+
+    override suspend fun addDownload(
+        urlOrMagnet: String?,
+        fileBytes: ByteArray?,
+        fileName: String?,
+        category: String?,
+        savePath: String?,
+        paused: Boolean,
+    ): NetworkResult<Unit> {
+        val nzbFilename = fileName?.takeIf { it.isNotBlank() } ?: urlOrMagnet?.takeIf { it.isNotBlank() } ?: ""
+        val nzbContent = when {
+            fileBytes != null -> Base64.encode(fileBytes)
+            !urlOrMagnet.isNullOrBlank() -> urlOrMagnet
+            else -> return NetworkResult.Error(message = "No URL or NZB file provided")
+        }
+        val params = buildJsonArray {
+            add(JsonPrimitive(nzbFilename))
+            add(JsonPrimitive(nzbContent))
+            add(JsonPrimitive(category.orEmpty()))
+            add(JsonPrimitive(0))
+            add(JsonPrimitive(false))
+            add(JsonPrimitive(paused))
+            add(JsonPrimitive(""))
+            add(JsonPrimitive(0))
+            add(JsonPrimitive("SCORE"))
+        }
+        return when (val result = callRpc<JsonArray, Int>("append", params)) {
+            is NetworkResult.Success -> {
+                if (result.data > 0) NetworkResult.Success(Unit)
+                else NetworkResult.Error(message = "Failed to add NZB")
             }
             is NetworkResult.Error -> result
             is NetworkResult.Loading -> result

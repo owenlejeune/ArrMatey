@@ -8,16 +8,21 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
 import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientRepository
 import com.dnfapps.arrmatey.downloadclient.service.DownloadQueueService
 import com.dnfapps.arrmatey.downloadclient.state.DownloadClientCommandState
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueBundle
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueFilterState
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
+import com.dnfapps.arrmatey.downloadclient.usecase.AddDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.DeleteDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ForceStartDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.PauseDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.ReannounceDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.RecheckDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ResumeDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.SetDownloadQueuePriorityUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientPreferencesUseCase
 import com.dnfapps.arrmatey.extensions.orderedSortedWith
 import com.dnfapps.arrmatey.instances.usecase.ObserveDownloadClientPreferencesUseCase
@@ -54,6 +59,10 @@ class DownloadQueueViewModel(
     private val pauseDownloadUseCase: PauseDownloadUseCase,
     private val resumeDownloadUseCase: ResumeDownloadUseCase,
     private val forceStartDownloadUseCase: ForceStartDownloadUseCase,
+    private val recheckDownloadUseCase: RecheckDownloadUseCase,
+    private val reannounceDownloadUseCase: ReannounceDownloadUseCase,
+    private val setDownloadQueuePriorityUseCase: SetDownloadQueuePriorityUseCase,
+    private val addDownloadUseCase: AddDownloadUseCase,
     private val deleteDownloadUseCase: DeleteDownloadUseCase,
     private val updateDownloadClientPreferencesUseCase: UpdateDownloadClientPreferencesUseCase,
     observeDownloadClientPreferencesUseCase: ObserveDownloadClientPreferencesUseCase,
@@ -134,6 +143,34 @@ class DownloadQueueViewModel(
         ) { selectedIds, state ->
             selectedIds.isNotEmpty() && state.queueItems.any {
                 selectedIds.contains(it.id) && it.client.type.supportsForceStart
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
+        )
+
+    val canRecheckSelected: StateFlow<Boolean> =
+        combine(
+            selectionState.selectedItems,
+            downloadQueueState,
+        ) { selectedIds, state ->
+            selectedIds.isNotEmpty() && state.queueItems.any {
+                selectedIds.contains(it.id) && it.client.type.supportsRecheck
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
+        )
+
+    val canReannounceSelected: StateFlow<Boolean> =
+        combine(
+            selectionState.selectedItems,
+            downloadQueueState,
+        ) { selectedIds, state ->
+            selectedIds.isNotEmpty() && state.queueItems.any {
+                selectedIds.contains(it.id) && it.client.type.supportsReannounce
             }
         }.stateIn(
             scope = viewModelScope,
@@ -271,6 +308,49 @@ class DownloadQueueViewModel(
         }
     }
 
+    fun recheckDownload(id: String) {
+        runSingleItemOp(id) { clientId ->
+            recheckDownloadUseCase(clientId, listOf(id))
+        }
+    }
+
+    fun reannounceDownload(id: String) {
+        runSingleItemOp(id) { clientId ->
+            reannounceDownloadUseCase(clientId, listOf(id))
+        }
+    }
+
+    fun setQueuePriority(id: String, action: DownloadQueueAction) {
+        runSingleItemOp(id) { clientId ->
+            setDownloadQueuePriorityUseCase(clientId, listOf(id), action)
+        }
+    }
+
+    fun addDownload(
+        clientId: Long,
+        urlOrMagnet: String? = null,
+        fileBytes: ByteArray? = null,
+        fileName: String? = null,
+        category: String? = null,
+        savePath: String? = null,
+        paused: Boolean = false,
+    ) {
+        viewModelScope.launch {
+            addDownloadUseCase(
+                clientId = clientId,
+                urlOrMagnet = urlOrMagnet,
+                fileBytes = fileBytes,
+                fileName = fileName,
+                category = category,
+                savePath = savePath,
+                paused = paused,
+            ).collect { state ->
+                _commandState.value = state.toCommandState()
+                if (state is OperationStatus.Success) downloadQueueService.manualRefresh()
+            }
+        }
+    }
+
     fun deleteDownload(
         id: String,
         deleteFiles: Boolean,
@@ -348,6 +428,30 @@ class DownloadQueueViewModel(
             itemFilter = { it.client.type.supportsForceStart },
         ) { clientId, ids ->
             forceStartDownloadUseCase(clientId, ids)
+        }
+    }
+
+    fun recheckSelected() {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsRecheck },
+        ) { clientId, ids ->
+            recheckDownloadUseCase(clientId, ids)
+        }
+    }
+
+    fun reannounceSelected() {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsReannounce },
+        ) { clientId, ids ->
+            reannounceDownloadUseCase(clientId, ids)
+        }
+    }
+
+    fun setSelectedQueuePriority(action: DownloadQueueAction) {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsQueuePriority },
+        ) { clientId, ids ->
+            setDownloadQueuePriorityUseCase(clientId, ids, action)
         }
     }
 

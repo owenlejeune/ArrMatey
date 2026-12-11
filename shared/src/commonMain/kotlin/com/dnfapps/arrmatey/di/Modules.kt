@@ -110,8 +110,12 @@ import com.dnfapps.arrmatey.downloadclient.usecase.GetDownloadClientByIdUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ObserveDownloadClientsUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ObserveDownloadQueueUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ObserveSelectedDownloadClientsUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.AddDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ForceStartDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.PauseDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.ReannounceDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.RecheckDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.SetDownloadQueuePriorityUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.RefreshDownloadQueueUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ResumeDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.SetDownloadClientActiveUseCase
@@ -428,6 +432,10 @@ val useCaseModule =
         factory { PauseDownloadUseCase(get(), get()) }
         factory { ResumeDownloadUseCase(get(), get()) }
         factory { ForceStartDownloadUseCase(get(), get()) }
+        factory { RecheckDownloadUseCase(get(), get()) }
+        factory { ReannounceDownloadUseCase(get(), get()) }
+        factory { SetDownloadQueuePriorityUseCase(get(), get()) }
+        factory { AddDownloadUseCase(get(), get()) }
         factory { DeleteDownloadUseCase(get(), get()) }
         factory { TestDownloadClientConnectionUseCase(get()) }
         factory { CreateDownloadClientUseCase(get()) }

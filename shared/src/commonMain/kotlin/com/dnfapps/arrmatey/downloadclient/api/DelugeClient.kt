@@ -9,6 +9,7 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientSystemOverview
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safePost
@@ -24,6 +25,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlin.io.encoding.Base64
 
 class DelugeClient(
     private val downloadClient: DownloadClient,
@@ -96,6 +99,86 @@ class DelugeClient(
                 method = "core.resume_torrent",
                 ids = ids,
             )
+        }
+        is NetworkResult.Error -> authResult
+        is NetworkResult.Loading -> NetworkResult.Loading
+    }
+
+    override suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> = when (val authResult = ensureAuthenticated()) {
+        is NetworkResult.Success -> executeTorrentAction(method = "core.force_recheck", ids = ids)
+        is NetworkResult.Error -> authResult
+        is NetworkResult.Loading -> NetworkResult.Loading
+    }
+
+    override suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> = when (val authResult = ensureAuthenticated()) {
+        is NetworkResult.Success -> executeTorrentAction(method = "core.force_reannounce", ids = ids)
+        is NetworkResult.Error -> authResult
+        is NetworkResult.Loading -> NetworkResult.Loading
+    }
+
+    override suspend fun setQueuePriority(
+        ids: List<String>,
+        action: DownloadQueueAction,
+    ): NetworkResult<Unit> = when (val authResult = ensureAuthenticated()) {
+        is NetworkResult.Success -> {
+            val method = when (action) {
+                DownloadQueueAction.TOP -> "core.queue_top"
+                DownloadQueueAction.UP -> "core.queue_up"
+                DownloadQueueAction.DOWN -> "core.queue_down"
+                DownloadQueueAction.BOTTOM -> "core.queue_bottom"
+            }
+            executeTorrentAction(method = method, ids = ids)
+        }
+        is NetworkResult.Error -> authResult
+        is NetworkResult.Loading -> NetworkResult.Loading
+    }
+
+    override suspend fun addDownload(
+        urlOrMagnet: String?,
+        fileBytes: ByteArray?,
+        fileName: String?,
+        category: String?,
+        savePath: String?,
+        paused: Boolean,
+    ): NetworkResult<Unit> = when (val authResult = ensureAuthenticated()) {
+        is NetworkResult.Success -> {
+            val options = buildJsonObject {
+                put("add_paused", paused)
+                savePath?.takeIf { it.isNotBlank() }?.let { put("download_location", it) }
+            }
+            when {
+                fileBytes != null -> {
+                    val name = fileName?.takeIf { it.isNotBlank() } ?: "download.torrent"
+                    when (
+                        val result = callDeluge<JsonElement>(
+                            method = "core.add_torrent_file",
+                            params = listOf(JsonPrimitive(name), JsonPrimitive(Base64.encode(fileBytes)), options),
+                        )
+                    ) {
+                        is NetworkResult.Success -> NetworkResult.Success(Unit)
+                        is NetworkResult.Error -> result
+                        is NetworkResult.Loading -> result
+                    }
+                }
+                !urlOrMagnet.isNullOrBlank() -> {
+                    val method = if (urlOrMagnet.startsWith("magnet:", ignoreCase = true)) {
+                        "core.add_torrent_magnet"
+                    } else {
+                        "core.add_torrent_url"
+                    }
+                    when (
+                        val result = callDeluge<JsonElement>(
+                            method = method,
+                            params = listOf(JsonPrimitive(urlOrMagnet), options),
+                        )
+                    ) {
+                        is NetworkResult.Success -> NetworkResult.Success(Unit)
+                        is NetworkResult.Error -> result
+                        is NetworkResult.Loading -> result
+                    }
+                }
+                else -> NetworkResult.Error(message = "No URL, magnet, or file provided")
+            }
         }
         is NetworkResult.Error -> authResult
         is NetworkResult.Loading -> NetworkResult.Loading
