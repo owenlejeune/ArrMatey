@@ -41,6 +41,8 @@ internal object PreferenceKeys {
 
     val DOWNLOAD_CLIENT_SORT_BY = stringPreferencesKey("downloadClientSortBy")
     val DOWNLOAD_CLIENT_SORT_ORDER = stringPreferencesKey("downloadClientSortOrder")
+    val DOWNLOAD_CLIENT_LAYOUT_MODE = stringPreferencesKey("downloadClientLayoutMode")
+    val DOWNLOAD_CLIENT_GROUP_BY_MODE = stringPreferencesKey("downloadClientGroupByMode")
     val DOWNLOAD_DELETE_FILES = booleanPreferencesKey("downloadDeleteFiles")
 
     val QUEUE_REMOVE_FROM_CLIENT = booleanPreferencesKey("queueRemoveFromClient")

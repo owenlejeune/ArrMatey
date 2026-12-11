@@ -1,5 +1,6 @@
 package com.dnfapps.arrmatey.ui.components.downloads
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -44,6 +45,9 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
 import com.dnfapps.arrmatey.entensions.ARROW_DOWN
 import com.dnfapps.arrmatey.entensions.ARROW_UP
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.eta
+import com.dnfapps.arrmatey.shared.session_uploaded
 import com.dnfapps.arrmatey.ui.components.ContainerCard
 import com.dnfapps.arrmatey.ui.components.SwipeDirection
 import com.dnfapps.arrmatey.ui.components.SwipeToDismissCard
@@ -169,6 +173,7 @@ fun DownloadQueueItem(
                 onClick = onClick,
             ),
         shape = MaterialTheme.shapes.large,
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         colors =
         CardDefaults.cardColors(
             containerColor =
@@ -301,11 +306,28 @@ fun DownloadQueueItem(
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
                                 Text(
-                                    text = "ETA: ${item.etaString}",
+                                    text = "${mokoString(MR.strings.eta)}: ${item.etaString}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
+                            }
+                        }
+
+                        item.uploadedSession?.let { sessUp ->
+                            if (sessUp > 0L) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.extraSmall,
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                ) {
+                                    Text(
+                                        text = "${mokoString(MR.strings.session_uploaded)}: ${sessUp.bytesAsFileSizeString()}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                         }
                     }

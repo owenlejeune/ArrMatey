@@ -1,8 +1,3 @@
-//
-//  DownloadsTab.swift
-//  iosApp
-//
-
 import SwiftUI
 import Shared
 
@@ -11,12 +6,25 @@ struct DownloadsTab: View {
     @StateObject private var viewModel = DownloadQueueViewModelS()
     @StateObject private var clientsViewModel = DownloadClientsViewModelS()
     @EnvironmentObject private var navigation: NavigationManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var deleteTarget: DownloadItem? = nil
     @State private var deleteId: String? = nil
     @State private var showDeleteConfirm: Bool = false
+    @State private var showAddDownloadSheet: Bool = false
+    @State private var detailsItem: DownloadItem? = nil
     @State private var searchQuery: String = ""
     @State private var toastMessage: String? = nil
+
+    private var deleteConfirmationMessage: String {
+        if viewModel.isInSelectionMode {
+            return MR.strings().remove_downloads_count.formatted(args: [Int(viewModel.selectionCount)])
+        } else if let name = deleteTarget?.name, !name.isEmpty {
+            return MR.strings().remove_download_named.formatted(args: [name])
+        } else {
+            return MR.strings().remove_download_generic.localized()
+        }
+    }
 
     private var searchPrompt: String {
         let count = viewModel.downloadQueueState.queueItems.count
@@ -31,6 +39,32 @@ struct DownloadsTab: View {
                 } else if !viewModel.hasLoaded {
                     ProgressView()
                         .scaleEffect(2)
+                } else if horizontalSizeClass == .regular {
+                    HStack(spacing: 0) {
+                        queueContent
+                            .frame(maxWidth: detailsItem != nil ? 440 : .infinity)
+                        if let selected = detailsItem {
+                            Divider()
+                            DownloadDetailsView(
+                                item: selected,
+                                speedHistory: viewModel.speedHistory[selected.id] ?? [],
+                                onClose: { detailsItem = nil },
+                                onPause: { viewModel.pauseDownload(selected.id) },
+                                onResume: { viewModel.resumeDownload(selected.id) },
+                                onForceStart: { viewModel.forceStartDownload(selected.id) },
+                                onRecheck: { viewModel.recheckDownload(selected.id) },
+                                onReannounce: { viewModel.reannounceDownload(selected.id) },
+                                onQueuePriority: { action in viewModel.setQueuePriority(selected.id, action: action) },
+                                onDelete: {
+                                    detailsItem = nil
+                                    deleteTarget = selected
+                                    deleteId = selected.id
+                                    showDeleteConfirm = true
+                                }
+                            )
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
                 } else {
                     queueContent
                 }
@@ -49,13 +83,14 @@ struct DownloadsTab: View {
         .onChange(of: viewModel.isCommandSuccess) { _, isSuccess in
             if isSuccess {
                 deleteTarget = nil
+                showAddDownloadSheet = false
                 viewModel.resetCommandState()
             }
         }
         .onChange(of: viewModel.isCommandError) { _, isError in
             if isError {
                 let error = viewModel.commandState as? DownloadClientCommandStateError
-                toastMessage = error?.message ?? MR.strings().error.localized()
+                toastMessage = error?.messageResource?.localized() ?? error?.message ?? MR.strings().error.localized()
                 deleteTarget = nil
                 deleteId = nil
                 viewModel.resetCommandState()
@@ -98,11 +133,47 @@ struct DownloadsTab: View {
                 deleteId = nil
             }
         } message: {
-            if viewModel.isInSelectionMode {
-                Text(MR.plurals().selected_count.localized(viewModel.selectionCount))
-            } else {
-                Text(deleteTarget?.name ?? "")
-            }
+            Text(deleteConfirmationMessage)
+        }
+        .navigationDestination(item: Binding(
+            get: { horizontalSizeClass == .regular ? nil : detailsItem },
+            set: { detailsItem = $0 }
+        )) { item in
+            DownloadDetailsView(
+                item: item,
+                speedHistory: viewModel.speedHistory[item.id] ?? [],
+                onClose: nil,
+                onPause: { viewModel.pauseDownload(item.id) },
+                onResume: { viewModel.resumeDownload(item.id) },
+                onForceStart: { viewModel.forceStartDownload(item.id) },
+                onRecheck: { viewModel.recheckDownload(item.id) },
+                onReannounce: { viewModel.reannounceDownload(item.id) },
+                onQueuePriority: { action in viewModel.setQueuePriority(item.id, action: action) },
+                onDelete: {
+                    detailsItem = nil
+                    deleteTarget = item
+                    deleteId = item.id
+                    showDeleteConfirm = true
+                }
+            )
+        }
+        .sheet(isPresented: $showAddDownloadSheet) {
+            AddDownloadSheet(
+                clients: clientsViewModel.downloadClientsState.downloadClients,
+                isSubmitting: viewModel.isCommandLoading,
+                onDismiss: { showAddDownloadSheet = false },
+                onConfirm: { clientId, urlOrMagnet, fileData, fileName, category, savePath, paused in
+                    viewModel.addDownload(
+                        clientId: clientId,
+                        urlOrMagnet: urlOrMagnet,
+                        fileData: fileData,
+                        fileName: fileName,
+                        category: category,
+                        savePath: savePath,
+                        paused: paused
+                    )
+                }
+            )
         }
     }
 
@@ -142,6 +213,17 @@ struct DownloadsTab: View {
                 }
             }
 
+            if !clientsViewModel.downloadClientsState.downloadClients.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showAddDownloadSheet = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(MR.strings().add_download.localized())
+                }
+            }
+
             ToolbarItem(placement: .primaryAction) {
                 DownloadQueueFilterMenu(
                     filterState: viewModel.filterState,
@@ -152,6 +234,14 @@ struct DownloadsTab: View {
                     sortOrder: Binding(
                         get: { viewModel.sortState.sortOrder },
                         set: { viewModel.updateSortOrder($0) }
+                    ),
+                    layoutMode: Binding(
+                        get: { viewModel.layoutMode },
+                        set: { viewModel.setLayoutMode($0) }
+                    ),
+                    groupByMode: Binding(
+                        get: { viewModel.groupByMode },
+                        set: { viewModel.setGroupByMode($0) }
                     ),
                     availableTags: viewModel.downloadQueueState.queueItems.flatMap { $0.tags }.unique().sorted(),
                     onToggleStatus: { viewModel.toggleStatusFilter(status: $0) },
@@ -176,6 +266,22 @@ struct DownloadsTab: View {
 
             Button(action: { viewModel.resumeSelected() }) {
                 Label(MR.strings().resume.localized(), systemImage: "play.fill")
+            }
+
+            if viewModel.canForceStartSelected {
+                Spacer()
+
+                Button(action: { viewModel.forceStartSelected() }) {
+                    Label(MR.strings().force_start.localized(), systemImage: "bolt.fill")
+                }
+            }
+
+            if viewModel.canRecheckSelected {
+                Spacer()
+
+                Button(action: { viewModel.recheckSelected() }) {
+                    Label(MR.strings().recheck.localized(), systemImage: "arrow.triangle.2.circlepath")
+                }
             }
 
             Spacer()
@@ -213,60 +319,111 @@ struct DownloadsTab: View {
             if viewModel.downloadQueueState.queueItems.isEmpty {
                 emptyView
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                List {
-                    ForEach(viewModel.downloadQueueState.queueItems, id: \.id) { item in
-                        let isSelected = viewModel.selectedItems.contains(item.id)
-                        HStack {
-                            if viewModel.isInSelectionMode {
-                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                    .foregroundColor(isSelected ? .blue : .secondary)
-                                    .onTapGesture {
-                                        viewModel.toggleItemSelection(item.id)
+            } else if horizontalSizeClass == .regular && viewModel.layoutMode == .table {
+                ScrollView([.horizontal, .vertical]) {
+                    VStack(spacing: 0) {
+                        HStack(spacing: 12) {
+                            Text(MR.strings().name.localized()).bold().frame(minWidth: 200, alignment: .leading)
+                            Text(MR.strings().status.localized()).bold().frame(width: 90, alignment: .leading)
+                            Text(MR.strings().progress.localized()).bold().frame(width: 140, alignment: .leading)
+                            Text(MR.strings().speeds.localized()).bold().frame(width: 130, alignment: .leading)
+                            Text(MR.strings().eta_ratio.localized()).bold().frame(width: 100, alignment: .leading)
+                            if clientsViewModel.downloadClientsState.downloadClients.count > 1 {
+                                Text(MR.strings().client.localized()).bold().frame(width: 90, alignment: .leading)
+                            }
+                        }
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground))
+
+                        Divider()
+
+                        ForEach(viewModel.downloadQueueState.queueItems, id: \.id) { item in
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.name).font(.subheadline.bold()).lineLimit(1)
+                                    if !item.category.isEmpty {
+                                        Text(item.category).font(.caption2).foregroundColor(.secondary)
                                     }
+                                }
+                                .frame(minWidth: 200, alignment: .leading)
+
+                                Text(item.status.resource.localized())
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.accentColor.opacity(0.15))
+                                    .foregroundColor(.accentColor)
+                                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                                    .frame(width: 90, alignment: .leading)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    ProgressView(value: item.progress)
+                                    Text("\(Int(item.progress * 100))% • \(item.size.bytesAsFileSizeString())")
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                }
+                                .frame(width: 140, alignment: .leading)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("↓ \(item.downloadSpeed.bytesAsFileSizeString())/s").font(.caption2.bold()).foregroundColor(.primary)
+                                    Text("↑ \(item.uploadSpeed.bytesAsFileSizeString())/s").font(.caption2).foregroundColor(.secondary)
+                                }
+                                .frame(width: 130, alignment: .leading)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.eta > 0 ? (item.etaString.isEmpty ? "\(item.eta)s" : item.etaString) : "—").font(.caption2).foregroundColor(.secondary)
+                                    if let r = item.ratio?.doubleValue, r > 0 {
+                                        Text("\(MR.strings().ratio.localized()): \(String(format: "%.2f", r))").font(.caption2).foregroundColor(.secondary)
+                                    }
+                                }
+                                .frame(width: 100, alignment: .leading)
+
+                                if clientsViewModel.downloadClientsState.downloadClients.count > 1 {
+                                    Text(item.client.label).font(.caption2).foregroundColor(.secondary).frame(width: 90, alignment: .leading)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(detailsItem?.id == item.id ? Color.accentColor.opacity(0.1) : Color.clear)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                detailsItem = item
                             }
 
-                            DownloadQueueItemView(
-                                item: item,
-                                showClientInfo: clientsViewModel.downloadClientsState.downloadClients.count > 1
-                            )
-                            .onTapGesture {
-                                if viewModel.isInSelectionMode {
-                                    viewModel.toggleItemSelection(item.id)
+                            Divider()
+                        }
+                    }
+                }
+            } else {
+                List {
+                    if viewModel.groupByMode != .none {
+                        ForEach(viewModel.groupedQueueItems, id: \.key) { group in
+                            Section {
+                                ForEach(group.items, id: \.id) { item in
+                                    downloadListRow(item)
                                 }
-                            }
-                            .onLongPressGesture {
-                                viewModel.toggleItemSelection(item.id)
-                                viewModel.enterSelectionMode()
+                            } header: {
+                                HStack {
+                                    Text(group.labelResource?.localized() ?? group.label ?? "")
+                                        .font(.subheadline.bold())
+                                        .foregroundColor(.secondary)
+                                    Spacer()
+                                    Text("\(group.items.count)")
+                                        .font(.caption.bold())
+                                        .foregroundColor(.secondary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 2)
+                                        .background(Color(uiColor: .secondarySystemGroupedBackground))
+                                        .clipShape(Capsule())
+                                }
                             }
                         }
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                            if !viewModel.isInSelectionMode {
-                                Button {
-                                    if item.status.isPaused {
-                                        viewModel.resumeDownload(item.id)
-                                    } else {
-                                        viewModel.pauseDownload(item.id)
-                                    }
-                                } label: {
-                                    Label(item.status.isPaused ? "Resume" : "Pause", systemImage: item.status.isPaused ? "play.fill" : "pause.fill")
-                                }
-                                .tint(.blue)
-                            }
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            if !viewModel.isInSelectionMode {
-                                Button(role: .destructive) {
-                                    deleteTarget = item
-                                    deleteId = item.id
-                                    showDeleteConfirm = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash.fill")
-                                }
-                            }
+                    } else {
+                        ForEach(viewModel.downloadQueueState.queueItems, id: \.id) { item in
+                            downloadListRow(item)
                         }
                     }
                 }
@@ -283,6 +440,112 @@ struct DownloadsTab: View {
         )
         .onChange(of: searchQuery) { _, query in
             viewModel.updateSearchQuery(query)
+        }
+    }
+
+    @ViewBuilder
+    private func downloadListRow(_ item: DownloadItem) -> some View {
+        let isSelected = viewModel.selectedItems.contains(item.id)
+        HStack {
+            if viewModel.isInSelectionMode {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(isSelected ? .blue : .secondary)
+                    .onTapGesture {
+                        viewModel.toggleItemSelection(item.id)
+                    }
+            }
+
+            if viewModel.layoutMode == .compact {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(item.name)
+                            .font(.subheadline.bold())
+                            .lineLimit(1)
+                        Spacer()
+                        Text("\(Int(item.progress * 100))%")
+                            .font(.caption.bold())
+                            .foregroundColor(.accentColor)
+                    }
+                    ProgressView(value: item.progress)
+                    HStack {
+                        Text("\(item.size.bytesAsFileSizeString()) | \(item.downloadSpeed.bytesAsFileSizeString())/s")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        if let sessionUp = item.uploadedSession?.int64Value, sessionUp > 0 {
+                            Text("↑ \(sessionUp.bytesAsFileSizeString())")
+                                .font(.caption2)
+                                .foregroundColor(.orange)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if viewModel.isInSelectionMode {
+                        viewModel.toggleItemSelection(item.id)
+                    } else {
+                        detailsItem = item
+                    }
+                }
+                .onLongPressGesture {
+                    viewModel.toggleItemSelection(item.id)
+                    viewModel.enterSelectionMode()
+                }
+            } else {
+                DownloadQueueItemView(
+                    item: item,
+                    showClientInfo: clientsViewModel.downloadClientsState.downloadClients.count > 1
+                )
+                .onTapGesture {
+                    if viewModel.isInSelectionMode {
+                        viewModel.toggleItemSelection(item.id)
+                    } else {
+                        detailsItem = item
+                    }
+                }
+                .onLongPressGesture {
+                    viewModel.toggleItemSelection(item.id)
+                    viewModel.enterSelectionMode()
+                }
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            if !viewModel.isInSelectionMode {
+                Button {
+                    if item.status.isPaused {
+                        viewModel.resumeDownload(item.id)
+                    } else {
+                        viewModel.pauseDownload(item.id)
+                    }
+                } label: {
+                    Label(item.status.isPaused ? MR.strings().resume.localized() : MR.strings().pause.localized(), systemImage: item.status.isPaused ? "play.fill" : "pause.fill")
+                }
+                .tint(.blue)
+
+                if item.client.type.supportsForceStart && !item.status.isForced {
+                    Button {
+                        viewModel.forceStartDownload(item.id)
+                    } label: {
+                        Label(MR.strings().force_start.localized(), systemImage: "bolt.fill")
+                    }
+                    .tint(.orange)
+                }
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !viewModel.isInSelectionMode {
+                Button(role: .destructive) {
+                    deleteTarget = item
+                    deleteId = item.id
+                    showDeleteConfirm = true
+                } label: {
+                    Label(MR.strings().delete.localized(), systemImage: "trash.fill")
+                }
+            }
         }
     }
 
@@ -405,3 +668,5 @@ struct ClientFilterChip: View {
         .buttonStyle(.plain)
     }
 }
+
+extension DownloadItem: @retroactive Identifiable {}

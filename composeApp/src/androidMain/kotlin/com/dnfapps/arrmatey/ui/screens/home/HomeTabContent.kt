@@ -56,7 +56,7 @@ fun StandardTabContent(
         TabItem.Standard.AUDIOBOOKS -> ArrTab(tab.associatedType ?: InstanceType.Listenarr, windowSizeClass, wideRailIsVisible, tab.associatedTypes)
         TabItem.Standard.COMICS -> ArrTab(tab.associatedType ?: InstanceType.Kapowarr, windowSizeClass, wideRailIsVisible, tab.associatedTypes)
         TabItem.Standard.ACTIVITY -> ActivityTab(wideRailIsVisible)
-        TabItem.Standard.DOWNLOADS -> DownloadsTab(wideRailIsVisible)
+        TabItem.Standard.DOWNLOADS -> DownloadsTab(wideRailIsVisible = wideRailIsVisible, windowSizeClass = windowSizeClass)
         TabItem.Standard.CALENDAR -> CalendarTab(windowSizeClass, wideRailIsVisible)
         TabItem.Standard.REQUESTS -> SeerrTab(windowSizeClass, wideRailIsVisible)
         TabItem.Standard.PROWLARR -> ProwlarrTab(wideRailIsVisible)

@@ -39,7 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueFilterState
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
@@ -61,8 +63,17 @@ fun DownloadQueueFilterMenu(
     onUpdateExcludeStatuses: (Boolean) -> Unit,
     onUpdateExcludeTags: (Boolean) -> Unit,
     onClearFilters: () -> Unit,
+    layoutMode: DownloadLayoutMode = DownloadLayoutMode.STANDARD,
+    onLayoutModeChanged: ((DownloadLayoutMode) -> Unit)? = null,
+    groupByMode: DownloadGroupByMode = DownloadGroupByMode.NONE,
+    onGroupByModeChanged: ((DownloadGroupByMode) -> Unit)? = null,
+    isLargeScreen: Boolean = false,
 ) {
     var showSheet by remember { mutableStateOf(false) }
+
+    val availableLayoutModes = remember(isLargeScreen) {
+        DownloadLayoutMode.entries.filter { !it.isLargeScreenOnly || isLargeScreen }
+    }
 
     val activeFiltersCount =
         remember(filterState) {
@@ -107,7 +118,6 @@ fun DownloadQueueFilterMenu(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    // Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -133,7 +143,6 @@ fun DownloadQueueFilterMenu(
                         }
                     }
 
-                    // Quick State Filters
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = mokoString(MR.strings.filter_by),
@@ -172,7 +181,6 @@ fun DownloadQueueFilterMenu(
                         }
                     }
 
-                    // Status Section
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -220,7 +228,6 @@ fun DownloadQueueFilterMenu(
                         }
                     }
 
-                    // Tags Section
                     if (availableTags.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -270,7 +277,6 @@ fun DownloadQueueFilterMenu(
                         }
                     }
 
-                    // Sort By Section
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -284,7 +290,6 @@ fun DownloadQueueFilterMenu(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
 
-                            // Asc / Desc toggle
                             FilterChip(
                                 selected = true,
                                 onClick = {
@@ -336,6 +341,66 @@ fun DownloadQueueFilterMenu(
                                     },
                                     shape = MaterialTheme.shapes.small,
                                 )
+                            }
+                        }
+                    }
+
+                    if (onLayoutModeChanged != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = mokoString(MR.strings.layout_mode),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(0.dp),
+                            ) {
+                                availableLayoutModes.forEach { mode ->
+                                    val isSelected = layoutMode == mode
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { onLayoutModeChanged(mode) },
+                                        label = { Text(mokoString(mode.resource)) },
+                                        leadingIcon = if (isSelected) {
+                                            { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+                                        } else {
+                                            null
+                                        },
+                                        shape = MaterialTheme.shapes.small,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (onGroupByModeChanged != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = mokoString(MR.strings.group_by),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(0.dp),
+                            ) {
+                                DownloadGroupByMode.entries.forEach { mode ->
+                                    val isSelected = groupByMode == mode
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { onGroupByModeChanged(mode) },
+                                        label = { Text(mokoString(mode.resource)) },
+                                        leadingIcon = if (isSelected) {
+                                            { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+                                        } else {
+                                            null
+                                        },
+                                        shape = MaterialTheme.shapes.small,
+                                    )
+                                }
                             }
                         }
                     }

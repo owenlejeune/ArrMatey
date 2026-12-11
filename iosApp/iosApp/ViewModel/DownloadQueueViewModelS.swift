@@ -1,8 +1,3 @@
-//
-//  DownloadQueueViewModelS.swift
-//  iosApp
-//
-
 import Shared
 import SwiftUI
 
@@ -24,7 +19,14 @@ class DownloadQueueViewModelS: ObservableObject {
     @Published private(set) var isInSelectionMode: Bool = false
     @Published private(set) var selectionCount: Int32 = 0
     @Published private(set) var selectedItems: Set<String> = []
+    @Published private(set) var canForceStartSelected: Bool = false
+    @Published private(set) var canRecheckSelected: Bool = false
+    @Published private(set) var canReannounceSelected: Bool = false
     @Published private(set) var selectedItem: DownloadItem? = nil
+    @Published private(set) var layoutMode: DownloadLayoutMode = .standard
+    @Published private(set) var groupByMode: DownloadGroupByMode = .none
+    @Published private(set) var groupedQueueItems: [DownloadItemGroup] = []
+    @Published private(set) var speedHistory: [String: [KotlinPair<KotlinLong, KotlinLong>]] = [:]
 
     init() {
         self.viewModel = KoinBridge.shared.getDownloadQueueViewModel()
@@ -58,7 +60,32 @@ class DownloadQueueViewModelS: ObservableObject {
         viewModel.selectionState.selectedItems.observeAsync(on: self) { owner, items in
             owner.selectedItems = Set(items.compactMap { $0 as? String })
         }
+        viewModel.canForceStartSelected.observeAsync(on: self) { owner, canForce in
+            owner.canForceStartSelected = canForce.boolValue
+        }
+        viewModel.canRecheckSelected.observeAsync(on: self) { owner, canRecheck in
+            owner.canRecheckSelected = canRecheck.boolValue
+        }
+        viewModel.canReannounceSelected.observeAsync(on: self) { owner, canReannounce in
+            owner.canReannounceSelected = canReannounce.boolValue
+        }
         viewModel.selectedItem.observeAsync(on: self, to: \.selectedItem)
+        viewModel.layoutMode.observeAsync(on: self, to: \.layoutMode)
+        viewModel.groupByMode.observeAsync(on: self, to: \.groupByMode)
+        viewModel.groupedQueueItems.observeAsync(on: self) { owner, groups in
+            owner.groupedQueueItems = groups
+        }
+        viewModel.speedHistory.observeAsync(on: self) { owner, map in
+            owner.speedHistory = map as? [String: [KotlinPair<KotlinLong, KotlinLong>]] ?? [:]
+        }
+    }
+
+    func setLayoutMode(_ mode: DownloadLayoutMode) {
+        viewModel.setLayoutMode(mode: mode)
+    }
+
+    func setGroupByMode(_ mode: DownloadGroupByMode) {
+        viewModel.setGroupByMode(mode: mode)
     }
     
     func refresh() {
@@ -71,6 +98,49 @@ class DownloadQueueViewModelS: ObservableObject {
 
     func resumeDownload(_ id: String) {
         viewModel.resumeDownload(id: id)
+    }
+
+    func forceStartDownload(_ id: String) {
+        viewModel.forceStartDownload(id: id)
+    }
+
+    func recheckDownload(_ id: String) {
+        viewModel.recheckDownload(id: id)
+    }
+
+    func reannounceDownload(_ id: String) {
+        viewModel.reannounceDownload(id: id)
+    }
+
+    func setQueuePriority(_ id: String, action: DownloadQueueAction) {
+        viewModel.setQueuePriority(id: id, action: action)
+    }
+
+    func addDownload(
+        clientId: Int64,
+        urlOrMagnet: String?,
+        fileData: Data?,
+        fileName: String?,
+        category: String?,
+        savePath: String?,
+        paused: Bool
+    ) {
+        let kotlinBytes: KotlinByteArray? = fileData.map { data in
+            let array = KotlinByteArray(size: Int32(data.count))
+            for (index, byte) in data.enumerated() {
+                array.set(index: Int32(index), value: Int8(bitPattern: byte))
+            }
+            return array
+        }
+        viewModel.addDownload(
+            clientId: clientId,
+            urlOrMagnet: urlOrMagnet,
+            fileBytes: kotlinBytes,
+            fileName: fileName,
+            category: category,
+            savePath: savePath,
+            paused: paused
+        )
     }
 
     func deleteDownload(_ id: String, deleteFiles: Bool) {
@@ -111,6 +181,22 @@ class DownloadQueueViewModelS: ObservableObject {
 
     func resumeSelected() {
         viewModel.resumeSelected()
+    }
+
+    func forceStartSelected() {
+        viewModel.forceStartSelected()
+    }
+
+    func recheckSelected() {
+        viewModel.recheckSelected()
+    }
+
+    func reannounceSelected() {
+        viewModel.reannounceSelected()
+    }
+
+    func setSelectedQueuePriority(action: DownloadQueueAction) {
+        viewModel.setSelectedQueuePriority(action: action)
     }
 
     func deleteSelected(deleteFiles: Bool) {

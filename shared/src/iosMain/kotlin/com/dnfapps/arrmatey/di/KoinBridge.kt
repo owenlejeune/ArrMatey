@@ -36,9 +36,11 @@ import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.discover.viewmodel.DiscoverViewModel
 import com.dnfapps.arrmatey.discover.viewmodel.UnifiedSearchViewModel
+import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientDashboardViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientSettingsViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientsViewModel
+import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadQueueViewModel
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
@@ -154,6 +156,8 @@ object KoinBridge : KoinComponent {
     fun getIssueDetailsViewModel(issuePackage: MediaIssuePackage): IssueDetailsViewModel = getKoin().get { parametersOf(issuePackage) }
 
     fun getDownloadQueueViewModel(): DownloadQueueViewModel = getKoin().get()
+
+    fun getDownloadDetailsViewModel(item: DownloadItem): DownloadDetailsViewModel = getKoin().get { parametersOf(item) }
 
     fun getDownloadClientSettingsViewModel(clientId: Long?): DownloadClientSettingsViewModel = getKoin().get { parametersOf(clientId) }
 

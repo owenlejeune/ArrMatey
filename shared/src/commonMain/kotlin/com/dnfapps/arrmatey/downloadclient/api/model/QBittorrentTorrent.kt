@@ -16,5 +16,9 @@ data class QBittorrentTorrent(
     @SerialName("category") val category: String = "",
     @SerialName("added_on") val addedOn: Long = 0,
     @SerialName("downloaded") val downloaded: Long = 0,
+    @SerialName("uploaded") val uploadedTotal: Long = 0,
+    @SerialName("downloaded_session") val downloadedSession: Long = 0,
+    @SerialName("uploaded_session") val uploadedSession: Long = 0,
+    @SerialName("ratio") val ratio: Double = 0.0,
     @SerialName("tags") val tags: String = "",
 )

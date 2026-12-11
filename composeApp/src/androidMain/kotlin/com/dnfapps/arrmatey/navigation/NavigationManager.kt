@@ -10,7 +10,9 @@ import com.dnfapps.arrmatey.entensions.openLink
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shortcuts.AppShortcutManager
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -28,6 +30,7 @@ class NavigationManager(
     val dashboard: DashboardTabNavigator,
     val bazarr: BazarrTabNavigator,
     val tracearr: TracearrTabNavigator,
+    val downloads: DownloadsTabNavigator = DownloadsTabNavigator(),
     private val appState: AppState,
     private val tabManager: TabManager,
     private val instanceRepository: InstanceRepository,
@@ -40,6 +43,17 @@ class NavigationManager(
     val selectedTab: StateFlow<TabItem?> = appState.selectedTab
     val overlayTab: StateFlow<TabItem?> = appState.overlayTab
     val addInstanceSheetType: StateFlow<InstanceType?> = appState.addInstanceSheetType
+
+    private val _showAddDownloadSheet = MutableStateFlow(false)
+    val showAddDownloadSheet: StateFlow<Boolean> = _showAddDownloadSheet.asStateFlow()
+
+    fun openAddDownloadSheet() {
+        _showAddDownloadSheet.value = true
+    }
+
+    fun closeAddDownloadSheet() {
+        _showAddDownloadSheet.value = false
+    }
 
     // UI state actions
     fun openDrawer() = appState.setDrawerOpen(true)

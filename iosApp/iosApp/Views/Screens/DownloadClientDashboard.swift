@@ -1,8 +1,3 @@
-//
-//  DownloadClientDashboard.swift
-//  iosApp
-//
-
 import Shared
 import SwiftUI
 
@@ -90,12 +85,91 @@ struct DownloadClientDashboard: View {
                     updateArea(update)
                 }
                 activityArea(overview)
+                downloadsArea(state)
                 diskSpaceArea(overview)
                 infoArea(overview)
             }
         }
         .refreshable {
             viewModel.refresh()
+        }
+    }
+
+    @ViewBuilder
+    private func downloadsArea(_ state: DownloadClientDashboardUiStateSuccess) -> some View {
+        let downloads = state.downloads
+        if !downloads.isEmpty {
+            Section {
+                ForEach(downloads, id: \.id) { item in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(item.name)
+                                .font(.subheadline)
+                                .bold()
+                                .lineLimit(1)
+                            Spacer()
+                            Text("\(Int(item.progress * 100))%")
+                                .font(.caption)
+                                .bold()
+                                .foregroundColor(.accentColor)
+                        }
+
+                        ProgressView(value: item.progress)
+
+                        HStack {
+                            Text("\(item.size.bytesAsFileSizeString()) | \(item.downloadSpeed.bytesAsFileSizeString())/s")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            if state.sort == DownloadSort.sessionUploaded, let sessionUp = item.uploadedSession?.int64Value {
+                                Text("\(MR.strings().session_uploaded.localized()): \(sessionUp.bytesAsFileSizeString())")
+                                    .font(.caption)
+                                    .bold()
+                                    .foregroundColor(.orange)
+                            } else if state.sort == DownloadSort.sessionDownloaded, let sessionDl = item.downloadedSession?.int64Value {
+                                Text("\(MR.strings().session_downloaded.localized()): \(sessionDl.bytesAsFileSizeString())")
+                                    .font(.caption)
+                                    .bold()
+                                    .foregroundColor(.accentColor)
+                            } else if let sessionUp = item.uploadedSession?.int64Value, sessionUp > 0 {
+                                Text("\(MR.strings().session_uploaded.localized()): \(sessionUp.bytesAsFileSizeString())")
+                                    .font(.caption)
+                                    .foregroundColor(.orange)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            } header: {
+                HStack {
+                    Text(String(format: MR.strings().downloads_count.localized(), downloads.count))
+                    Spacer()
+                    Menu {
+                        Button(MR.strings().session_uploaded.localized()) {
+                            viewModel.setSort(DownloadSort.sessionUploaded)
+                        }
+                        Button(MR.strings().session_downloaded.localized()) {
+                            viewModel.setSort(DownloadSort.sessionDownloaded)
+                        }
+                        Button(MR.strings().name.localized()) {
+                            viewModel.setSort(DownloadSort.name)
+                        }
+                        Button(MR.strings().progress.localized()) {
+                            viewModel.setSort(DownloadSort.progress)
+                        }
+                        Button(MR.strings().download_speed.localized()) {
+                            viewModel.setSort(DownloadSort.downloadSpeed)
+                        }
+                    } label: {
+                        HStack(spacing: 2) {
+                            Text(MR.strings().sort_by.localized())
+                                .font(.caption)
+                            Image(systemName: "arrow.up.arrow.down")
+                                .font(.caption)
+                        }
+                    }
+                }
+            }
         }
     }
 

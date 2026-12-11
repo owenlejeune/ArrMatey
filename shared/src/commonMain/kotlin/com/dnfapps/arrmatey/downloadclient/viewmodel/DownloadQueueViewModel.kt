@@ -4,22 +4,39 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientRepository
 import com.dnfapps.arrmatey.downloadclient.service.DownloadQueueService
 import com.dnfapps.arrmatey.downloadclient.state.DownloadClientCommandState
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueBundle
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueFilterState
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
+import com.dnfapps.arrmatey.downloadclient.usecase.AddDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.DeleteDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.ForceStartDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.PauseDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.ReannounceDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.RecheckDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ResumeDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.SetDownloadQueuePriorityUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientPreferencesUseCase
 import com.dnfapps.arrmatey.extensions.orderedSortedWith
 import com.dnfapps.arrmatey.instances.usecase.ObserveDownloadClientPreferencesUseCase
 import com.dnfapps.arrmatey.model.OperationStatus
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.active
+import com.dnfapps.arrmatey.shared.download_item_no_longer_available
+import com.dnfapps.arrmatey.shared.inactive
+import com.dnfapps.arrmatey.shared.no_items_available_for_action
+import com.dnfapps.arrmatey.shared.no_tracker
+import com.dnfapps.arrmatey.shared.operation_failed
+import com.dnfapps.arrmatey.shared.uncategorized
 import com.dnfapps.arrmatey.utils.MultiSelectState
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +46,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,6 +58,11 @@ class DownloadQueueViewModel(
     private val downloadQueueService: DownloadQueueService,
     private val pauseDownloadUseCase: PauseDownloadUseCase,
     private val resumeDownloadUseCase: ResumeDownloadUseCase,
+    private val forceStartDownloadUseCase: ForceStartDownloadUseCase,
+    private val recheckDownloadUseCase: RecheckDownloadUseCase,
+    private val reannounceDownloadUseCase: ReannounceDownloadUseCase,
+    private val setDownloadQueuePriorityUseCase: SetDownloadQueuePriorityUseCase,
+    private val addDownloadUseCase: AddDownloadUseCase,
     private val deleteDownloadUseCase: DeleteDownloadUseCase,
     private val updateDownloadClientPreferencesUseCase: UpdateDownloadClientPreferencesUseCase,
     observeDownloadClientPreferencesUseCase: ObserveDownloadClientPreferencesUseCase,
@@ -111,8 +136,99 @@ class DownloadQueueViewModel(
             initialValue = null,
         )
 
+    val canForceStartSelected: StateFlow<Boolean> =
+        combine(
+            selectionState.selectedItems,
+            downloadQueueState,
+        ) { selectedIds, state ->
+            selectedIds.isNotEmpty() && state.queueItems.any {
+                selectedIds.contains(it.id) && it.client.type.supportsForceStart
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
+        )
+
+    val canRecheckSelected: StateFlow<Boolean> =
+        combine(
+            selectionState.selectedItems,
+            downloadQueueState,
+        ) { selectedIds, state ->
+            selectedIds.isNotEmpty() && state.queueItems.any {
+                selectedIds.contains(it.id) && it.client.type.supportsRecheck
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
+        )
+
+    val canReannounceSelected: StateFlow<Boolean> =
+        combine(
+            selectionState.selectedItems,
+            downloadQueueState,
+        ) { selectedIds, state ->
+            selectedIds.isNotEmpty() && state.queueItems.any {
+                selectedIds.contains(it.id) && it.client.type.supportsReannounce
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
+        )
+
     private val _commandState = MutableStateFlow<DownloadClientCommandState>(DownloadClientCommandState.Initial)
     val commandState: StateFlow<DownloadClientCommandState> = _commandState.asStateFlow()
+
+    val layoutMode: StateFlow<DownloadLayoutMode> =
+        sortState
+            .map { it.layoutMode }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = DownloadLayoutMode.STANDARD,
+            )
+
+    val groupByMode: StateFlow<DownloadGroupByMode> =
+        sortState
+            .map { it.groupByMode }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = DownloadGroupByMode.NONE,
+            )
+
+    val groupedQueueItems: StateFlow<List<DownloadItemGroup>> =
+        combine(
+            downloadQueueState,
+            groupByMode,
+        ) { queueBundle, mode ->
+            applyGrouping(mode, queueBundle.queueItems)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList(),
+        )
+
+    private val _selectedItemForDetails = MutableStateFlow<DownloadItem?>(null)
+    val selectedItemForDetails: StateFlow<DownloadItem?> = _selectedItemForDetails.asStateFlow()
+
+    private val speedHistoryMap = mutableMapOf<String, MutableList<Pair<Long, Long>>>()
+    private val _speedHistory = MutableStateFlow<Map<String, List<Pair<Long, Long>>>>(emptyMap())
+    val speedHistory: StateFlow<Map<String, List<Pair<Long, Long>>>> = _speedHistory.asStateFlow()
+
+    fun setLayoutMode(mode: DownloadLayoutMode) {
+        safeSavePreference { it.copy(layoutMode = mode) }
+    }
+
+    fun setGroupByMode(mode: DownloadGroupByMode) {
+        safeSavePreference { it.copy(groupByMode = mode) }
+    }
+
+    fun selectItemForDetails(item: DownloadItem?) {
+        _selectedItemForDetails.value = item
+    }
 
     private val _isRefreshing = MutableStateFlow(true)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -143,6 +259,19 @@ class DownloadQueueViewModel(
         )
 
     init {
+        downloadQueueService.allTransfers
+            .onEach { bundle ->
+                bundle.queueItems.forEach { item ->
+                    val history = speedHistoryMap.getOrPut(item.id) { mutableListOf() }
+                    history.add(Pair(item.downloadSpeed, item.uploadSpeed))
+                    if (history.size > 30) {
+                        history.removeAt(0)
+                    }
+                }
+                _speedHistory.value = speedHistoryMap.mapValues { it.value.toList() }
+            }
+            .launchIn(viewModelScope)
+
         viewModelScope.launch {
             _isRefreshing.value = true
             downloadQueueService.manualRefresh()
@@ -173,6 +302,55 @@ class DownloadQueueViewModel(
         }
     }
 
+    fun forceStartDownload(id: String) {
+        runSingleItemOp(id) { clientId ->
+            forceStartDownloadUseCase(clientId, listOf(id))
+        }
+    }
+
+    fun recheckDownload(id: String) {
+        runSingleItemOp(id) { clientId ->
+            recheckDownloadUseCase(clientId, listOf(id))
+        }
+    }
+
+    fun reannounceDownload(id: String) {
+        runSingleItemOp(id) { clientId ->
+            reannounceDownloadUseCase(clientId, listOf(id))
+        }
+    }
+
+    fun setQueuePriority(id: String, action: DownloadQueueAction) {
+        runSingleItemOp(id) { clientId ->
+            setDownloadQueuePriorityUseCase(clientId, listOf(id), action)
+        }
+    }
+
+    fun addDownload(
+        clientId: Long,
+        urlOrMagnet: String? = null,
+        fileBytes: ByteArray? = null,
+        fileName: String? = null,
+        category: String? = null,
+        savePath: String? = null,
+        paused: Boolean = false,
+    ) {
+        viewModelScope.launch {
+            addDownloadUseCase(
+                clientId = clientId,
+                urlOrMagnet = urlOrMagnet,
+                fileBytes = fileBytes,
+                fileName = fileName,
+                category = category,
+                savePath = savePath,
+                paused = paused,
+            ).collect { state ->
+                _commandState.value = state.toCommandState()
+                if (state is OperationStatus.Success) downloadQueueService.manualRefresh()
+            }
+        }
+    }
+
     fun deleteDownload(
         id: String,
         deleteFiles: Boolean,
@@ -195,7 +373,7 @@ class DownloadQueueViewModel(
             if (clientId == null) {
                 _commandState.value =
                     DownloadClientCommandState.Error(
-                        message = "Download item no longer available",
+                        messageResource = MR.strings.download_item_no_longer_available,
                     )
                 return@launch
             }
@@ -245,11 +423,46 @@ class DownloadQueueViewModel(
         runBulkOp { clientId, ids -> resumeDownloadUseCase(clientId, ids) }
     }
 
+    fun forceStartSelected() {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsForceStart },
+        ) { clientId, ids ->
+            forceStartDownloadUseCase(clientId, ids)
+        }
+    }
+
+    fun recheckSelected() {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsRecheck },
+        ) { clientId, ids ->
+            recheckDownloadUseCase(clientId, ids)
+        }
+    }
+
+    fun reannounceSelected() {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsReannounce },
+        ) { clientId, ids ->
+            reannounceDownloadUseCase(clientId, ids)
+        }
+    }
+
+    fun setSelectedQueuePriority(action: DownloadQueueAction) {
+        runBulkOp(
+            itemFilter = { it.client.type.supportsQueuePriority },
+        ) { clientId, ids ->
+            setDownloadQueuePriorityUseCase(clientId, ids, action)
+        }
+    }
+
     fun deleteSelected(deleteFiles: Boolean) {
         runBulkOp { clientId, ids -> deleteDownloadUseCase(clientId, ids, deleteFiles) }
     }
 
-    private fun runBulkOp(op: (clientId: Long, ids: List<String>) -> Flow<OperationStatus>) {
+    private fun runBulkOp(
+        itemFilter: (DownloadItem) -> Boolean = { true },
+        op: (clientId: Long, ids: List<String>) -> Flow<OperationStatus>,
+    ) {
         viewModelScope.launch {
             val selectedIds = selectionState.selectedItems.value
             if (selectedIds.isEmpty()) return@launch
@@ -257,13 +470,15 @@ class DownloadQueueViewModel(
             val itemsById = downloadQueueState.value.queueItems.associateBy { it.id }
             val idsByClient =
                 selectedIds
-                    .mapNotNull { id -> itemsById[id]?.let { it.client.id to id } }
+                    .mapNotNull { id ->
+                        itemsById[id]?.takeIf(itemFilter)?.let { it.client.id to id }
+                    }
                     .groupBy({ it.first }, { it.second })
 
             if (idsByClient.isEmpty()) {
                 _commandState.value =
                     DownloadClientCommandState.Error(
-                        message = "No items available for this action",
+                        messageResource = MR.strings.no_items_available_for_action,
                     )
                 exitSelectionMode()
                 return@launch
@@ -295,7 +510,8 @@ class DownloadQueueViewModel(
                             errors
                                 .mapNotNull { it.message }
                                 .joinToString("; ")
-                                .ifBlank { "Operation failed" },
+                                .ifBlank { null },
+                            messageResource = if (errors.any { !it.message.isNullOrBlank() }) null else MR.strings.operation_failed,
                             cause = errors.first().cause,
                         )
                 }
@@ -397,7 +613,9 @@ class DownloadQueueViewModel(
                 SortBy.DownloadSpeed -> compareBy { it.downloadSpeed }
                 SortBy.UploadSpeed -> compareBy { it.uploadSpeed }
                 SortBy.Eta -> compareBy { it.eta }
-                else -> throw IllegalStateException("Unsupport download queue item sort by option: ${sortState.sortBy}")
+                SortBy.SessionUploaded -> compareBy { it.uploadedSession ?: 0L }
+                SortBy.SessionDownloaded -> compareBy { it.downloadedSession ?: 0L }
+                else -> compareBy { it.name }
             }
         return items.orderedSortedWith(sortState.sortOrder, comparator)
     }
@@ -414,6 +632,76 @@ class DownloadQueueViewModel(
             )
     }
 
+    private fun applyGrouping(
+        mode: DownloadGroupByMode,
+        items: List<DownloadItem>,
+    ): List<DownloadItemGroup> {
+        if (items.isEmpty() || mode == DownloadGroupByMode.NONE) {
+            return if (items.isEmpty()) emptyList() else listOf(DownloadItemGroup("all", null, null, items))
+        }
+        return when (mode) {
+            DownloadGroupByMode.NONE -> listOf(DownloadItemGroup("all", null, null, items))
+            DownloadGroupByMode.CATEGORY -> {
+                items
+                    .groupBy { it.category.ifBlank { "" } }
+                    .entries
+                    .sortedWith(compareBy<Map.Entry<String, List<DownloadItem>>> { it.key.isEmpty() }.thenBy { it.key })
+                    .map { (cat, groupItems) ->
+                        DownloadItemGroup(
+                            key = "cat:$cat",
+                            label = cat.ifEmpty { null },
+                            labelResource = if (cat.isEmpty()) MR.strings.uncategorized else null,
+                            items = groupItems,
+                        )
+                    }
+            }
+            DownloadGroupByMode.STATUS -> {
+                items
+                    .groupBy { it.status }
+                    .entries
+                    .sortedBy { it.key.ordinal }
+                    .map { (status, groupItems) ->
+                        DownloadItemGroup(
+                            key = "status:${status.name}",
+                            label = null,
+                            labelResource = status.resource,
+                            items = groupItems,
+                        )
+                    }
+            }
+            DownloadGroupByMode.TRACKER -> {
+                items
+                    .groupBy { it.tracker?.takeIf { t -> t.isNotBlank() } ?: "" }
+                    .entries
+                    .sortedWith(compareBy<Map.Entry<String, List<DownloadItem>>> { it.key.isEmpty() }.thenBy { it.key })
+                    .map { (tracker, groupItems) ->
+                        DownloadItemGroup(
+                            key = "tracker:$tracker",
+                            label = tracker.ifEmpty { null },
+                            labelResource = if (tracker.isEmpty()) MR.strings.no_tracker else null,
+                            items = groupItems,
+                        )
+                    }
+            }
+            DownloadGroupByMode.SESSION_ACTIVITY -> {
+                val (activeItems, inactiveItems) = items.partition { item ->
+                    item.downloadSpeed > 0L ||
+                        item.uploadSpeed > 0L ||
+                        (item.downloadedSession ?: 0L) > 0L ||
+                        (item.uploadedSession ?: 0L) > 0L
+                }
+                buildList {
+                    if (activeItems.isNotEmpty()) {
+                        add(DownloadItemGroup("activity:active", null, MR.strings.active, activeItems))
+                    }
+                    if (inactiveItems.isNotEmpty()) {
+                        add(DownloadItemGroup("activity:inactive", null, MR.strings.inactive, inactiveItems))
+                    }
+                }
+            }
+        }
+    }
+
     private fun safeSavePreference(transform: (DownloadQueueSortState) -> DownloadQueueSortState) {
         viewModelScope.launch {
             val updated = transform(sortState.value)
@@ -421,3 +709,10 @@ class DownloadQueueViewModel(
         }
     }
 }
+
+data class DownloadItemGroup(
+    val key: String,
+    val label: String?,
+    val labelResource: StringResource?,
+    val items: List<DownloadItem>,
+)

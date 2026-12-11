@@ -99,26 +99,33 @@ import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.discover.usecase.GlobalSearchUseCase
 import com.dnfapps.arrmatey.discover.viewmodel.DiscoverViewModel
 import com.dnfapps.arrmatey.discover.viewmodel.UnifiedSearchViewModel
+import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientManager
 import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientRepository
 import com.dnfapps.arrmatey.downloadclient.service.DownloadQueueService
+import com.dnfapps.arrmatey.downloadclient.usecase.AddDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.CreateDownloadClientUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.DeleteDownloadClientUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.DeleteDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.ForceStartDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.GetDownloadClientByIdUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ObserveDownloadClientsUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ObserveDownloadQueueUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ObserveSelectedDownloadClientsUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.PauseDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.ReannounceDownloadUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.RecheckDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.RefreshDownloadQueueUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.ResumeDownloadUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.SetDownloadClientActiveUseCase
+import com.dnfapps.arrmatey.downloadclient.usecase.SetDownloadQueuePriorityUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.TestDownloadClientConnectionUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientPreferencesUseCase
 import com.dnfapps.arrmatey.downloadclient.usecase.UpdateDownloadClientUseCase
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientDashboardViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientSettingsViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientsViewModel
+import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadDetailsViewModel
 import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadQueueViewModel
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
@@ -424,6 +431,11 @@ val useCaseModule =
         factory { ObserveDownloadQueueUseCase(get()) }
         factory { PauseDownloadUseCase(get(), get()) }
         factory { ResumeDownloadUseCase(get(), get()) }
+        factory { ForceStartDownloadUseCase(get(), get()) }
+        factory { RecheckDownloadUseCase(get(), get()) }
+        factory { ReannounceDownloadUseCase(get(), get()) }
+        factory { SetDownloadQueuePriorityUseCase(get(), get()) }
+        factory { AddDownloadUseCase(get(), get()) }
         factory { DeleteDownloadUseCase(get(), get()) }
         factory { TestDownloadClientConnectionUseCase(get()) }
         factory { CreateDownloadClientUseCase(get()) }
@@ -628,6 +640,9 @@ val viewModelModule =
         viewModelOf(::ProwlarrIndexersViewModel)
         viewModelOf(::ProwlarrSearchViewModel)
         viewModelOf(::DownloadQueueViewModel)
+        viewModel { (item: DownloadItem) ->
+            DownloadDetailsViewModel(item, get())
+        }
         viewModel { (clientId: Long?) ->
             DownloadClientSettingsViewModel(clientId, get(), get(), get(), get(), get(), get())
         }

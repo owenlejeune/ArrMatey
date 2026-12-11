@@ -12,6 +12,7 @@ import com.dnfapps.arrmatey.navigation.CalendarTabNavigator
 import com.dnfapps.arrmatey.navigation.ComicsTabNavigator
 import com.dnfapps.arrmatey.navigation.DashboardTabNavigator
 import com.dnfapps.arrmatey.navigation.DiscoverTabNavigator
+import com.dnfapps.arrmatey.navigation.DownloadsTabNavigator
 import com.dnfapps.arrmatey.navigation.LibraryTabNavigator
 import com.dnfapps.arrmatey.navigation.MediaServerLibraryTabNavigator
 import com.dnfapps.arrmatey.navigation.MoviesTabNavigator
@@ -54,6 +55,7 @@ val androidModule =
         single { ComicsTabNavigator() }
         single { ActivityTabNavigator() }
         single { MediaServerLibraryTabNavigator() }
+        single { DownloadsTabNavigator() }
 
         // Navigation Manager
         single {
@@ -74,6 +76,7 @@ val androidModule =
                     TabItem.Standard.BAZARR to get<BazarrTabNavigator>(),
                     TabItem.Standard.MONITORING to get<TracearrTabNavigator>(),
                     TabItem.Standard.MEDIA_LIBRARY to get<MediaServerLibraryTabNavigator>(),
+                    TabItem.Standard.DOWNLOADS to get<DownloadsTabNavigator>(),
                     TabItem.Settings to get<SettingsTabNavigator>(),
                 )
             NavigationManager(
@@ -86,6 +89,7 @@ val androidModule =
                 dashboard = get(),
                 bazarr = get(),
                 tracearr = get(),
+                downloads = get(),
                 appState = get(),
                 tabManager = get(),
                 instanceRepository = get(),

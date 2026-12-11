@@ -45,16 +45,21 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.compose.TabItem
+import com.dnfapps.arrmatey.downloadclient.viewmodel.DownloadClientsViewModel
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.navigation.ArrScreen
+import com.dnfapps.arrmatey.navigation.DownloadsScreen
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.toSearch
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.add
+import com.dnfapps.arrmatey.shared.add_download
 import com.dnfapps.arrmatey.shared.open_navigation_drawer
 import com.dnfapps.arrmatey.utils.mokoString
+import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -70,7 +75,9 @@ fun HomeNavigationRail(
     onSelectTab: (TabItem) -> Unit,
     onLongPressTab: () -> Unit = {},
     modifier: Modifier = Modifier,
+    downloadClientsViewModel: DownloadClientsViewModel = koinViewModel(),
 ) {
+    val downloadClientsState by downloadClientsViewModel.downloadClientsState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val handleLongPress = {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -95,6 +102,7 @@ fun HomeNavigationRail(
 
                 val currentTab = overlayTab ?: selectedTab
                 val isLibrary = currentTab == TabItem.Standard.LIBRARY
+                val isDownloads = currentTab == TabItem.Standard.DOWNLOADS
                 val hasInstances =
                     if (isLibrary) {
                         allInstances.any { it.type in InstanceType.arrs() }
@@ -104,7 +112,14 @@ fun HomeNavigationRail(
                 val navigator = navigationManager.getNavigator(currentTab)
 
                 Box(modifier = Modifier.size(56.dp)) {
-                    if (hasInstances && navigator?.backStack?.lastOrNull() is ArrScreen.Library) {
+                    if (isDownloads && downloadClientsState.downloadClients.isNotEmpty() && navigator?.backStack?.lastOrNull() is DownloadsScreen.List) {
+                        FloatingActionButton(
+                            onClick = { navigationManager.openAddDownloadSheet() },
+                            elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = mokoString(MR.strings.add_download))
+                        }
+                    } else if (hasInstances && navigator?.backStack?.lastOrNull() is ArrScreen.Library) {
                         FloatingActionButton(
                             onClick = { navigator.toSearch(type = currentTab?.associatedType) },
                             elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),

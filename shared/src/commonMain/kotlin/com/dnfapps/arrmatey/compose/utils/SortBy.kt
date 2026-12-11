@@ -56,6 +56,8 @@ enum class SortBy(
     DownloadSpeed("arrow.down.to.line", MR.strings.download_speed),
     UploadSpeed("arrow.up", MR.strings.upload_speed),
     Eta("clock", MR.strings.eta),
+    SessionUploaded("arrow.up.circle.fill", MR.strings.session_uploaded),
+    SessionDownloaded("arrow.down.circle.fill", MR.strings.session_downloaded),
 
     // Prowlarr
     Name("textformat", MR.strings.name),
@@ -98,7 +100,7 @@ enum class SortBy(
 
         fun lookupEntries() = listOf(Relevance, Year, Rating)
 
-        fun downloadClientEntries() = listOf(Title, Added, Size, Progress, DownloadSpeed, UploadSpeed, Eta)
+        fun downloadClientEntries() = listOf(Title, Added, Size, Progress, DownloadSpeed, UploadSpeed, Eta, SessionUploaded, SessionDownloaded)
 
         fun defaultFor(type: InstanceType?): SortBy = when (type) {
             InstanceType.Bookshelf, InstanceType.Chaptarr -> TitleLastFirst

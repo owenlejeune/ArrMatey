@@ -100,6 +100,8 @@ val SortBy.androidIcon: ImageVector
             SortBy.DownloadSpeed -> Icons.Default.FileDownload
             SortBy.UploadSpeed -> Icons.Default.FileUpload
             SortBy.Eta -> Icons.Default.Schedule
+            SortBy.SessionUploaded -> Icons.Default.FileUpload
+            SortBy.SessionDownloaded -> Icons.Default.FileDownload
             SortBy.Name -> Icons.Default.SortByAlpha
             SortBy.Priority -> Icons.Default.Star
             SortBy.Protocol -> Icons.Default.Download

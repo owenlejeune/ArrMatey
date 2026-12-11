@@ -14,6 +14,7 @@ import com.dnfapps.arrmatey.mediaserver.usecase.ResolveSonarrEpisodeUseCase
 import com.dnfapps.arrmatey.navigation.BazarrScreen
 import com.dnfapps.arrmatey.navigation.DashboardScreen
 import com.dnfapps.arrmatey.navigation.DashboardTabNavigator
+import com.dnfapps.arrmatey.navigation.DownloadsScreen
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.TracearrScreen
 import com.dnfapps.arrmatey.navigation.navigateToMediaServerItem
@@ -32,6 +33,7 @@ import com.dnfapps.arrmatey.ui.helpers.isMultiPaneSupported
 import com.dnfapps.arrmatey.ui.screens.ArrInstanceDashboard
 import com.dnfapps.arrmatey.ui.screens.BazarrDetailsScreen
 import com.dnfapps.arrmatey.ui.screens.BazarrScreen
+import com.dnfapps.arrmatey.ui.screens.DownloadDetailsScreen
 import com.dnfapps.arrmatey.ui.screens.dashboard.CombinedDashboard
 import org.koin.compose.koinInject
 
@@ -101,6 +103,20 @@ fun DashboardTab(
             entry<DashboardScreen.Downloads> {
                 DownloadsTab(
                     wideRailIsVisible = wideRailIsVisible,
+                    windowSizeClass = windowSizeClass,
+                    onBack = { navigation.popBackStack() },
+                    onNavigateToDetails = { item ->
+                        if (navigation.backStack.lastOrNull() is DownloadsScreen.Details) {
+                            navigation.popBackStack()
+                        }
+                        navigation.navigateTo(DownloadsScreen.Details(item.client.id, item.id))
+                    },
+                )
+            }
+            entry<DownloadsScreen.Details> { details ->
+                DownloadDetailsScreen(
+                    clientId = details.clientId,
+                    itemId = details.itemId,
                     onBack = { navigation.popBackStack() },
                 )
             }

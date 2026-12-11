@@ -9,13 +9,19 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.downloadclient.model.DownloadClientSystemOverview
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
+import com.dnfapps.arrmatey.downloadclient.model.DownloadQueueAction
 import com.dnfapps.arrmatey.downloadclient.model.DownloadTransferInfo
 import com.dnfapps.arrmatey.instances.model.UpdateInfo
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safeGet
 import com.dnfapps.networking.safePost
 import io.ktor.client.HttpClient
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
 import io.ktor.client.request.parameter
+import io.ktor.client.request.setBody
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -56,13 +62,14 @@ class SABnzbdClient(
                                 ((totalMb - leftMb) / totalMb).coerceIn(0.0, 1.0)
                             }
 
+                        val downloadedBytes = (totalBytes.toDouble() * progress).toLong()
                         DownloadItem(
                             client = downloadClient,
                             id = slot.nzoId,
                             name = slot.filename,
                             size = totalBytes,
                             progress = progress,
-                            downloaded = (totalBytes.toDouble() * progress).toLong(),
+                            downloaded = downloadedBytes,
                             downloadSpeed = 0,
                             uploadSpeed = 0,
                             eta = slot.timeLeft.toSeconds(),
@@ -70,6 +77,7 @@ class SABnzbdClient(
                             status = DownloadItemStatus.from(slot.status),
                             category = slot.category,
                             addedOn = slot.added,
+                            downloadedSession = downloadedBytes,
                         )
                     }
                 NetworkResult.Success(queueItems)
@@ -113,6 +121,83 @@ class SABnzbdClient(
             }
         }
         return lastError ?: NetworkResult.Success(Unit)
+    }
+
+    override suspend fun setQueuePriority(
+        ids: List<String>,
+        action: DownloadQueueAction,
+    ): NetworkResult<Unit> {
+        val priorityValue = when (action) {
+            DownloadQueueAction.TOP -> "2"
+            DownloadQueueAction.UP -> "1"
+            DownloadQueueAction.DOWN -> "-1"
+            DownloadQueueAction.BOTTOM -> "-2"
+        }
+        var lastError: NetworkResult.Error? = null
+        for (id in ids) {
+            val result = httpClient.safePost<SABnzbdStatusResponse>("api") {
+                parameter("mode", "queue")
+                parameter("name", "priority")
+                parameter("value", id)
+                parameter("value2", priorityValue)
+                parameter("apikey", downloadClient.apiKey.value)
+                parameter("output", "json")
+            }.map { }
+            if (result is NetworkResult.Error) {
+                lastError = result
+            }
+        }
+        return lastError ?: NetworkResult.Success(Unit)
+    }
+
+    override suspend fun addDownload(
+        urlOrMagnet: String?,
+        fileBytes: ByteArray?,
+        fileName: String?,
+        category: String?,
+        savePath: String?,
+        paused: Boolean,
+    ): NetworkResult<Unit> {
+        val priority = if (paused) "-2" else "-100"
+        return when {
+            fileBytes != null -> {
+                httpClient.safePost<SABnzbdStatusResponse>("api") {
+                    parameter("mode", "addfile")
+                    parameter("apikey", downloadClient.apiKey.value)
+                    parameter("output", "json")
+                    parameter("priority", priority)
+                    category?.takeIf { it.isNotBlank() }?.let { parameter("cat", it) }
+                    setBody(
+                        MultiPartFormDataContent(
+                            formData {
+                                append(
+                                    key = "nzbfile",
+                                    value = fileBytes,
+                                    headers = Headers.build {
+                                        append(HttpHeaders.ContentType, "application/x-nzb")
+                                        append(
+                                            HttpHeaders.ContentDisposition,
+                                            "filename=\"${fileName?.takeIf { it.isNotBlank() } ?: "download.nzb"}\"",
+                                        )
+                                    },
+                                )
+                            },
+                        ),
+                    )
+                }.map { }
+            }
+            !urlOrMagnet.isNullOrBlank() -> {
+                httpClient.safePost<SABnzbdStatusResponse>("api") {
+                    parameter("mode", "addurl")
+                    parameter("name", urlOrMagnet)
+                    parameter("apikey", downloadClient.apiKey.value)
+                    parameter("output", "json")
+                    parameter("priority", priority)
+                    category?.takeIf { it.isNotBlank() }?.let { parameter("cat", it) }
+                }.map { }
+            }
+            else -> NetworkResult.Error(message = "No URL or NZB file provided")
+        }
     }
 
     override suspend fun deleteDownload(

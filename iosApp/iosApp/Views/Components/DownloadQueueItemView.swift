@@ -1,8 +1,3 @@
-//
-//  DownloadQueueItemView.swift
-//  iosApp
-//
-
 import SwiftUI
 import Shared
 
@@ -33,16 +28,16 @@ struct DownloadQueueItemView: View {
                 .truncationMode(.tail)
 
             statusView
-            
+
             progressView
-            
+
             ProgressView(value: Double(item.progress))
                 .tint(statusColor)
                 .background(statusColor.opacity(0.3))
                 .padding(.vertical, 8)
-            
+
             bottomRow
-            
+
             if !item.category.isEmpty || !item.tags.isEmpty {
                 tagsView
             }
@@ -62,19 +57,19 @@ struct DownloadQueueItemView: View {
                 .stroke(Color.primary.opacity(0.06), lineWidth: 0.5)
         )
     }
-    
+
     @ViewBuilder
     private var statusView: some View {
         HStack(spacing: 4) {
             Text(item.status.resource.localized())
                 .foregroundColor(statusColor)
-            
+
             if item.downloadSpeed > 0 {
                 Text(" • ")
                 Text("↓")
                 Text(item.downloadSpeed.bytesAsFileSizeString() + "/s")
             }
-            
+
             if item.uploadSpeed > 0 {
                 Text(" • ")
                 Text("↑")
@@ -84,7 +79,7 @@ struct DownloadQueueItemView: View {
         .font(.subheadline)
         .foregroundStyle(.secondary)
     }
-    
+
     @ViewBuilder
     private var progressView: some View {
         HStack(spacing: 4) {
@@ -97,7 +92,7 @@ struct DownloadQueueItemView: View {
         .font(.subheadline)
         .foregroundStyle(.secondary)
     }
-    
+
     @ViewBuilder
     private var bottomRow: some View {
         HStack(alignment: .center, spacing: 4) {
@@ -106,16 +101,23 @@ struct DownloadQueueItemView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            
+
+            if let sessionUp = item.uploadedSession?.int64Value, sessionUp > 0 {
+                Text(" • \(MR.strings().session_uploaded.localized()): \(sessionUp.bytesAsFileSizeString())")
+                    .font(.caption)
+                    .bold()
+                    .foregroundStyle(.orange)
+            }
+
             Spacer()
-            
+
             if showClientInfo {
                 HStack(spacing: 6) {
                     item.client.type.icon.toImage(renderingMode: .original)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
                         .frame(width: 16, height: 16)
-                    
+
                     Text(item.client.label)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -124,7 +126,7 @@ struct DownloadQueueItemView: View {
         }
         .padding(.top, 4)
     }
-    
+
     @ViewBuilder
     private var tagsView: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -132,7 +134,7 @@ struct DownloadQueueItemView: View {
                 if !item.category.isEmpty {
                     AssistChip(label: item.category, color: .themePrimaryContainer, textColor: .themeOnPrimaryContainer)
                 }
-                
+
                 ForEach(item.tags, id: \.self) { tag in
                     AssistChip(label: tag, color: .themeTertiaryContainer, textColor: .themeOnTertiaryContainer)
                 }
@@ -145,7 +147,7 @@ struct AssistChip: View {
     let label: String
     let color: Color
     let textColor: Color
-    
+
     var body: some View {
         Text(label)
             .font(.caption)

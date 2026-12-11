@@ -2,12 +2,14 @@ package com.dnfapps.arrmatey.ui.components.downloads
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +64,10 @@ fun DownloadSelectionBottomBar(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onDelete: () -> Unit,
+    showForceStart: Boolean = false,
+    onForceStart: (() -> Unit)? = null,
+    showRecheck: Boolean = false,
+    onRecheck: (() -> Unit)? = null,
 ) {
     SelectionToolbarIconAction(
         icon = Icons.Default.Pause,
@@ -73,6 +79,20 @@ fun DownloadSelectionBottomBar(
         label = mokoString(MR.strings.resume),
         onClick = onResume,
     )
+    if (showForceStart && onForceStart != null) {
+        SelectionToolbarIconAction(
+            icon = Icons.Default.Bolt,
+            label = mokoString(MR.strings.force_start),
+            onClick = onForceStart,
+        )
+    }
+    if (showRecheck && onRecheck != null) {
+        SelectionToolbarIconAction(
+            icon = Icons.Default.Sync,
+            label = mokoString(MR.strings.recheck),
+            onClick = onRecheck,
+        )
+    }
     SelectionToolbarIconAction(
         icon = Icons.Default.Delete,
         label = mokoString(MR.strings.delete),

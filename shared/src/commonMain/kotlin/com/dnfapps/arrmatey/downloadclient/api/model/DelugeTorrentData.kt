@@ -15,4 +15,6 @@ data class DelugeTorrentData(
     @SerialName("label") val label: String = "",
     @SerialName("time_added") val timeAdded: Long = 0,
     @SerialName("hash") val hash: String = "",
+    @SerialName("total_uploaded") val totalUploaded: Long = 0,
+    @SerialName("ratio") val ratio: Double = 0.0,
 )
