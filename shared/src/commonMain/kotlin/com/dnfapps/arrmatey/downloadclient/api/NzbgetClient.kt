@@ -135,8 +135,11 @@ class NzbgetClient(
         val params = NzbgetEditQueueParams(action = rpcAction, offset = offset, ids = intIds)
         return when (val result = callRpc<NzbgetEditQueueParams, Boolean>("editqueue", params)) {
             is NetworkResult.Success -> {
-                if (result.data) NetworkResult.Success(Unit)
-                else NetworkResult.Error(message = "Failed to update queue priority")
+                if (result.data) {
+                    NetworkResult.Success(Unit)
+                } else {
+                    NetworkResult.Error(message = "Failed to update queue priority")
+                }
             }
             is NetworkResult.Error -> result
             is NetworkResult.Loading -> result
@@ -170,8 +173,11 @@ class NzbgetClient(
         }
         return when (val result = callRpc<JsonArray, Int>("append", params)) {
             is NetworkResult.Success -> {
-                if (result.data > 0) NetworkResult.Success(Unit)
-                else NetworkResult.Error(message = "Failed to add NZB")
+                if (result.data > 0) {
+                    NetworkResult.Success(Unit)
+                } else {
+                    NetworkResult.Error(message = "Failed to add NZB")
+                }
             }
             is NetworkResult.Error -> result
             is NetworkResult.Loading -> result

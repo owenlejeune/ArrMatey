@@ -413,60 +413,60 @@ private fun DownloadsListScreen(
                             }
                         }
                     } else {
-                            val baseBottomPadding = effectiveBottomInset()
-                            val animatedBottomPadding by animateDpAsState(
-                                targetValue = if (isInSelectionMode) {
-                                    maxOf(baseBottomPadding, 100.dp)
-                                } else {
-                                    baseBottomPadding
-                                },
-                                label = "downloads_bottom_padding",
+                        val baseBottomPadding = effectiveBottomInset()
+                        val animatedBottomPadding by animateDpAsState(
+                            targetValue = if (isInSelectionMode) {
+                                maxOf(baseBottomPadding, 100.dp)
+                            } else {
+                                baseBottomPadding
+                            },
+                            label = "downloads_bottom_padding",
+                        )
+
+                        val activeDownloadSort = when (sortState.sortBy) {
+                            SortBy.SessionUploaded -> DownloadSort.SESSION_UPLOADED
+                            SortBy.SessionDownloaded -> DownloadSort.SESSION_DOWNLOADED
+                            else -> DownloadSort.NAME
+                        }
+
+                        val selectedItemForDetails = remember(queueState.queueItems, selectedDetailItemId) {
+                            selectedDetailItemId?.let { id -> queueState.queueItems.firstOrNull { it.id == id } }
+                        }
+
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            DownloadTransferSpeedChips(
+                                downloadClients = downloadClientState.downloadClients,
+                                transferInfo = queueState.transferInfo,
+                                selectedClientIds = filterState.clientIds,
+                                onToggleClientIdFilter = viewModel::toggleClientIdFilter,
                             )
-
-                            val activeDownloadSort = when (sortState.sortBy) {
-                                SortBy.SessionUploaded -> DownloadSort.SESSION_UPLOADED
-                                SortBy.SessionDownloaded -> DownloadSort.SESSION_DOWNLOADED
-                                else -> DownloadSort.NAME
-                            }
-
-                            val selectedItemForDetails = remember(queueState.queueItems, selectedDetailItemId) {
-                                selectedDetailItemId?.let { id -> queueState.queueItems.firstOrNull { it.id == id } }
-                            }
-
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                DownloadTransferSpeedChips(
-                                    downloadClients = downloadClientState.downloadClients,
-                                    transferInfo = queueState.transferInfo,
-                                    selectedClientIds = filterState.clientIds,
-                                    onToggleClientIdFilter = viewModel::toggleClientIdFilter,
-                                )
-                                DownloadItemsList(
-                                    items = queueState.queueItems,
-                                    groups = groupedQueueItems,
-                                    isGrouped = groupByMode != DownloadGroupByMode.NONE,
-                                    layoutMode = effectiveLayoutMode,
-                                    activeSort = activeDownloadSort,
-                                    selectedItems = selectedItems,
-                                    selectedItemForDetails = selectedItemForDetails,
-                                    isInSelectionMode = isInSelectionMode,
-                                    showClientInfo = downloadClientState.downloadClients.size > 1,
-                                    swipeSensitivity = swipeSensitivity,
-                                    animatedBottomPadding = animatedBottomPadding,
-                                    listState = listState,
-                                    isLargeScreen = isLargeScreen,
-                                    showDetailsPanel = selectedDetailItemId != null,
-                                    onSelectItemForDetails = onNavigateToDetails,
-                                    onToggleSelection = { viewModel.toggleItemSelection(it) },
-                                    onEnterSelectionMode = { viewModel.enterSelectionMode() },
-                                    onPause = { viewModel.pauseDownload(it) },
-                                    onResume = { viewModel.resumeDownload(it) },
-                                    onDelete = { deleteTarget = it },
-                                )
-                            }
+                            DownloadItemsList(
+                                items = queueState.queueItems,
+                                groups = groupedQueueItems,
+                                isGrouped = groupByMode != DownloadGroupByMode.NONE,
+                                layoutMode = effectiveLayoutMode,
+                                activeSort = activeDownloadSort,
+                                selectedItems = selectedItems,
+                                selectedItemForDetails = selectedItemForDetails,
+                                isInSelectionMode = isInSelectionMode,
+                                showClientInfo = downloadClientState.downloadClients.size > 1,
+                                swipeSensitivity = swipeSensitivity,
+                                animatedBottomPadding = animatedBottomPadding,
+                                listState = listState,
+                                isLargeScreen = isLargeScreen,
+                                showDetailsPanel = selectedDetailItemId != null,
+                                onSelectItemForDetails = onNavigateToDetails,
+                                onToggleSelection = { viewModel.toggleItemSelection(it) },
+                                onEnterSelectionMode = { viewModel.enterSelectionMode() },
+                                onPause = { viewModel.pauseDownload(it) },
+                                onResume = { viewModel.resumeDownload(it) },
+                                onDelete = { deleteTarget = it },
+                            )
                         }
                     }
                 }
             }
+        }
 
         SelectionFloatingToolbar(
             visible = isInSelectionMode,
@@ -790,7 +790,8 @@ private fun DownloadListRowItem(
         }
         DownloadLayoutMode.STANDARD,
         DownloadLayoutMode.DETAILED_GRID,
-        DownloadLayoutMode.TABLE -> {
+        DownloadLayoutMode.TABLE,
+        -> {
             TorrentActionsCard(
                 item = item,
                 showClientInfo = showClientInfo,

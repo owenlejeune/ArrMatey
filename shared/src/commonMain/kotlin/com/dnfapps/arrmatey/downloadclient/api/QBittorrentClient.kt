@@ -79,11 +79,9 @@ class QBittorrentClient(
         }
     }
 
-    override suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> =
-        authenticatedCall { postTorrentAction("api/v2/torrents/recheck", ids) }
+    override suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> = authenticatedCall { postTorrentAction("api/v2/torrents/recheck", ids) }
 
-    override suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> =
-        authenticatedCall { postTorrentAction("api/v2/torrents/reannounce", ids) }
+    override suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> = authenticatedCall { postTorrentAction("api/v2/torrents/reannounce", ids) }
 
     override suspend fun setQueuePriority(
         ids: List<String>,

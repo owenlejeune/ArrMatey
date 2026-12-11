@@ -365,7 +365,9 @@ fun DownloadQueueFilterMenu(
                                         label = { Text(mokoString(mode.resource)) },
                                         leadingIcon = if (isSelected) {
                                             { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
-                                        } else null,
+                                        } else {
+                                            null
+                                        },
                                         shape = MaterialTheme.shapes.small,
                                     )
                                 }
@@ -393,7 +395,9 @@ fun DownloadQueueFilterMenu(
                                         label = { Text(mokoString(mode.resource)) },
                                         leadingIcon = if (isSelected) {
                                             { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
-                                        } else null,
+                                        } else {
+                                            null
+                                        },
                                         shape = MaterialTheme.shapes.small,
                                     )
                                 }

@@ -19,20 +19,16 @@ interface DownloadClientApi {
 
     suspend fun resumeDownload(ids: List<String>): NetworkResult<Unit>
 
-    suspend fun forceStartDownload(ids: List<String>): NetworkResult<Unit> =
-        NetworkResult.Error(message = "Force start is not supported for this client")
+    suspend fun forceStartDownload(ids: List<String>): NetworkResult<Unit> = NetworkResult.Error(message = "Force start is not supported for this client")
 
-    suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> =
-        NetworkResult.Error(message = "Recheck is not supported for this client")
+    suspend fun recheckDownload(ids: List<String>): NetworkResult<Unit> = NetworkResult.Error(message = "Recheck is not supported for this client")
 
-    suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> =
-        NetworkResult.Error(message = "Re-announce is not supported for this client")
+    suspend fun reannounceDownload(ids: List<String>): NetworkResult<Unit> = NetworkResult.Error(message = "Re-announce is not supported for this client")
 
     suspend fun setQueuePriority(
         ids: List<String>,
         action: DownloadQueueAction,
-    ): NetworkResult<Unit> =
-        NetworkResult.Error(message = "Queue priority is not supported for this client")
+    ): NetworkResult<Unit> = NetworkResult.Error(message = "Queue priority is not supported for this client")
 
     suspend fun addDownload(
         urlOrMagnet: String? = null,
@@ -41,8 +37,7 @@ interface DownloadClientApi {
         category: String? = null,
         savePath: String? = null,
         paused: Boolean = false,
-    ): NetworkResult<Unit> =
-        NetworkResult.Error(message = "Adding downloads is not supported for this client")
+    ): NetworkResult<Unit> = NetworkResult.Error(message = "Adding downloads is not supported for this client")
 
     suspend fun deleteDownload(
         ids: List<String>,
@@ -53,15 +48,11 @@ interface DownloadClientApi {
 
     suspend fun getSystemOverview(): NetworkResult<DownloadClientSystemOverview>
 
-    suspend fun getDownloadDetails(id: String): NetworkResult<DownloadItemDetails> =
-        NetworkResult.Error(message = "Not implemented")
+    suspend fun getDownloadDetails(id: String): NetworkResult<DownloadItemDetails> = NetworkResult.Error(message = "Not implemented")
 
-    suspend fun getDownloadFiles(id: String): NetworkResult<List<DownloadFile>> =
-        NetworkResult.Error(message = "Not implemented")
+    suspend fun getDownloadFiles(id: String): NetworkResult<List<DownloadFile>> = NetworkResult.Error(message = "Not implemented")
 
-    suspend fun getDownloadTrackers(id: String): NetworkResult<List<DownloadTracker>> =
-        NetworkResult.Error(message = "Not implemented")
+    suspend fun getDownloadTrackers(id: String): NetworkResult<List<DownloadTracker>> = NetworkResult.Error(message = "Not implemented")
 
-    suspend fun getDownloadPeers(id: String): NetworkResult<List<DownloadPeer>> =
-        NetworkResult.Error(message = "Not implemented")
+    suspend fun getDownloadPeers(id: String): NetworkResult<List<DownloadPeer>> = NetworkResult.Error(message = "Not implemented")
 }

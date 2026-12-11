@@ -18,7 +18,6 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadTracker
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class DownloadDetailsViewModelTest {

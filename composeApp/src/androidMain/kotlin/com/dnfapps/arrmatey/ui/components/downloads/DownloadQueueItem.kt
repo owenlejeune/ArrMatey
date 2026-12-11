@@ -45,12 +45,12 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadItem
 import com.dnfapps.arrmatey.downloadclient.model.DownloadItemStatus
 import com.dnfapps.arrmatey.entensions.ARROW_DOWN
 import com.dnfapps.arrmatey.entensions.ARROW_UP
-import com.dnfapps.arrmatey.ui.components.ContainerCard
-import com.dnfapps.arrmatey.ui.components.SwipeDirection
-import com.dnfapps.arrmatey.ui.components.SwipeToDismissCard
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.eta
 import com.dnfapps.arrmatey.shared.session_uploaded
+import com.dnfapps.arrmatey.ui.components.ContainerCard
+import com.dnfapps.arrmatey.ui.components.SwipeDirection
+import com.dnfapps.arrmatey.ui.components.SwipeToDismissCard
 import com.dnfapps.arrmatey.ui.theme.ArrBlue
 import com.dnfapps.arrmatey.ui.theme.ArrGreen
 import com.dnfapps.arrmatey.ui.theme.ArrGrey
