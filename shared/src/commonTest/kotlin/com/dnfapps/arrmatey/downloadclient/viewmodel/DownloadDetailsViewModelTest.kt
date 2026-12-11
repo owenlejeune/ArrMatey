@@ -43,6 +43,7 @@ class DownloadDetailsViewModelTest {
         status = DownloadItemStatus.Downloading,
         category = "Movies",
         addedOn = 1700000000L,
+        eta = 123455
     )
 
     @Test
