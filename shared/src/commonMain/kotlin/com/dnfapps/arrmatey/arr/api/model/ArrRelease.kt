@@ -93,7 +93,7 @@ enum class ReleaseProtocol {
     @JsonNames("torrent", "TorrentDownloadProtocol")
     Torrent,
 
-    @SerialName("SoulseekDownloadProtocol")
+    @JsonNames("SoulseekDownloadProtocol", "SlskdDownloadProtocol")
     Soulseek,
 
     @SerialName("unknown")
