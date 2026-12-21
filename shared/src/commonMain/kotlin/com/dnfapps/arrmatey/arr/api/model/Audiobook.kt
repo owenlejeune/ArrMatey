@@ -75,12 +75,15 @@ data class Audiobook(
     override val notificationMessage: String
         get() = "$title - ${authors.joinToString(", ")}"
 
-    override fun withLocalImages(instance: Instance): Audiobook {
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): Audiobook {
         val localImages =
             imageUrl?.let { path ->
                 listOf(
                     ArrImage(CoverType.Cover, path, path)
-                        .rebuildWithLocalUrls(instance),
+                        .rebuildWithLocalUrls(instance, apiBase),
                 )
             } ?: emptyList()
 

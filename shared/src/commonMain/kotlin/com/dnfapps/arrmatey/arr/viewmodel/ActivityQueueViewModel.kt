@@ -244,7 +244,8 @@ class ActivityQueueViewModel(
                     when (hist) {
                         is SonarrHistoryItem -> {
                             val rawSeries = hist.series ?: (library[hist.seriesId] as? ArrSeries)
-                            val series = if (repoInstance != null) rawSeries?.withLocalImages(repoInstance) else rawSeries
+                            val sonarrApiBase = (repo as? com.dnfapps.arrmatey.instances.repository.SonarrRepository)?.sonarrClient?.apiVersion?.apiBase
+                            val series = if (repoInstance != null) rawSeries?.withLocalImages(repoInstance, sonarrApiBase) else rawSeries
                             val episode = hist.episode
                             val epLabel = episode?.seasonEpLabel
                             val epTitle = episode?.title

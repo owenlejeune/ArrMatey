@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Language(
-    val id: Int,
+    val id: Int = 0,
     val name: String? = null,
 )

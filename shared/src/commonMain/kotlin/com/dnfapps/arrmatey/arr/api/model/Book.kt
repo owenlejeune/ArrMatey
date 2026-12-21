@@ -66,9 +66,12 @@ data class Book(
 ) : CalendarItem,
     InstanceTypeIdentifiable,
     HasArrImages<Book> {
-    override fun withLocalImages(instance: Instance): Book = copy(
-        images = images.map { it.rebuildWithLocalUrls(instance) },
-        author = author?.withLocalImages(instance),
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): Book = copy(
+        images = images.map { it.rebuildWithLocalUrls(instance, apiBase) },
+        author = author?.withLocalImages(instance, apiBase),
     )
 
     override val instanceType: InstanceType

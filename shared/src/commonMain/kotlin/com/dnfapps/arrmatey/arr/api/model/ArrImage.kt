@@ -6,15 +6,25 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ArrImage(
-    val coverType: CoverType,
+    val coverType: CoverType = CoverType.Undefined,
     val url: String? = null,
     val remoteUrl: String? = null,
 ) {
-    fun rebuildWithLocalUrls(instance: Instance): ArrImage {
+    fun rebuildWithLocalUrls(
+        instance: Instance,
+        apiBase: String? = null,
+    ): ArrImage {
         val effectiveBase = instance.getEffectiveBaseUrl()
         val localUrl = url?.takeIf { it.startsWith("/") }
         val publicUrl = remoteUrl?.takeIf { it.startsWith("http", ignoreCase = true) }
-        val apiUrl = localUrl?.let { mediaCoverApiUrl(instance, it) }
+        val resolvedApiBase =
+            apiBase
+                ?: extractApiVersionBase(localUrl)
+                ?: publicUrl
+                    ?.takeIf { it.startsWith(effectiveBase.trimEnd('/'), ignoreCase = true) }
+                    ?.let { extractApiVersionBase(it) }
+                ?: instance.type.apiBase
+        val apiUrl = localUrl?.let { mediaCoverApiUrl(instance, it, resolvedApiBase) }
         return when {
             apiUrl != null -> copy(remoteUrl = apiUrl)
             publicUrl != null -> this
@@ -26,11 +36,17 @@ data class ArrImage(
 }
 
 private val mediaCoverPath = Regex("""(?:/[^/]+)*/MediaCover/(?:(Albums|Books)/)?(\d+)/([^/?]+)(?:\?(.*))?$""", RegexOption.IGNORE_CASE)
+private val apiVersionMediaCoverRegex = Regex("""/(api/v\d+)/mediacover/""", RegexOption.IGNORE_CASE)
+
+private fun extractApiVersionBase(urlOrPath: String?): String? = urlOrPath
+    ?.let { apiVersionMediaCoverRegex.find(it)?.groupValues?.getOrNull(1) }
+    ?.lowercase()
 
 // /MediaCover/ only accepts a UI login session; the API mediacover route accepts the API key header.
 private fun mediaCoverApiUrl(
     instance: Instance,
     localUrl: String,
+    apiBase: String,
 ): String? {
     val (subFolder, id, file, query) = mediaCoverPath.find(localUrl)?.destructured ?: return null
     val entity =
@@ -51,7 +67,7 @@ private fun mediaCoverApiUrl(
             else -> return null
         }
     val baseUrl = instance.getEffectiveBaseUrl().trimEnd('/')
-    val path = "$baseUrl/${instance.type.apiBase.trim('/')}/mediacover/$entity$id/$file"
+    val path = "$baseUrl/${apiBase.trim('/')}/mediacover/$entity$id/$file"
     return if (query.isEmpty()) path else "$path?$query"
 }
 

@@ -101,7 +101,10 @@ data class ComicVolume(
         currentRootFolderPath: String?,
     ): ArrMedia = copy(folder = rootFolderPath)
 
-    override fun withLocalImages(instance: Instance): ComicVolume = copy(images = images.map { it.rebuildWithLocalUrls(instance) })
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): ComicVolume = copy(images = images.map { it.rebuildWithLocalUrls(instance, apiBase) })
 
     fun doCopyForCreation(
         monitored: Boolean = this.monitored,

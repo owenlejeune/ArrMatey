@@ -4,11 +4,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SeriesStatistics(
-    val seasonCount: Int,
-    val episodeFileCount: Int,
-    val episodeCount: Int,
-    val totalEpisodeCount: Int,
-    val percentOfEpisodes: Double,
-    override val sizeOnDisk: Long,
+    val seasonCount: Int = 0,
+    val episodeFileCount: Int = 0,
+    val episodeCount: Int = 0,
+    val totalEpisodeCount: Int = 0,
+    val monitoredEpisodeCount: Int = 0,
+    val percentOfEpisodes: Double = 0.0,
+    override val sizeOnDisk: Long = 0L,
     override val releaseGroups: List<String> = emptyList(),
 ) : ArrStatistics

@@ -12,7 +12,7 @@ data class MediaInfo(
     val audioStreamCount: Int? = null,
     val audioSampleRate: String? = null,
     val videoBitDepth: Int? = null,
-    val videoBitrate: Int? = null,
+    val videoBitrate: Long? = null,
     val videoCodec: String? = null,
     val videoFps: Double? = null,
     val videoDynamicRange: String? = null,

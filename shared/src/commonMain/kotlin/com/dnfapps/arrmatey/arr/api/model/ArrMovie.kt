@@ -75,7 +75,10 @@ data class ArrMovie(
     HasArrImages<ArrMovie>,
     CalendarItem,
     InstanceTypeIdentifiable {
-    override fun withLocalImages(instance: Instance): ArrMovie = copy(images = images.map { it.rebuildWithLocalUrls(instance) })
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): ArrMovie = copy(images = images.map { it.rebuildWithLocalUrls(instance, apiBase) })
 
     override val calendarId: Long
         get() = tmdbId

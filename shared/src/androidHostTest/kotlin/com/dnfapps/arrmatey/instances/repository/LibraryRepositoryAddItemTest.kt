@@ -4,7 +4,6 @@ import com.dnfapps.arrmatey.arr.api.client.ArrClient
 import com.dnfapps.arrmatey.arr.api.model.ArrSeries
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.networking.NetworkResult
-import dev.shivathapaa.logger.api.LoggerFactory
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -20,7 +19,7 @@ class LibraryRepositoryAddItemTest {
         mockk<ArrClient> {
             coEvery { getLibrary() } returns NetworkResult.Success(emptyList())
         }
-    private val repository = LibraryRepository(client, LoggerFactory.get("test"), mockk(relaxed = true))
+    private val repository = LibraryRepository(client, mockk(relaxed = true), mockk(relaxed = true))
 
     @Test
     fun addItem_returnsAddedItemOnSuccess() = runTest {

@@ -51,12 +51,15 @@ data class SearchAudiobook(
 ) : ArrMedia,
     HasArrImages<SearchAudiobook>,
     InstanceTypeIdentifiable {
-    override fun withLocalImages(instance: Instance): SearchAudiobook {
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): SearchAudiobook {
         val localImages =
             imageUrl?.let { path ->
                 listOf(
                     ArrImage(CoverType.Poster, path, path)
-                        .rebuildWithLocalUrls(instance),
+                        .rebuildWithLocalUrls(instance, apiBase),
                 )
             } ?: emptyList()
         return copy(images = localImages)

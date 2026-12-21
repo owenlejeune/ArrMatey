@@ -4,8 +4,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class QualityInfo(
-    val quality: Quality,
-    val revision: Revision,
+    val quality: Quality = Quality(),
+    val revision: Revision = Revision(),
 ) {
     val qualityLabel: String
         get() {
