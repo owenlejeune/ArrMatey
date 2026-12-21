@@ -141,9 +141,10 @@ class DownloadQueueViewModel(
             selectionState.selectedItems,
             downloadQueueState,
         ) { selectedIds, state ->
-            selectedIds.isNotEmpty() && state.queueItems.any {
-                selectedIds.contains(it.id) && it.client.type.supportsForceStart
-            }
+            selectedIds.isNotEmpty() &&
+                state.queueItems.any {
+                    selectedIds.contains(it.id) && it.client.type.supportsForceStart
+                }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -155,9 +156,10 @@ class DownloadQueueViewModel(
             selectionState.selectedItems,
             downloadQueueState,
         ) { selectedIds, state ->
-            selectedIds.isNotEmpty() && state.queueItems.any {
-                selectedIds.contains(it.id) && it.client.type.supportsRecheck
-            }
+            selectedIds.isNotEmpty() &&
+                state.queueItems.any {
+                    selectedIds.contains(it.id) && it.client.type.supportsRecheck
+                }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -169,9 +171,10 @@ class DownloadQueueViewModel(
             selectionState.selectedItems,
             downloadQueueState,
         ) { selectedIds, state ->
-            selectedIds.isNotEmpty() && state.queueItems.any {
-                selectedIds.contains(it.id) && it.client.type.supportsReannounce
-            }
+            selectedIds.isNotEmpty() &&
+                state.queueItems.any {
+                    selectedIds.contains(it.id) && it.client.type.supportsReannounce
+                }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
