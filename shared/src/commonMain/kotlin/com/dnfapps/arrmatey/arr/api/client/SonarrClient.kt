@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.arr.api.client
 import com.dnfapps.arrmatey.arr.api.model.ApplyTags
 import com.dnfapps.arrmatey.arr.api.model.ArrDiskSpace
 import com.dnfapps.arrmatey.arr.api.model.ArrHealth
+import com.dnfapps.arrmatey.arr.api.model.ArrImage
 import com.dnfapps.arrmatey.arr.api.model.ArrMedia
 import com.dnfapps.arrmatey.arr.api.model.ArrSeries
 import com.dnfapps.arrmatey.arr.api.model.ArrSoftwareStatus
@@ -10,6 +11,7 @@ import com.dnfapps.arrmatey.arr.api.model.ArrUpdate
 import com.dnfapps.arrmatey.arr.api.model.BlocklistPage
 import com.dnfapps.arrmatey.arr.api.model.CommandPayload
 import com.dnfapps.arrmatey.arr.api.model.CommandResponse
+import com.dnfapps.arrmatey.arr.api.model.CoverType
 import com.dnfapps.arrmatey.arr.api.model.CustomFilter
 import com.dnfapps.arrmatey.arr.api.model.DeleteEpisodeBody
 import com.dnfapps.arrmatey.arr.api.model.DownloadReleasePayload
@@ -35,6 +37,7 @@ import com.dnfapps.arrmatey.arr.api.model.SeriesRelease
 import com.dnfapps.arrmatey.arr.api.model.SeriesType
 import com.dnfapps.arrmatey.arr.api.model.SonarrHistoryItem
 import com.dnfapps.arrmatey.arr.api.model.SonarrHistoryResponse
+import com.dnfapps.arrmatey.arr.api.model.SonarrQueueItem
 import com.dnfapps.arrmatey.arr.api.model.SonarrWantedPage
 import com.dnfapps.arrmatey.arr.api.model.Tag
 import com.dnfapps.arrmatey.arr.api.model.WantedPage
@@ -46,6 +49,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.modules.SerializersModule
+import kotlin.time.Instant
 
 enum class SonarrApiVersion(val apiBase: String) {
     V3("api/v3"),
@@ -55,6 +62,12 @@ enum class SonarrApiVersion(val apiBase: String) {
 @Serializable
 private data class SonarrQueueBulkPayload(
     val ids: List<Int>,
+)
+
+@Serializable
+private data class SeriesMonitorPayload(
+    val seriesIds: List<Long>,
+    val monitored: Boolean,
 )
 
 class SonarrClient(
@@ -82,6 +95,46 @@ class SonarrClient(
         get() = apiVersion == SonarrApiVersion.V5
 
     private val versionMutex = Mutex()
+
+    private val payloadJson = Json {
+        encodeDefaults = true
+        explicitNulls = false
+        serializersModule = SerializersModule {
+            contextual(Instant::class, ListenarrInstantSerializer)
+        }
+    }
+
+    private fun encodeSeriesPayload(series: ArrSeries): JsonObject {
+        val raw = payloadJson.encodeToJsonElement(ArrSeries.serializer(), series) as JsonObject
+        val excludedKeys = buildSet {
+            add("instanceId")
+            add("instanceIds")
+            if (!isV5) {
+                add("language")
+                add("seasonType")
+                add("seasonTypes")
+                add("pendingPath")
+                add("originalTitle")
+                add("cleanOriginalTitle")
+            }
+        }
+        return JsonObject(raw.filterKeys { it !in excludedKeys })
+    }
+
+    private fun encodeEpisodePayload(episode: Episode): JsonObject {
+        val raw = payloadJson.encodeToJsonElement(Episode.serializer(), episode) as JsonObject
+        val excludedKeys = buildSet {
+            add("instanceId")
+            add("instanceIds")
+            add("endTimeUtc")
+            add("grabDateUtc")
+            if (isV5) {
+                add("episodeFile")
+                add("series")
+            }
+        }
+        return JsonObject(raw.filterKeys { it !in excludedKeys })
+    }
 
     private suspend fun fetchStatusForVersion(version: SonarrApiVersion): NetworkResult<ArrSoftwareStatus> {
         val url = "${instance.getEffectiveBaseUrl().trimEnd('/')}/${version.apiBase}/system/status"
@@ -202,11 +255,15 @@ class SonarrClient(
     private fun buildSubresourceParams(
         v5Subresources: List<String>,
         v3Params: Map<String, Any> = emptyMap(),
+        v5Params: Map<String, Any> = emptyMap(),
         additionalParams: Map<String, Any> = emptyMap(),
     ): Map<String, Any> = buildMap {
         putAll(additionalParams)
         if (isV5) {
-            put("includeSubresources", v5Subresources)
+            if (v5Subresources.isNotEmpty()) {
+                put("includeSubresources", v5Subresources)
+            }
+            putAll(v5Params)
         } else {
             putAll(v3Params)
         }
@@ -217,9 +274,35 @@ class SonarrClient(
         return get<List<ArrSeries>>("series")
             .map { shows ->
                 shows.map { series ->
-                    series.withLocalImages(instance).copy(instanceId = instance.id)
+                    series.withLocalImages(instance, apiBase).copy(instanceId = instance.id)
                 }
             }
+    }
+
+    // Sonarr v5 embedded series images often have url=null and only a remote (TVDB) URL. Prefer the
+    // instance's local mediacover route (authenticated, cached, same as v3) for the main cover types.
+    private fun ArrSeries.withSeriesImagesFallback(fallbackSeriesId: Long? = id): ArrSeries {
+        val localized = withLocalImages(instance, apiBase)
+        val resolvedId = (localized.id ?: fallbackSeriesId)?.takeIf { it > 0L } ?: return localized
+        val localCoverTypes = setOf(CoverType.Poster, CoverType.Banner, CoverType.FanArt)
+        val mapped =
+            images.map { image ->
+                if (image.url.isNullOrBlank() && image.coverType in localCoverTypes) {
+                    image
+                        .copy(url = "/MediaCover/$resolvedId/${image.coverType.defaultFileName}")
+                        .rebuildWithLocalUrls(instance, apiBase)
+                } else {
+                    image.rebuildWithLocalUrls(instance, apiBase)
+                }
+            }
+        if (mapped.any { it.coverType == CoverType.Poster }) return localized.copy(images = mapped)
+        val fallbackPoster =
+            ArrImage(
+                coverType = CoverType.Poster,
+                url = "/MediaCover/$resolvedId/poster.jpg",
+                remoteUrl = localized.remotePoster,
+            ).rebuildWithLocalUrls(instance, apiBase)
+        return localized.copy(images = mapped + fallbackPoster)
     }
 
     override suspend fun getDetail(id: Long): NetworkResult<ArrSeries> {
@@ -229,7 +312,21 @@ class SonarrClient(
 
     override suspend fun update(item: ArrMedia): NetworkResult<ArrSeries> {
         ensureApiVersionDetermined()
-        return put("series/${item.id}", item)
+        val series =
+            item as? ArrSeries
+                ?: return NetworkResult.Error(message = "Item must be an ArrSeries")
+        val prepared =
+            if (isV5) {
+                series.copy(
+                    language = series.language ?: Language(1, "English"),
+                    seasonType = series.seasonType?.takeIf { it.isNotBlank() }
+                        ?: series.seasonTypes?.firstOrNull()?.type
+                        ?: "official",
+                )
+            } else {
+                series
+            }
+        return put("series/${series.id}", encodeSeriesPayload(prepared))
     }
 
     override suspend fun edit(
@@ -282,7 +379,62 @@ class SonarrClient(
 
     override suspend fun addItemToLibrary(item: ArrMedia): NetworkResult<ArrSeries> {
         ensureApiVersionDetermined()
-        return post<ArrMedia, ArrSeries>("series", item)
+        val inputSeries =
+            item as? ArrSeries
+                ?: return NetworkResult.Error(message = "Item must be an ArrSeries")
+
+        val resolvedSeries =
+            if (isV5) {
+                val baseSeries =
+                    if ((inputSeries.language == null || inputSeries.seasonType.isNullOrBlank()) && inputSeries.tvdbId > 0) {
+                        val lookupTerm = "tvdb:${inputSeries.tvdbId}"
+                        val lookupResult = lookup(LookupParams(lookupTerm))
+                        val matched = (lookupResult as? NetworkResult.Success)?.data?.firstOrNull {
+                            it.tvdbId == inputSeries.tvdbId
+                        } ?: (lookupResult as? NetworkResult.Success)?.data?.firstOrNull()
+                        matched?.copy(
+                            id = 0,
+                            monitored = inputSeries.monitored,
+                            monitorNewItems = inputSeries.monitorNewItems,
+                            useSceneNumbering = inputSeries.useSceneNumbering,
+                            addOptions = inputSeries.addOptions,
+                            qualityProfileId = inputSeries.qualityProfileId,
+                            seriesType = inputSeries.seriesType,
+                            seasonFolder = inputSeries.seasonFolder,
+                            rootFolderPath = inputSeries.rootFolderPath,
+                            tags = inputSeries.tags.distinct(),
+                        ) ?: inputSeries
+                    } else {
+                        inputSeries
+                    }
+
+                val hasRootFolder = !baseSeries.rootFolderPath.isNullOrBlank()
+                baseSeries.copy(
+                    id = 0,
+                    language = baseSeries.language ?: Language(1, "English"),
+                    seasonType = baseSeries.seasonType?.takeIf { it.isNotBlank() }
+                        ?: baseSeries.seasonTypes?.firstOrNull()?.type
+                        ?: "official",
+                    added = baseSeries.added ?: Instant.parse("0001-01-01T00:00:00Z"),
+                    path = if (hasRootFolder) null else baseSeries.path,
+                    pendingPath = null,
+                    folder = if (hasRootFolder) null else baseSeries.folder,
+                    statistics = null,
+                    tags = baseSeries.tags.distinct(),
+                )
+            } else {
+                val hasRootFolder = !inputSeries.rootFolderPath.isNullOrBlank()
+                inputSeries.copy(
+                    id = 0,
+                    path = if (hasRootFolder) null else inputSeries.path,
+                    pendingPath = null,
+                    folder = if (hasRootFolder) null else inputSeries.folder,
+                    statistics = null,
+                    tags = inputSeries.tags.distinct(),
+                )
+            }
+
+        return post("series", encodeSeriesPayload(resolvedSeries))
     }
 
     override suspend fun fetchActivityTasks(
@@ -297,7 +449,21 @@ class SonarrClient(
                 v3Params = mapOf("includeSeries" to true, "includeEpisode" to true),
                 additionalParams = mapOf("page" to page, "pageSize" to pageSize),
             ),
-        ).map { it.setInstance(instance.id, instance.label, instance.type) }
+        ).map { pageRes ->
+            val localizedRecords =
+                pageRes.records.map { record ->
+                    if (record is SonarrQueueItem) {
+                        val resolvedSeries = record.series?.withSeriesImagesFallback(record.seriesId)
+                        record.copy(
+                            series = resolvedSeries,
+                            episode = record.episode?.copy(series = resolvedSeries)?.withLocalImages(instance, apiBase),
+                        )
+                    } else {
+                        record
+                    }
+                }
+            pageRes.copy(records = localizedRecords).setInstance(instance.id, instance.label, instance.type)
+        }
     }
 
     override suspend fun deleteActivityTask(
@@ -346,9 +512,9 @@ class SonarrClient(
         ensureApiVersionDetermined()
         return put(
             "series/editor",
-            mapOf(
-                "monitored" to monitorStatus,
-                "seriesIds" to listOf(id),
+            SeriesMonitorPayload(
+                seriesIds = listOf(id),
+                monitored = monitorStatus,
             ),
         )
     }
@@ -369,12 +535,13 @@ class SonarrClient(
             ),
         ).map { response ->
             response.records.map {
+                val resolvedSeries = it.series?.withSeriesImagesFallback(it.seriesId)
                 it.copy(
                     instanceId = instance.id,
                     instanceName = instance.label,
                     instanceType = instance.type,
-                    series = it.series?.withLocalImages(instance),
-                    episode = it.episode?.copy(series = it.series)?.withLocalImages(instance),
+                    series = resolvedSeries,
+                    episode = it.episode?.copy(series = resolvedSeries)?.withLocalImages(instance, apiBase),
                 )
             }
         }
@@ -392,12 +559,13 @@ class SonarrClient(
             ),
         ).map { list ->
             list.map {
+                val resolvedSeries = it.series?.withSeriesImagesFallback(it.seriesId)
                 it.copy(
                     instanceId = instance.id,
                     instanceName = instance.label,
                     instanceType = instance.type,
-                    series = it.series?.withLocalImages(instance),
-                    episode = it.episode?.copy(series = it.series)?.withLocalImages(instance),
+                    series = resolvedSeries,
+                    episode = it.episode?.copy(series = resolvedSeries)?.withLocalImages(instance, apiBase),
                 )
             }
         }
@@ -417,12 +585,13 @@ class SonarrClient(
             ),
         ).map { response ->
             response.records.map {
+                val resolvedSeries = it.series?.withSeriesImagesFallback(it.seriesId)
                 it.copy(
                     instanceId = instance.id,
                     instanceName = instance.label,
                     instanceType = instance.type,
-                    series = it.series?.withLocalImages(instance),
-                    episode = it.episode?.copy(series = it.series)?.withLocalImages(instance),
+                    series = resolvedSeries,
+                    episode = it.episode?.copy(series = resolvedSeries)?.withLocalImages(instance, apiBase),
                 )
             }
         }
@@ -441,19 +610,32 @@ class SonarrClient(
         return get<List<Episode>>(
             "calendar",
             buildSubresourceParams(
-                v5Subresources = listOf("Series", "EpisodeFile", "EpisodeImages"),
+                v5Subresources = listOf("series", "episodeFile", "images"),
+                v5Params = mapOf(
+                    "start" to "${start}T00:00:00Z",
+                    "end" to "${end}T23:59:59Z",
+                    "includeUnmonitored" to true,
+                    "includeSpecials" to true,
+                ),
                 v3Params = mapOf(
+                    "start" to start.toString(),
+                    "end" to end.toString(),
+                    "unmonitored" to true,
                     "includeSeries" to true,
                     "includeEpisodeFile" to true,
                     "includeEpisodeImages" to true,
                 ),
-                additionalParams = mapOf(
-                    "start" to start.toString(),
-                    "end" to end.toString(),
-                    "unmonitored" to true,
-                ),
             ),
-        ).map { it.map { ep -> ep.copy(instanceId = instance.id) } }
+        ).map {
+            it.map { ep ->
+                ep
+                    .withLocalImages(instance, apiBase)
+                    .copy(
+                        instanceId = instance.id,
+                        series = ep.series?.withSeriesImagesFallback(ep.seriesId),
+                    )
+            }
+        }
     }
 
     override suspend fun updateMonitoring(
@@ -473,7 +655,7 @@ class SonarrClient(
 
     suspend fun updateEpisode(item: Episode): NetworkResult<Episode> {
         ensureApiVersionDetermined()
-        return put("episode/${item.id}", item)
+        return put("episode/${item.id}", encodeEpisodePayload(item))
     }
 
     suspend fun getEpisodes(
@@ -485,12 +667,20 @@ class SonarrClient(
         ensureApiVersionDetermined()
         return get(
             "episode",
-            buildMap {
-                put("seriesId", seriesId)
-                seasonNumber?.let { put("seasonNumber", it) }
-                if (includeEpisodeFile) put("includeEpisodeFile", true)
-                if (includeImages) put("includeImages", true)
-            },
+            buildSubresourceParams(
+                v5Subresources = buildList {
+                    if (includeEpisodeFile) add("episodeFile")
+                    if (includeImages) add("images")
+                },
+                v3Params = buildMap {
+                    if (includeEpisodeFile) put("includeEpisodeFile", true)
+                    if (includeImages) put("includeImages", true)
+                },
+                additionalParams = buildMap {
+                    put("seriesId", seriesId)
+                    seasonNumber?.let { put("seasonNumber", it) }
+                },
+            ),
         )
     }
 
@@ -515,8 +705,8 @@ class SonarrClient(
         return get<SonarrWantedPage>(
             "wanted/missing",
             buildSubresourceParams(
-                v5Subresources = listOf("Series", "Episode"),
-                v3Params = mapOf("includeSeries" to true, "includeEpisode" to true),
+                v5Subresources = listOf("series", "images"),
+                v3Params = mapOf("includeSeries" to true, "includeImages" to true),
                 additionalParams = mapOf("page" to page, "pageSize" to pageSize),
             ),
         ).map { pageRes ->
@@ -525,8 +715,8 @@ class SonarrClient(
                 pageSize = pageRes.pageSize,
                 totalRecords = pageRes.totalRecords,
                 records = pageRes.records.map { ep ->
-                    val resolvedEp = ep.withLocalImages(instance)
-                    val series = resolvedEp.series
+                    val resolvedEp = ep.withLocalImages(instance, apiBase)
+                    val series = resolvedEp.series?.withSeriesImagesFallback(ep.seriesId)
                     val episodeTitle = "${series?.title ?: "Series"} - S${ep.seasonNumber.toString().padStart(2, '0')}E${ep.episodeNumber.toString().padStart(2, '0')}${ep.title?.let { " - $it" } ?: ""}"
                     ArrSeries(
                         id = ep.id,
@@ -560,8 +750,8 @@ class SonarrClient(
         return get<SonarrWantedPage>(
             "wanted/cutoff",
             buildSubresourceParams(
-                v5Subresources = listOf("Series", "Episode"),
-                v3Params = mapOf("includeSeries" to true, "includeEpisode" to true),
+                v5Subresources = listOf("series", "images"),
+                v3Params = mapOf("includeSeries" to true, "includeImages" to true),
                 additionalParams = mapOf("page" to page, "pageSize" to pageSize),
             ),
         ).map { pageRes ->
@@ -570,8 +760,8 @@ class SonarrClient(
                 pageSize = pageRes.pageSize,
                 totalRecords = pageRes.totalRecords,
                 records = pageRes.records.map { ep ->
-                    val resolvedEp = ep.withLocalImages(instance)
-                    val series = resolvedEp.series
+                    val resolvedEp = ep.withLocalImages(instance, apiBase)
+                    val series = resolvedEp.series?.withSeriesImagesFallback(ep.seriesId)
                     val episodeTitle = "${series?.title ?: "Series"} - S${ep.seasonNumber.toString().padStart(2, '0')}E${ep.episodeNumber.toString().padStart(2, '0')}${ep.title?.let { " - $it" } ?: ""}"
                     ArrSeries(
                         id = ep.id,

@@ -257,6 +257,7 @@ class LibraryRepository(
                     refreshLibrary()
                 }
             }.onError { code, error, cause ->
+                logger.error(cause) { "Error adding item to library (HTTP $code): $error" }
                 _addItemStatus.value = OperationStatus.Error(code, error, cause)
             }
         return (result as? NetworkResult.Success)?.data

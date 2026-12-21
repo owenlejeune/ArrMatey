@@ -37,7 +37,10 @@ sealed interface BazarrMedia : HasArrImages<BazarrMedia> {
                 fanart?.let { ArrImage(CoverType.FanArt, it, it) },
             )
 
-    override fun withLocalImages(instance: Instance): BazarrMedia = when (this) {
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): BazarrMedia = when (this) {
         is BazarrMovie ->
             copy(
                 poster = poster?.let { if (it.startsWith("/")) joinInstanceUrl(instance.url, it) else it },

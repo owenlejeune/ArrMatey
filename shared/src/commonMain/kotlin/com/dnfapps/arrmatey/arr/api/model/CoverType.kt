@@ -29,5 +29,9 @@ enum class CoverType(
     @SerialName("logo")
     Logo("logo.jpg"),
 
+    @SerialName("headshot")
+    Headshot("headshot.jpg"),
+
+    @SerialName("unknown")
     Undefined(""),
 }

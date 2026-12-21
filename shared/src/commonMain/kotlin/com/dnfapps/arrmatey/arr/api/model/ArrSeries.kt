@@ -12,19 +12,31 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
 @Serializable
+data class SeriesSeasonType(
+    val name: String? = null,
+    val type: String? = null,
+    val seasonNumbers: List<Int> = emptyList(),
+    val episodeCount: Int = 0,
+)
+
+@Serializable
 data class ArrSeries(
     override val id: Long? = null,
     override val title: String? = null,
-    override val originalLanguage: Language,
-    override val year: Int,
-    override val qualityProfileId: Int,
-    override var monitored: Boolean,
-    override val runtime: Int,
-    override val status: MediaStatus,
+    override val originalLanguage: Language = Language(1, "English"),
+    val language: Language? = null,
+    override val year: Int = 0,
+    override val qualityProfileId: Int = 0,
+    override var monitored: Boolean = false,
+    override val runtime: Int = 0,
+    override val status: MediaStatus = MediaStatus.Continuing,
     override val sortTitle: String? = null,
     override val overview: String? = null,
     override val path: String? = null,
+    val pendingPath: String? = null,
+    val originalTitle: String? = null,
     override val cleanTitle: String? = null,
+    val cleanOriginalTitle: String? = null,
     override val titleSlug: String? = null,
     override val rootFolderPath: String? = null,
     override val folder: String? = null,
@@ -37,16 +49,18 @@ data class ArrSeries(
     override val statistics: SeriesStatistics? = null,
     @Contextual override val added: Instant? = null,
     val addOptions: SeriesAddOptions? = null,
-    val ended: Boolean,
-    val seasonFolder: Boolean,
-    val monitorNewItems: MonitorNewItems,
-    val useSceneNumbering: Boolean,
+    val ended: Boolean = false,
+    val seasonFolder: Boolean = false,
+    val monitorNewItems: MonitorNewItems = MonitorNewItems.All,
+    val useSceneNumbering: Boolean = false,
     val imdbId: String? = null,
     val tmdbId: Long? = null,
     val tvdbId: Long = 0,
     val tvRageId: Int? = null,
     val tvMazeId: Int? = null,
-    val seriesType: SeriesType,
+    val seriesType: SeriesType = SeriesType.Standard,
+    val seasonType: String? = null,
+    val seasonTypes: List<SeriesSeasonType>? = null,
     val seasons: List<Season> = emptyList(),
     val profileName: String? = null,
     @Contextual val nextAiring: Instant? = null,
@@ -56,7 +70,7 @@ data class ArrSeries(
     val remotePoster: String? = null,
     val firstAired: String? = null,
     val lastAired: String? = null,
-    val episodesChanged: String? = null,
+    val episodesChanged: Boolean? = null,
     val malIds: List<Int> = emptyList(),
     val aniListIds: List<Int> = emptyList(),
     val originalCountry: String? = null,
@@ -65,7 +79,15 @@ data class ArrSeries(
 ) : ArrMedia,
     HasArrImages<ArrSeries>,
     InstanceTypeIdentifiable {
-    override fun withLocalImages(instance: Instance): ArrSeries = copy(images = images.map { it.rebuildWithLocalUrls(instance) })
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): ArrSeries = copy(
+        images = images.map { it.rebuildWithLocalUrls(instance, apiBase) },
+        seasons = seasons.map { season ->
+            season.copy(images = season.images.map { it.rebuildWithLocalUrls(instance, apiBase) })
+        },
+    )
 
     override val guid: Long
         get() = id ?: tvdbId.takeIf { it > 0 }?.plus(100_000)
@@ -118,11 +140,17 @@ data class ArrSeries(
         tags: List<Int>,
     ) = copy(
         id = 0,
+        monitored = monitor != SeriesMonitorType.None,
         addOptions = SeriesAddOptions(monitor = monitor),
         qualityProfileId = qualityProfileId,
         seriesType = seriesType,
         seasonFolder = seasonFolder,
         rootFolderPath = rootFolderPath,
+        path = null,
+        pendingPath = null,
+        folder = null,
+        statistics = null,
+        tags = tags.distinct(),
     )
 
     fun copyForEdit(

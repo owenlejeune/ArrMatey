@@ -127,5 +127,8 @@ data class Arrtist(
         currentRootFolderPath: String?,
     ): ArrMedia = copy(rootFolderPath = rootFolderPath)
 
-    override fun withLocalImages(instance: Instance): Arrtist = copy(images = images.map { it.rebuildWithLocalUrls(instance) })
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): Arrtist = copy(images = images.map { it.rebuildWithLocalUrls(instance, apiBase) })
 }

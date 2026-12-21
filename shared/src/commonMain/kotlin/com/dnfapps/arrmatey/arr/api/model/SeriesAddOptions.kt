@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SeriesAddOptions(
-    val monitor: SeriesMonitorType,
+    val monitor: SeriesMonitorType = SeriesMonitorType.All,
     val ignoreEpisodesWithFiles: Boolean = false,
     val ignoreEpisodesWithoutFiles: Boolean = false,
     val searchForMissingEpisodes: Boolean = false,

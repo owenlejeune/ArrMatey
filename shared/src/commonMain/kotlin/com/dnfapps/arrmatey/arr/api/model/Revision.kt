@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Revision(
-    val version: Int,
-    val real: Int,
-    val isRepack: Boolean,
+    val version: Int = 1,
+    val real: Int = 0,
+    val isRepack: Boolean = false,
 )

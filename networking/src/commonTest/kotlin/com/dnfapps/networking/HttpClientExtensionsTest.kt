@@ -64,6 +64,39 @@ class HttpClientExtensionsTest {
         assertEquals(404, result.code)
     }
 
+    @Test
+    fun testSafePostExtractsValidationErrorsFromJsonArrayAndProblemDetails() = runTest {
+        val fluentClient = HttpClient(
+            MockEngine { _ ->
+                respond(
+                    content = """[{"propertyName":"SeasonType","errorMessage":"'Season Type' must not be empty."}]""",
+                    status = HttpStatusCode.BadRequest,
+                    headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
+                )
+            },
+        ) { expectSuccess = true }
+
+        val fluentResult = fluentClient.safePost<TestModel>("http://test.com")
+        assertTrue(fluentResult is NetworkResult.Error)
+        assertEquals(400, fluentResult.code)
+        assertEquals("'Season Type' must not be empty.", fluentResult.message)
+
+        val problemClient = HttpClient(
+            MockEngine { _ ->
+                respond(
+                    content = """{"title":"One or more validation errors occurred.","status":400,"errors":{"language":["The language field is required."]}}""",
+                    status = HttpStatusCode.BadRequest,
+                    headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
+                )
+            },
+        ) { expectSuccess = true }
+
+        val problemResult = problemClient.safePost<TestModel>("http://test.com")
+        assertTrue(problemResult is NetworkResult.Error)
+        assertEquals(400, problemResult.code)
+        assertEquals("language: The language field is required.", problemResult.message)
+    }
+
     @Serializable
     data class TestModel(
         val id: Int,

@@ -6,5 +6,8 @@ import com.dnfapps.arrmatey.instances.model.Instance
 interface HasArrImages<T> {
     val images: List<ArrImage>
 
-    fun withLocalImages(instance: Instance): T
+    fun withLocalImages(
+        instance: Instance,
+        apiBase: String? = null,
+    ): T
 }

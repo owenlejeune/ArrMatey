@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.utils.formatLocalDateTime
 import dev.icerock.moko.resources.StringResource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import kotlinx.serialization.Contextual
@@ -26,26 +27,26 @@ import kotlin.time.Instant
 @Serializable
 data class Episode(
     val id: Long,
-    val seriesId: Long,
-    val tvdbId: Long?,
-    val episodeFileId: Long?,
-    val seasonNumber: Int,
-    val episodeNumber: Int,
+    val seriesId: Long = 0,
+    val tvdbId: Long? = null,
+    val episodeFileId: Long? = null,
+    val seasonNumber: Int = 0,
+    val episodeNumber: Int = 0,
     val title: String? = null,
     val airDate: LocalDate? = null,
     @Contextual val airDateUtc: Instant? = null,
     @Contextual val lastSearchTime: Instant? = null,
-    val runtime: Int?,
+    val runtime: Int? = null,
     val finaleType: FinaleType? = null,
     val overview: String? = null,
     val episodeFile: EpisodeFile? = null,
-    val hasFile: Boolean,
-    val monitored: Boolean,
+    val hasFile: Boolean = false,
+    val monitored: Boolean = false,
     val absoluteEpisodeNumber: Int? = null,
     val sceneAbsoluteEpisodeNumber: Int? = null,
     val sceneEpisodeNumber: Int? = null,
     val sceneSeasonNumber: Int? = null,
-    val unverifiedSceneNumbering: Boolean,
+    val unverifiedSceneNumbering: Boolean = false,
     val endTime: String? = null,
     val grabDate: String? = null,
     @Contextual val endTimeUtc: Instant? = null,
@@ -57,15 +58,18 @@ data class Episode(
 ) : CalendarItem,
     InstanceTypeIdentifiable,
     HasArrImages<Episode> {
-    override fun withLocalImages(instance: Instance): Episode = copy(
-        images = images.map { it.rebuildWithLocalUrls(instance) },
-        series = series?.withLocalImages(instance),
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): Episode = copy(
+        images = images.map { it.rebuildWithLocalUrls(instance, apiBase) },
+        series = series?.withLocalImages(instance, apiBase),
     )
 
     override val calendarId: Long
         get() = tvdbId ?: id
 
-    override fun getCalendarDates(): List<Instant> = listOfNotNull(airDateUtc)
+    override fun getCalendarDates(): List<Instant> = listOfNotNull(airDateUtc ?: airDate?.atStartOfDayIn(TimeZone.UTC))
 
     override val notificationScheduledTime: Instant?
         get() = airDateUtc

@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class BookEditionImage(
-    val url: String,
-    val coverType: CoverType,
-    val extension: String,
+    val url: String = "",
+    val coverType: CoverType = CoverType.Undefined,
+    val extension: String = "",
 )

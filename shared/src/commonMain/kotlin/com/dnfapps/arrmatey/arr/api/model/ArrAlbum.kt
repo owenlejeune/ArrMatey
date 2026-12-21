@@ -30,9 +30,12 @@ data class ArrAlbum(
 ) : CalendarItem,
     InstanceTypeIdentifiable,
     HasArrImages<ArrAlbum> {
-    override fun withLocalImages(instance: Instance): ArrAlbum = copy(
-        images = images.map { it.rebuildWithLocalUrls(instance) },
-        artist = artist?.withLocalImages(instance),
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): ArrAlbum = copy(
+        images = images.map { it.rebuildWithLocalUrls(instance, apiBase) },
+        artist = artist?.withLocalImages(instance, apiBase),
     )
 
     override val calendarId: Long

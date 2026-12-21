@@ -4,8 +4,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Quality(
-    val id: Int,
-    val name: String,
+    val id: Int = 0,
+    val name: String = "",
     val source: String? = null,
     val resolution: Int? = null,
     val modifier: String? = null,

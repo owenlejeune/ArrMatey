@@ -156,7 +156,10 @@ data class Author(
     val singleMediaTypeLabel: StringResource?
         get() = singleMediaTypeLabel(isChaptarrInstance = false)
 
-    override fun withLocalImages(instance: Instance): Author = copy(images = images.map { it.rebuildWithLocalUrls(instance) })
+    override fun withLocalImages(
+        instance: Instance,
+        apiBase: String?,
+    ): Author = copy(images = images.map { it.rebuildWithLocalUrls(instance, apiBase) })
 
     fun copyForCreation(
         monitor: AuthorMonitorType,
