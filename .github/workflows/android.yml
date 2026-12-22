@@ -14,22 +14,19 @@ concurrency:
 permissions: {}
 
 jobs:
-  changes:
-    name: Detect Changes
+  build:
+    name: Build and Test Android
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
-    outputs:
-      composeApp: ${{ steps.filter.outputs.composeApp }}
-      shared: ${{ steps.filter.outputs.shared }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check paths
+      - name: Detect Changes
         id: filter
         uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         with:
@@ -47,20 +44,22 @@ jobs:
               - 'gradlew.bat'
               - '.github/workflows/android.yml'
 
-  check-and-build:
-    name: Lint, Test, and Build Android
-    needs: changes
-    if: ${{ needs.changes.outputs.composeApp == 'true' || needs.changes.outputs.shared == 'true' || github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - name: Check if build needed
+        id: check
+        env:
+          COMPOSE_APP_CHANGED: ${{ steps.filter.outputs.composeApp }}
+          SHARED_CHANGED: ${{ steps.filter.outputs.shared }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [[ "$COMPOSE_APP_CHANGED" == "true" || "$SHARED_CHANGED" == "true" || "$EVENT_NAME" != "pull_request" ]]; then
+            echo "run_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_build=false" >> "$GITHUB_OUTPUT"
+            echo "No changes detected for Android. Completing early."
+          fi
 
       - name: Remove NDK
+        if: ${{ steps.check.outputs.run_build == 'true' }}
         run: |
           sudo rm -rf "$ANDROID_HOME/ndk"
           sudo rm -rf "$ANDROID_HOME/ndk-bundle"
@@ -71,19 +70,22 @@ jobs:
           done
 
       - name: Set up JDK 21
+        if: ${{ steps.check.outputs.run_build == 'true' }}
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           java-version: '21'
           distribution: 'temurin'
 
       - name: Setup Gradle
+        if: ${{ steps.check.outputs.run_build == 'true' }}
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Grant execute permission for gradlew
+        if: ${{ steps.check.outputs.run_build == 'true' }}
         run: chmod +x gradlew
 
       - name: Run Lint, Tests, and Build Debug APK (Shared and Android)
-        if: ${{ needs.changes.outputs.shared == 'true' || github.event_name != 'pull_request' }}
+        if: ${{ steps.check.outputs.run_build == 'true' && (steps.filter.outputs.shared == 'true' || github.event_name != 'pull_request') }}
         # The `test` lifecycle task only reaches :composeApp.
         run: >
           ./gradlew spotlessCheck lintDebug
@@ -93,41 +95,22 @@ jobs:
           :composeApp:assembleDebug --continue
 
       - name: Run Lint, Tests, and Build Debug APK (composeApp only)
-        if: ${{ needs.changes.outputs.shared != 'true' && needs.changes.outputs.composeApp == 'true' && github.event_name == 'pull_request' }}
+        if: ${{ steps.check.outputs.run_build == 'true' && steps.filter.outputs.shared != 'true' && steps.filter.outputs.composeApp == 'true' && github.event_name == 'pull_request' }}
         run: >
           ./gradlew :composeApp:spotlessCheck :composeApp:lintDebug
           :composeApp:testDebugUnitTest
           :composeApp:assembleDebug --continue
 
       - name: Upload Test Results
-        if: always()
+        if: ${{ steps.check.outputs.run_build == 'true' && !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
           path: "**/build/test-results/**/*.xml"
 
       - name: Upload APK
+        if: ${{ steps.check.outputs.run_build == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-debug
           path: composeApp/build/outputs/apk/debug/composeApp-debug.apk
-
-  android-status:
-    name: Android Status Check
-    needs: [changes, check-and-build]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Evaluate Android Status
-        run: |
-          changes_res="${{ needs.changes.result }}"
-          build_res="${{ needs.check-and-build.result }}"
-          if [[ "$changes_res" == "failure" || "$changes_res" == "cancelled" ]]; then
-            echo "Changes detection failed or was cancelled."
-            exit 1
-          fi
-          if [[ "$build_res" == "failure" || "$build_res" == "cancelled" ]]; then
-            echo "Android build failed or was cancelled."
-            exit 1
-          fi
-          echo "Android CI passed or was skipped (build: $build_res)."
