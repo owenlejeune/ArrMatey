@@ -55,6 +55,7 @@ import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
 import com.dnfapps.arrmatey.ui.components.navigation.mediaNavEntries
+import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
 import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
 import com.dnfapps.arrmatey.ui.menu.CalendarFilterMenu
 import com.dnfapps.arrmatey.ui.sheets.CalendarCardCustomizationSheet
@@ -161,6 +162,8 @@ fun CalendarHomeScreen(
     viewModel: CalendarViewModel = koinViewModel(),
     preferencesStore: PreferencesStore = koinInject(),
 ) {
+    val isInTwoPane = LocalIsInTwoPane.current
+    val useDualPane = isExpanded && !isInTwoPane
     val calendarState by viewModel.calendarState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
     val useColoredCalendarCards by preferencesStore.useColoredCalendarCards.collectAsStateWithLifecycle(false)
@@ -179,7 +182,7 @@ fun CalendarHomeScreen(
                     }
                 },
                 actions = {
-                    if (!isExpanded) {
+                    if (!useDualPane) {
                         IconButton(onClick = {
                             viewModel.toggleViewMode()
                         }) {
@@ -230,7 +233,7 @@ fun CalendarHomeScreen(
                     onRefresh = { viewModel.load() },
                 ) {
                     if (calendarState.hasLoaded || calendarState.items.isNotEmpty()) {
-                        if (isExpanded) {
+                        if (useDualPane) {
                             Row(modifier = Modifier.fillMaxSize()) {
                                 Box(modifier = Modifier.weight(1f)) {
                                     CalendarMonthView(

@@ -147,14 +147,16 @@ fun TwoPaneMasterDetailNavDisplay(
                     }
                 },
             ) {
-                NavDisplay(
-                    backStack = masterBackStack,
-                    onBack = { navigation.popBackStack() },
-                    transitionSpec = { forwardSlideTransform() },
-                    popTransitionSpec = { popSlideTransform() },
-                    predictivePopTransitionSpec = { _ -> predictivePopSlideTransform() },
-                    entryProvider = entryProvider,
-                )
+                CompositionLocalProvider(LocalIsInTwoPane provides showRightPane) {
+                    NavDisplay(
+                        backStack = masterBackStack,
+                        onBack = { navigation.popBackStack() },
+                        transitionSpec = { forwardSlideTransform() },
+                        popTransitionSpec = { popSlideTransform() },
+                        predictivePopTransitionSpec = { _ -> predictivePopSlideTransform() },
+                        entryProvider = entryProvider,
+                    )
+                }
             }
 
             if (showRightPane) {
