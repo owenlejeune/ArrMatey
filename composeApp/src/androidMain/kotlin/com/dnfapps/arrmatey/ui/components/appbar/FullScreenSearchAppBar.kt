@@ -7,7 +7,12 @@ import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
@@ -35,6 +40,7 @@ import com.dnfapps.arrmatey.entensions.isCollapsed
 import com.dnfapps.arrmatey.entensions.isExpanded
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlinx.coroutines.launch
 
@@ -103,6 +109,7 @@ fun FullScreenSearchAppBar(
         colors = colors,
         inputField = inputField,
         modifier = modifier.fillMaxWidth(),
+        windowInsets = WindowInsets.topSafeDrawing,
         navigationIcon = {
             AnimatedVisibility(
                 visible = searchBarState.isCollapsed(),
@@ -125,6 +132,7 @@ fun FullScreenSearchAppBar(
         state = searchBarState,
         inputField = inputField,
         colors = colors.searchBarColors,
+        windowInsets = { WindowInsets.safeDrawing.union(WindowInsets.captionBar).union(WindowInsets.displayCutout) },
     ) {
         expandedContent()
     }

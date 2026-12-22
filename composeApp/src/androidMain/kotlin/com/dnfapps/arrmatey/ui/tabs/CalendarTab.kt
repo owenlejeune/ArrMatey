@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CalendarViewDay
@@ -57,6 +56,7 @@ import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDispl
 import com.dnfapps.arrmatey.ui.components.navigation.mediaNavEntries
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
 import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.menu.CalendarFilterMenu
 import com.dnfapps.arrmatey.ui.sheets.CalendarCardCustomizationSheet
 import com.dnfapps.arrmatey.utils.mokoString
@@ -213,9 +213,10 @@ fun CalendarHomeScreen(
                         onOpenViewCustomization = { showCalendarCustomizationSheet = true },
                     )
                 },
+                windowInsets = WindowInsets.topSafeDrawing,
             )
         },
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { paddingValues ->
         Box(
             modifier =

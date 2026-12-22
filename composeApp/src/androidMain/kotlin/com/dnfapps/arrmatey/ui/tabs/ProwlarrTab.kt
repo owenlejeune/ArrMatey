@@ -3,7 +3,6 @@ package com.dnfapps.arrmatey.ui.tabs
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -19,6 +18,7 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.appbar.FullScreenSearchAppBar
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.menu.IndexersSortMenu
 import com.dnfapps.arrmatey.ui.screens.ProwlarrIndexersContent
 import com.dnfapps.arrmatey.ui.screens.ProwlarrSearchContent
@@ -68,7 +68,7 @@ fun ProwlarrTab(
                 )
             }
         },
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { paddingValues ->
         ProwlarrIndexersContent(
             viewModel = indexersViewModel,

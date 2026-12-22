@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.CalendarToday
@@ -71,6 +72,8 @@ fun DashboardDiscoverFeedSection(
     preferencesStore: PreferencesStore = koinInject(),
     onLoadMore: (DiscoverCategory) -> Unit = {},
 ) {
+    val rowState = rememberLazyListState()
+
     val sectionPreferences by preferencesStore.discoverSectionPreferences.collectAsStateWithLifecycle(
         initialValue = DiscoverSectionPreferences(),
     )
@@ -134,6 +137,7 @@ fun DashboardDiscoverFeedSection(
                 )
             } else {
                 LazyRow(
+                    state = rowState,
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     userScrollEnabled = enabled,
