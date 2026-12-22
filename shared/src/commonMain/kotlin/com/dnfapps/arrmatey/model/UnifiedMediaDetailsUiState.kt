@@ -30,6 +30,13 @@ import com.dnfapps.arrmatey.seerr.api.model.MovieDetails
 import com.dnfapps.arrmatey.seerr.api.model.RequestMediaDetails
 import com.dnfapps.arrmatey.seerr.api.model.RottenTomatoesRating
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbCredits
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbExternalIds
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideo
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.utils.format
@@ -70,6 +77,20 @@ sealed interface UnifiedMediaDetailsUiState {
         val combineSeerrArrMedia: Boolean = true,
         val bazarrDetailsIntegration: Boolean = true,
         val history: List<HistoryItem> = emptyList(),
+        val tmdbRegion: String = "US",
+        val tmdbReviews: List<TmdbReview> = emptyList(),
+        val tmdbImages: TmdbImages? = null,
+        val tmdbVideos: List<TmdbVideo> = emptyList(),
+        val tmdbCredits: TmdbCredits? = null,
+        val tmdbWatchProviders: TmdbWatchProvidersResponse? = null,
+        val tmdbCollection: TmdbCollection? = null,
+        val tmdbExternalIds: TmdbExternalIds? = null,
+        val tmdbVoteAverage: Double? = null,
+        val tmdbVoteCount: Int? = null,
+        val tmdbOverviewFallback: String? = null,
+        val tmdbTaglineFallback: String? = null,
+        val tmdbPosterPathFallback: String? = null,
+        val tmdbBackdropPathFallback: String? = null,
     ) : UnifiedMediaDetailsUiState {
         val missingInstances: List<Instance>
             get() = instancePresences.filter { !it.isPresent }.map { it.instance }
@@ -125,6 +146,10 @@ sealed interface UnifiedMediaDetailsUiState {
                 add(UnifiedMediaDetailsTab.Analytics)
                 add(UnifiedMediaDetailsTab.Steams)
             }
+            if (tmdbReviews.isNotEmpty()) add(UnifiedMediaDetailsTab.Reviews)
+            if (tmdbImages?.backdrops?.isNotEmpty() == true || tmdbImages?.posters?.isNotEmpty() == true || tmdbImages?.logos?.isNotEmpty() == true || tmdbVideos.isNotEmpty()) {
+                add(UnifiedMediaDetailsTab.Photos)
+            }
         }
 
         val defaultTab: UnifiedMediaDetailsTab
@@ -140,13 +165,13 @@ sealed interface UnifiedMediaDetailsUiState {
             get() = seerrMedia?.displayTitle ?: arrMedia?.title ?: mediaServerItem?.title
 
         val tagline: String?
-            get() = seerrMedia?.tagline
+            get() = seerrMedia?.tagline ?: tmdbTaglineFallback
 
         val overview: String?
-            get() = seerrMedia?.overview ?: arrMedia?.overview ?: mediaServerItem?.summary
+            get() = seerrMedia?.overview ?: arrMedia?.overview ?: mediaServerItem?.summary ?: tmdbOverviewFallback
 
         val bannerUrl: String?
-            get() = seerrMedia?.fullBackdropPath ?: arrMedia?.getBanner()?.remoteUrl ?: mediaServerItem?.backdropUrl
+            get() = seerrMedia?.fullBackdropPath ?: arrMedia?.getBanner()?.remoteUrl ?: mediaServerItem?.backdropUrl ?: tmdbBackdropPathFallback?.let { "https://image.tmdb.org/t/p/original$it" }
 
         val posterUrl: String?
             get() = seerrMedia?.fullPosterPath ?: arrMedia?.getPoster()?.remoteUrl ?: mediaServerItem?.posterUrl

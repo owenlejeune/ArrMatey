@@ -28,6 +28,7 @@ import com.dnfapps.arrmatey.navigation.toServices
 import com.dnfapps.arrmatey.navigation.toSettingsManualImport
 import com.dnfapps.arrmatey.navigation.toShortcutsPreferences
 import com.dnfapps.arrmatey.navigation.toTabPreferences
+import com.dnfapps.arrmatey.navigation.toTmdb
 import com.dnfapps.arrmatey.navigation.toUserInterface
 import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDisplay
 import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
@@ -47,6 +48,7 @@ import com.dnfapps.arrmatey.ui.screens.settings.BackupRestoreSettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.IntegrationsSettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.NetworkSecuritySettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.ServicesSettingsScreen
+import com.dnfapps.arrmatey.ui.screens.settings.TmdbSettingsScreen
 import com.dnfapps.arrmatey.ui.screens.settings.UiSettingsScreen
 import com.dnfapps.arrmatey.ui.sheets.ManualImportScreen
 import com.dnfapps.arrmatey.ui.sheets.MediaServerConfigurationScreen
@@ -108,6 +110,12 @@ fun SettingsTabNavHost(
                 IntegrationsSettingsScreen(
                     onBack = { navigation.popBackStack() },
                     onConfigureMediaServer = { serverType -> navigation.toConfigureMediaServer(serverType) },
+                    onNavigateToTmdb = { navigation.toTmdb() },
+                )
+            }
+            entry<SettingsScreen.Tmdb> {
+                TmdbSettingsScreen(
+                    onBack = { navigation.popBackStack() },
                 )
             }
             entry<SettingsScreen.BackupRestore> {

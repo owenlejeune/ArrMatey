@@ -113,11 +113,19 @@ open class HttpClientFactory(
     private val _trustUserCertificates = MutableStateFlow(false)
     val trustUserCertificates: StateFlow<Boolean> = _trustUserCertificates.asStateFlow()
 
+    private val _tmdbApiKey = MutableStateFlow<String?>(null)
+    val tmdbApiKey: StateFlow<String?> = _tmdbApiKey.asStateFlow()
+
     init {
         preferencesStore?.let { store ->
             scope.launch {
                 store.trustUserCertificates.collect { enabled ->
                     _trustUserCertificates.value = enabled
+                }
+            }
+            scope.launch {
+                store.tmdbApiKey.collect { key ->
+                    _tmdbApiKey.value = key?.trim()?.takeIf { it.isNotBlank() }
                 }
             }
         }
@@ -226,6 +234,41 @@ open class HttpClientFactory(
 
         install(HttpCookies) {
             storage = AcceptAllCookiesStorage()
+        }
+    }
+
+    open fun createTmdbClient(): HttpClient = HttpClient {
+        expectSuccess = true
+
+        install(ContentNegotiation) {
+            json(json)
+        }
+
+        install(HttpTimeout) {
+            requestTimeoutMillis = 30_000
+            socketTimeoutMillis = 30_000
+        }
+
+        install(HttpRequestRetry) {
+            retryOnExceptionOrServerErrors(maxRetries = 3)
+            exponentialDelay()
+        }
+
+        install(Logging) {
+            this.logger = this@HttpClientFactory.logger
+            level = (this@HttpClientFactory.logger as? DynamicLogger)?.level ?: LogLevel.HEADERS
+        }
+
+        install(HttpCookies) {
+            storage = AcceptAllCookiesStorage()
+        }
+
+        defaultRequest {
+            if (!url.parameters.contains("api_key")) {
+                _tmdbApiKey.value?.let { key ->
+                    url.parameters.append("api_key", key)
+                }
+            }
         }
     }
 }

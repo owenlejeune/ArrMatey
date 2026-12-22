@@ -69,6 +69,26 @@ struct IntegrationsSettingsView: View {
             } footer: {
                 Text(MR.strings().unified_media_description.localized())
             }
+
+            Section {
+                SecureField(MR.strings().tmdb_api_key.localized(), text: Binding(
+                    get: { viewModel.tmdbApiKey ?? "" },
+                    set: { viewModel.setTmdbApiKey($0.isEmpty ? nil : $0) }
+                ))
+
+                Link(destination: URL(string: "https://www.themoviedb.org/settings/api")!) {
+                    HStack {
+                        Text(MR.strings().get_tmdb_api_key.localized())
+                        Spacer()
+                        Image(systemName: "arrow.up.right.square")
+                            .foregroundColor(.secondary)
+                    }
+                }
+            } header: {
+                Text(MR.strings().tmdb_integration.localized())
+            } footer: {
+                Text(MR.strings().tmdb_api_key_description.localized())
+            }
         }
         .navigationTitle(MR.strings().integrations.localized())
         .sheet(isPresented: $serverSheetPresented) {

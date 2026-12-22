@@ -134,6 +134,7 @@ class GetUnifiedMediaDetailsUseCaseTest {
                 getSeerrMovieRatingsUseCase = mockk(),
                 getSeerrTvRatingsUseCase = mockk(),
                 getActivityTasksUseCase = getActivityTasksUseCase,
+                tmdbRepository = mockk(relaxed = true),
             )
 
         val state = useCase(arrId = 10L, arrRepository = arrRepository).first()

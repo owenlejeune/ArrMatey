@@ -29,6 +29,7 @@ class MoreScreenViewModelS: ObservableObject {
     @Published private(set) var searchShowBanners: Bool = true
     @Published private(set) var searchShowInstanceIndicatorShadow: Bool = true
     @Published private(set) var unifiedLibrarySearchAllInstances: Bool = true
+    @Published private(set) var tmdbApiKey: String? = nil
     @Published private(set) var smartAddSeerrAction: SmartAddSeerrAction = .alwaysAsk
     @Published private(set) var combineSeerrArrMedia: Bool = true
     @Published private(set) var bazarrDetailsIntegration: Bool = true
@@ -105,6 +106,9 @@ class MoreScreenViewModelS: ObservableObject {
         viewModel.hasTracearr.observeAsync(on: self) { owner, has in
             owner.hasTracearr = has.boolValue
         }
+        viewModel.tmdbApiKey.observeAsync(on: self) { owner, key in
+            owner.tmdbApiKey = key
+        }
         viewModel.discoverSectionPreferences.observeAsync(on: self, to: \.discoverSectionPreferences)
         viewModel.smartAddSeerrAction.observeAsync(on: self, to: \.smartAddSeerrAction)
     }
@@ -171,6 +175,10 @@ class MoreScreenViewModelS: ObservableObject {
 
     func setSmartAddSeerrAction(action: SmartAddSeerrAction) {
         viewModel.setSmartAddSeerrAction(action: action)
+    }
+
+    func setTmdbApiKey(_ key: String?) {
+        viewModel.setTmdbApiKey(apiKey: key)
     }
 
     func setSelectedCustomizationInstance(_ instance: Instance) {

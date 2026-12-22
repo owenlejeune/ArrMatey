@@ -30,6 +30,14 @@ import com.dnfapps.arrmatey.seerr.state.SeerrDetailsState
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrMediaDetailsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrMovieRatingsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrTvRatingsUseCase
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbCredits
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbExternalIds
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideo
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.networking.NetworkResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +50,22 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
+data class TmdbDetailsData(
+    val reviews: List<TmdbReview> = emptyList(),
+    val images: TmdbImages? = null,
+    val videos: List<TmdbVideo> = emptyList(),
+    val credits: TmdbCredits? = null,
+    val watchProviders: TmdbWatchProvidersResponse? = null,
+    val collection: TmdbCollection? = null,
+    val externalIds: TmdbExternalIds? = null,
+    val voteAverage: Double? = null,
+    val voteCount: Int? = null,
+    val overviewFallback: String? = null,
+    val taglineFallback: String? = null,
+    val posterPathFallback: String? = null,
+    val backdropPathFallback: String? = null,
+)
+
 class GetUnifiedMediaDetailsUseCase(
     private val getMediaDetailsUseCase: GetMediaDetailsUseCase,
     private val getSeerrMediaDetailsUseCase: GetSeerrMediaDetailsUseCase,
@@ -50,6 +74,7 @@ class GetUnifiedMediaDetailsUseCase(
     private val getSeerrMovieRatingsUseCase: GetSeerrMovieRatingsUseCase,
     private val getSeerrTvRatingsUseCase: GetSeerrTvRatingsUseCase,
     private val getActivityTasksUseCase: GetActivityTasksUseCase,
+    private val tmdbRepository: TmdbRepository,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(
@@ -132,7 +157,6 @@ class GetUnifiedMediaDetailsUseCase(
                                 }?.id
                         emit(foundId)
                     }.onStart {
-                        // Let the combine downstream emit before the title search resolves.
                         emit(null)
                     }.flatMapLatest { searchedTmdbId ->
                         if (searchedTmdbId != null) {
@@ -146,6 +170,74 @@ class GetUnifiedMediaDetailsUseCase(
                 } else {
                     flowOf(SeerrDetailsState.Initial to null)
                 }.catch { emit(SeerrDetailsState.Initial to null) }
+
+            val tmdbFlow: Flow<TmdbDetailsData> =
+                if (resolvedTmdbId != null && resolvedRequestType != null) {
+                    flow {
+                        val isMovie = resolvedRequestType == RequestType.Movie
+                        val reviews = (tmdbRepository.getReviews(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data ?: emptyList()
+                        val images = (tmdbRepository.getImages(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
+                        val videos = (tmdbRepository.getVideos(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data ?: emptyList()
+                        val credits = (tmdbRepository.getCredits(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
+                        val watchProviders = (tmdbRepository.getWatchProviders(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
+                        val externalIds = (tmdbRepository.getExternalIds(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
+
+                        var overviewFallback: String? = null
+                        var taglineFallback: String? = null
+                        var posterPathFallback: String? = null
+                        var backdropPathFallback: String? = null
+                        var voteAverage: Double? = null
+                        var voteCount: Int? = null
+                        var collection: TmdbCollection? = null
+
+                        if (isMovie) {
+                            val movieDetailsResult = tmdbRepository.getMovieDetails(resolvedTmdbId)
+                            if (movieDetailsResult is NetworkResult.Success) {
+                                val m = movieDetailsResult.data
+                                overviewFallback = m.overview
+                                taglineFallback = m.tagline
+                                posterPathFallback = m.fullPosterPath
+                                backdropPathFallback = m.fullBackdropPath
+                                voteAverage = m.voteAverage
+                                voteCount = m.voteCount
+                                m.belongsToCollection?.id?.let { colId ->
+                                    collection = (tmdbRepository.getCollection(colId) as? NetworkResult.Success)?.data
+                                }
+                            }
+                        } else {
+                            val tvDetailsResult = tmdbRepository.getTvDetails(resolvedTmdbId)
+                            if (tvDetailsResult is NetworkResult.Success) {
+                                val t = tvDetailsResult.data
+                                overviewFallback = t.overview
+                                taglineFallback = t.tagline
+                                posterPathFallback = t.fullPosterPath
+                                backdropPathFallback = t.fullBackdropPath
+                                voteAverage = t.voteAverage
+                                voteCount = t.voteCount
+                            }
+                        }
+
+                        emit(
+                            TmdbDetailsData(
+                                reviews = reviews,
+                                images = images,
+                                videos = videos,
+                                credits = credits,
+                                watchProviders = watchProviders,
+                                collection = collection,
+                                externalIds = externalIds,
+                                voteAverage = voteAverage,
+                                voteCount = voteCount,
+                                overviewFallback = overviewFallback,
+                                taglineFallback = taglineFallback,
+                                posterPathFallback = posterPathFallback,
+                                backdropPathFallback = backdropPathFallback,
+                            )
+                        )
+                    }.catch { emit(TmdbDetailsData()) }
+                } else {
+                    flowOf(TmdbDetailsData())
+                }
 
             val activityTasksFlow = getActivityTasksUseCase().catch { emit(emptyList()) }
             val bazarrFlow =
@@ -173,8 +265,9 @@ class GetUnifiedMediaDetailsUseCase(
                 seerrAndRatingsFlow,
                 activityTasksFlow,
                 bazarrFlow,
-            ) { (seerrState, ratings), activityTasks, bazarr ->
-                buildUnifiedState(arrState, seerrState, ratings, activityTasks, bazarr, arrRepository)
+                tmdbFlow,
+            ) { (seerrState, ratings), activityTasks, bazarr, tmdbData ->
+                buildUnifiedState(arrState, seerrState, ratings, activityTasks, bazarr, tmdbData, arrRepository)
             }
         }
     }
@@ -185,12 +278,12 @@ class GetUnifiedMediaDetailsUseCase(
         ratings: CombinedRatings?,
         activityTasks: List<QueueItem>,
         bazarr: BazarrDetails,
+        tmdbData: TmdbDetailsData,
         arrRepository: ArrInstanceRepository? = null,
     ): UnifiedMediaDetailsUiState {
         if (arrState is MediaDetailsUiState.Loading) {
             return UnifiedMediaDetailsUiState.Loading
         }
-        // Render Arr data as soon as it lands; Seerr enrichment fills in afterwards.
         if (seerrState is SeerrDetailsState.Loading && arrState !is MediaDetailsUiState.Success) {
             return UnifiedMediaDetailsUiState.Loading
         }
@@ -198,7 +291,7 @@ class GetUnifiedMediaDetailsUseCase(
         val isArrSuccess = arrState is MediaDetailsUiState.Success
         val isSeerrSuccess = seerrState is SeerrDetailsState.Success
 
-        if (!isArrSuccess && !isSeerrSuccess) {
+        if (!isArrSuccess && !isSeerrSuccess && tmdbData.overviewFallback == null) {
             if (arrState is MediaDetailsUiState.Error && seerrState is SeerrDetailsState.Error) {
                 return UnifiedMediaDetailsUiState.Error(arrState.message ?: seerrState.message)
             }
@@ -322,28 +415,19 @@ class GetUnifiedMediaDetailsUseCase(
                         ?: (targetItem as? Arrtist)?.let { InstanceType.Lidarr }
                         ?: (targetItem as? Author)?.let { InstanceType.Bookshelf }
                         ?: (targetItem as? Audiobook)?.let { InstanceType.Listenarr }
-                activityTasks
-                    .filter { task ->
-                        (targetInstanceId == null || task.instanceId == null || task.instanceId == targetInstanceId) &&
-                            (
-                                targetType == null ||
-                                    task.type == targetType ||
-                                    (targetType == InstanceType.Chaptarr && task.type == InstanceType.Bookshelf) ||
-                                    (targetType == InstanceType.Bookshelf && task.type == InstanceType.Chaptarr)
-                                ) &&
-                            (
-                                task.mediaId == targetId ||
-                                    (task as? SonarrQueueItem)?.calcSeriesId == targetId ||
-                                    (task as? RadarrQueueItem)?.movieId == targetId ||
-                                    (task as? LidarrQueueItem)?.artistId == targetId ||
-                                    (task as? LidarrQueueItem)?.albumId == targetId ||
-                                    (task as? ReadarrQueueItem)?.authorId == targetId ||
-                                    (task as? ReadarrQueueItem)?.bookId == targetId ||
-                                    (task as? ReadarrQueueItem)?.book?.authorId == targetId ||
-                                    (task as? ReadarrQueueItem)?.author?.id == targetId ||
-                                    (task as? ListenarrQueueItem)?.audiobookId == targetId
-                                )
-                    }.groupByTask()
+                activityTasks.filter { task ->
+                    val isMatchingInstance = targetInstanceId == null || task.instanceId == null || task.instanceId == targetInstanceId
+                    val isMatchingType = task.instanceType == null || task.instanceType == targetType
+                    val isMatchingMedia = when (task) {
+                        is RadarrQueueItem -> task.movieId == targetId
+                        is SonarrQueueItem -> task.seriesId == targetId
+                        is LidarrQueueItem -> task.artistId == targetId
+                        is ReadarrQueueItem -> task.authorId == targetId
+                        is ListenarrQueueItem -> task.audiobookId == targetId
+                        else -> false
+                    }
+                    isMatchingInstance && isMatchingType && isMatchingMedia
+                }.groupByTask()
             } else {
                 emptyList()
             }
@@ -366,6 +450,19 @@ class GetUnifiedMediaDetailsUseCase(
             isMonitored = arrSuccess?.item?.monitored ?: false,
             queueItems = mediaQueueItems,
             keywords = seerrSuccess?.item?.keywords ?: emptyList(),
+            tmdbReviews = tmdbData.reviews,
+            tmdbImages = tmdbData.images,
+            tmdbVideos = tmdbData.videos,
+            tmdbCredits = tmdbData.credits,
+            tmdbWatchProviders = tmdbData.watchProviders,
+            tmdbCollection = tmdbData.collection,
+            tmdbExternalIds = tmdbData.externalIds,
+            tmdbVoteAverage = tmdbData.voteAverage,
+            tmdbVoteCount = tmdbData.voteCount,
+            tmdbOverviewFallback = tmdbData.overviewFallback,
+            tmdbTaglineFallback = tmdbData.taglineFallback,
+            tmdbPosterPathFallback = tmdbData.posterPathFallback,
+            tmdbBackdropPathFallback = tmdbData.backdropPathFallback,
         )
     }
 

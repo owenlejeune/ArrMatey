@@ -223,4 +223,26 @@ class PreferencesStoreTest {
         }
         assertEquals(true, preferencesStore.calendarFocusYesterday.first())
     }
+
+    @Test
+    fun testTmdbApiKeyAndRegion() = runTest {
+        val file = tmpFolder.newFile("test_tmdb.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create { file }
+
+        every { dataStoreFactory.provideDataStore() } returns dataStore
+        every { dataStoreFactory.defaultAppColor } returns AppColor.ArrMatey
+
+        val preferencesStore = PreferencesStore(dataStoreFactory)
+
+        assertEquals(null, preferencesStore.tmdbApiKey.first())
+        assertEquals("US", preferencesStore.tmdbRegion.first())
+
+        dataStore.edit { prefs ->
+            prefs[PreferenceKeys.TMDB_API_KEY] = "test_key_123"
+            prefs[PreferenceKeys.TMDB_REGION] = "CA"
+        }
+
+        assertEquals("test_key_123", preferencesStore.tmdbApiKey.first())
+        assertEquals("CA", preferencesStore.tmdbRegion.first())
+    }
 }

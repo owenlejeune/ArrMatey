@@ -227,6 +227,10 @@ import com.dnfapps.arrmatey.webpage.usecase.GetCustomWebpageUseCase
 import com.dnfapps.arrmatey.webpage.usecase.UpdateCustomWebpageUseCase
 import com.dnfapps.arrmatey.webpage.viewmodel.CustomWebpageConfigurationViewModel
 import com.dnfapps.arrmatey.webpage.viewmodel.CustomWebpageViewerViewModel
+import com.dnfapps.arrmatey.tmdb.api.client.TmdbClient
+import com.dnfapps.arrmatey.tmdb.api.client.TmdbClientImpl
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepositoryImpl
 import com.dnfapps.arrmatey.wol.repository.WolDeviceRepository
 import com.dnfapps.arrmatey.wol.usecase.AddWolDeviceUseCase
 import com.dnfapps.arrmatey.wol.usecase.DeleteWolDeviceUseCase
@@ -294,6 +298,7 @@ val networkModule =
         single<Logger> { DynamicLogger(get(), get()) }
 
         single { HttpClientFactory(get(), get(), get()) }
+//        single { get<HttpClientFactory>().createGeneric() }
         single { GenericClient(get()) }
 
         single<TransportEncryptor> { AesTransportEncryptor() }
@@ -321,6 +326,9 @@ val repositoryModule =
 
         single { CustomWebpageRepository(get()) }
         single { WolDeviceRepository(get()) }
+
+        single<TmdbClient> { TmdbClientImpl(get(), get()) }
+        single<TmdbRepository> { TmdbRepositoryImpl(get()) }
 
         single { TabManager(get(), get()) }
         single { DashboardManager(get()) }
@@ -385,7 +393,7 @@ val useCaseModule =
         factory { UpdateCalendarFilterPreferenceUseCase(get()) }
         factory { GetSeerrInstanceRepositoryUseCase(get()) }
         factory { SmartAddMediaUseCase(get()) }
-        factory { GetUnifiedMediaDetailsUseCase(get(), get(), get(), get(), get(), get(), get()) }
+        factory { GetUnifiedMediaDetailsUseCase(get(), get(), get(), get(), get(), get(), get(), get()) }
         factory { GetBazarrInstanceRepositoryUseCase(get()) }
         factory { GetTracearrInstanceRepositoryUseCase(get()) }
         factory { GetTautulliInstanceRepositoryUseCase(get()) }
@@ -614,7 +622,21 @@ val viewModelModule =
                 initialSeries = series,
             )
         }
-        viewModelOf(::MoreScreenViewModel)
+        viewModel {
+            MoreScreenViewModel(
+                instanceRepository = get(),
+                downloadClientRepository = get(),
+                customWebpageRepository = get(),
+                wolDeviceRepository = get(),
+                testInstanceConnectionUseCase = get(),
+                testDownloadClientConnectionUseCase = get(),
+                preferencesStore = get(),
+                instancePreferenceStoreRepository = get(),
+                updateInstancePreferencesUseCase = get(),
+                updateAllPreferencesUseCase = get(),
+                tmdbRepository = get(),
+            )
+        }
         viewModelOf(::AddInstanceViewModel)
         viewModel { (instanceId: Long) ->
             EditInstanceViewModel(instanceId, get(), get(), get(), get(), get(), get(), get())

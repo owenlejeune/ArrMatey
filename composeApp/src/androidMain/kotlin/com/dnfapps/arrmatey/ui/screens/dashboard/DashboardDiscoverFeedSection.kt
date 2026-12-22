@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.CalendarToday
@@ -72,7 +71,7 @@ fun DashboardDiscoverFeedSection(
     preferencesStore: PreferencesStore = koinInject(),
     onLoadMore: (DiscoverCategory) -> Unit = {},
 ) {
-    val rowState = rememberLazyListState()
+    val rowState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     val sectionPreferences by preferencesStore.discoverSectionPreferences.collectAsStateWithLifecycle(
         initialValue = DiscoverSectionPreferences(),
@@ -87,6 +86,13 @@ fun DashboardDiscoverFeedSection(
     var selectedCategory by rememberSaveable { mutableStateOf<DiscoverCategory?>(null) }
 
     val activeCategory = (selectedCategory?.takeIf { it in categories }) ?: categories.firstOrNull() ?: DiscoverCategory.TRENDING
+
+    LaunchedEffect(activeCategory, categories) {
+        val index = categories.indexOf(activeCategory)
+        if (index >= 0) {
+            rowState.animateScrollToItem(index)
+        }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
