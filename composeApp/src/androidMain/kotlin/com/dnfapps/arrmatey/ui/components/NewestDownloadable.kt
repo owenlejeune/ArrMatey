@@ -3,12 +3,15 @@ package com.dnfapps.arrmatey.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -28,11 +31,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.client.paging.PagedData
 import com.dnfapps.arrmatey.discover.model.SearchResult
+import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.newest.NewestDownloadableItem
 import com.dnfapps.arrmatey.newest.NewestDownloadableState
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.StringResource
 
@@ -119,30 +124,38 @@ private fun RowMessage(
 }
 
 /**
- * The Prowlarr tab's All, Movies and TV lists, in the same [SearchResultList] layout as
- * search results. A release Seerr did not match shows its parsed title and year without a
- * poster, and does nothing when tapped, because it has no details page.
+ * The Prowlarr tab's All, Movies and TV lists, in the search-result card layout
+ * ([SeerrMediaItem]) with Prowlarr's colour on the leading edge. Tapping a title opens its
+ * details. With Seerr configured, only titles Seerr matched are listed, so every row has a
+ * poster and opens; without Seerr, releases show by name and year and cannot be opened.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NewestDownloadableList(
     state: NewestDownloadableState,
+    hasSeerr: Boolean,
     onItemClick: (DiscoverResult) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isRefreshing by remember { mutableStateOf(false) }
     if (state !is NewestDownloadableState.Loading) isRefreshing = false
+    val results = remember(state, hasSeerr) {
+        (state as? NewestDownloadableState.Success)
+            ?.let { NewestDownloadableItem.asDiscoverResults(it.items, includeUnmatched = !hasSeerr) }
+            .orEmpty()
+    }
+    val stillMatching = (state as? NewestDownloadableState.Success)?.isMatching == true
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        when (state) {
-            NewestDownloadableState.Initial, NewestDownloadableState.Loading -> {
-                LoadingIndicator(modifier = Modifier.size(96.dp))
-            }
-            is NewestDownloadableState.Error -> {
+        when {
+            state is NewestDownloadableState.Error -> {
                 Text(text = state.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
             }
-            is NewestDownloadableState.Success -> {
+            state !is NewestDownloadableState.Success || (results.isEmpty() && stillMatching) -> {
+                LoadingIndicator(modifier = Modifier.size(96.dp))
+            }
+            else -> {
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = {
@@ -151,27 +164,39 @@ fun NewestDownloadableList(
                     },
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (state.items.isEmpty()) {
+                    if (results.isEmpty()) {
                         Text(
                             text = mokoString(MR.strings.newest_downloadable_empty),
                             modifier = Modifier.align(Alignment.Center).padding(16.dp),
                         )
                     } else {
-                        val results = remember(state.items) {
-                            NewestDownloadableItem.asDiscoverResults(state.items, includeUnmatched = true)
-                                .map { SearchResult.SeerrMediaResult(it) }
-                        }
-                        SearchResultList(
-                            items = results,
-                            onItemClick = { result ->
-                                val item = (result as? SearchResult.SeerrMediaResult)?.result
-                                if (item != null && !NewestDownloadableItem.isUnmatched(item)) onItemClick(item)
-                            },
+                        val bottomPadding = LocalFloatingBarBottomPadding.current
+                        LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding + 16.dp, start = 18.dp, end = 18.dp),
+                        ) {
+                            items(items = results, key = { "${it.mediaType}_${it.id}" }) { result ->
+                                NewestResultCard(result = result, onItemClick = onItemClick)
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** One title in the search-result card layout, with Prowlarr's edge colour and the type shown once, on the poster. */
+@Composable
+fun NewestResultCard(
+    result: DiscoverResult,
+    onItemClick: (DiscoverResult) -> Unit,
+) {
+    SeerrMediaItem(
+        result = SearchResult.SeerrMediaResult(result),
+        onItemClick = { if (!NewestDownloadableItem.isUnmatched(result)) onItemClick(result) },
+        edgeColor = InstanceType.Prowlarr.associatedColor,
+        showMediaTypeLabel = false,
+    )
 }

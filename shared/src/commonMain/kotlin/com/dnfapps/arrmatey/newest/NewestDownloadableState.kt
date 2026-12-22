@@ -62,6 +62,8 @@ sealed interface NewestDownloadableState {
 
     data class Success(
         val items: List<NewestDownloadableItem>,
+        /** True while Seerr lookups are still filling in posters and details. */
+        val isMatching: Boolean = false,
     ) : NewestDownloadableState
 
     data class Error(
@@ -79,7 +81,10 @@ sealed interface NewestDownloadableState {
         ): NewestDownloadableState {
             val loaded = listOf(first, second).filterIsInstance<Success>()
             return when {
-                loaded.isNotEmpty() -> Success(loaded.flatMap { it.items }.sortedByDescending { it.release.publishDate ?: "" })
+                loaded.isNotEmpty() -> Success(
+                    items = loaded.flatMap { it.items }.sortedByDescending { it.release.publishDate ?: "" },
+                    isMatching = loaded.any { it.isMatching },
+                )
                 first is Error -> first
                 second is Error -> second
                 first is Loading || second is Loading -> Loading

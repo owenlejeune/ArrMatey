@@ -103,11 +103,12 @@ class NewestDownloadableViewModel(
         }
         getNewestDownloadableUseCase(prowlarrRepo, seerrRepo, kind).collect { result ->
             when (result) {
-                is NetworkResult.Success -> setState(kind, NewestDownloadableState.Success(result.data))
+                is NetworkResult.Success -> setState(kind, NewestDownloadableState.Success(result.data, isMatching = seerrRepo != null))
                 is NetworkResult.Error -> setState(kind, NewestDownloadableState.Error(result.message ?: "Failed to load newest releases"))
                 is NetworkResult.Loading -> Unit
             }
         }
+        (stateFor(kind) as? NewestDownloadableState.Success)?.let { setState(kind, it.copy(isMatching = false)) }
     }
 
     private fun stateFor(kind: ReleaseKind): NewestDownloadableState = when (kind) {

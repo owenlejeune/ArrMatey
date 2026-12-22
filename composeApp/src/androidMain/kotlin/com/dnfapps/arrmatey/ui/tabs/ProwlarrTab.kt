@@ -117,6 +117,7 @@ fun ProwlarrTab(
     val allState by newestViewModel.allState.collectAsStateWithLifecycle()
     val moviesState by newestViewModel.moviesState.collectAsStateWithLifecycle()
     val tvState by newestViewModel.tvState.collectAsStateWithLifecycle()
+    val hasSeerr by newestViewModel.hasSeerr.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(ProwlarrTabSegment.All) }
 
     val openDetails: (DiscoverResult) -> Unit = { onOpenDetails(it.id, it.mediaType) }
@@ -182,6 +183,7 @@ fun ProwlarrTab(
                     ProwlarrTabSegment.Movies -> moviesState
                     ProwlarrTabSegment.Tv -> tvState
                 },
+                hasSeerr = hasSeerr,
                 onItemClick = openDetails,
                 onRefresh = { newestViewModel.refresh() },
                 modifier = Modifier.fillMaxSize(),
