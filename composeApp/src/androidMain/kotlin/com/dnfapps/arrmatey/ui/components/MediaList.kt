@@ -474,6 +474,7 @@ fun SeerrMediaItem(
     showBannerBackground: Boolean = true,
     bannerModel: Any? = null,
     edgeColor: Color? = null,
+    showMediaTypeLabel: Boolean = true,
 ) {
     val item = result.result
     val hasBanner =
@@ -547,7 +548,7 @@ fun SeerrMediaItem(
 
                         val releaseDate = item.releaseDate ?: item.firstAirDate
                         val year = releaseDate?.take(4)
-                        val secondLine = listOfNotNull(year, item.mediaType.name).joinToString(BULLET)
+                        val secondLine = listOfNotNull(year, item.mediaType.name.takeIf { showMediaTypeLabel }).joinToString(BULLET)
                         Text(
                             text = secondLine,
                             style = MaterialTheme.typography.bodyMedium,
