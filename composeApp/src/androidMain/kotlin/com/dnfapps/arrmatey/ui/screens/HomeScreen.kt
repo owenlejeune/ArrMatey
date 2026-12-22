@@ -5,7 +5,11 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
@@ -45,6 +49,7 @@ import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
 import com.dnfapps.arrmatey.ui.helpers.LocalFoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.globalKeyboardShortcuts
 import com.dnfapps.arrmatey.ui.helpers.shouldUseNavigationRail
+import com.dnfapps.arrmatey.ui.helpers.startSafeDrawing
 import com.dnfapps.arrmatey.ui.screens.home.HomeBottomNavBar
 import com.dnfapps.arrmatey.ui.screens.home.HomeDrawerContent
 import com.dnfapps.arrmatey.ui.screens.home.HomeFloatingNavBar
@@ -197,7 +202,10 @@ fun HomeScreen(
                 !drawerState.isAnimationRunning,
             drawerState = drawerState,
             drawerContent = {
-                ModalDrawerSheet(drawerState = drawerState) {
+                ModalDrawerSheet(
+                    drawerState = drawerState,
+                    windowInsets = WindowInsets.startSafeDrawing,
+                ) {
                     HomeDrawerContent(
                         tabManager = tabManager,
                         tabConfig = tabConfig,
@@ -229,8 +237,9 @@ fun HomeScreen(
             },
         ) {
             if (useNavigationRail) {
+                val showRail = overlayTab == null && visibleTabs.size > 1
                 Row(modifier = Modifier.fillMaxSize()) {
-                    if (overlayTab == null && visibleTabs.size > 1) {
+                    if (showRail) {
                         HomeNavigationRail(
                             visibleTabs = visibleTabs,
                             selectedTab = selectedTab,
@@ -244,7 +253,23 @@ fun HomeScreen(
                             onLongPressTab = { showReorderSheet = true },
                         )
                     }
-                    mainContent()
+                    Box(
+                        modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(
+                                if (showRail) {
+                                    Modifier.consumeWindowInsets(
+                                        WindowInsets.startSafeDrawing.only(WindowInsetsSides.Start),
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    ) {
+                        mainContent()
+                    }
                 }
             } else if (useFloatingNavigationBar) {
                 Box(modifier = Modifier.fillMaxSize()) {

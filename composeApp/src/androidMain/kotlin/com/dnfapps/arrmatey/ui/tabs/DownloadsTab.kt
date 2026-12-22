@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -102,6 +101,7 @@ import com.dnfapps.arrmatey.ui.components.navigation.TwoPaneMasterDetailNavDispl
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
 import com.dnfapps.arrmatey.ui.helpers.isExpandedWidth
 import com.dnfapps.arrmatey.ui.helpers.isMultiPaneSupported
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.menu.DownloadQueueFilterMenu
 import com.dnfapps.arrmatey.ui.screens.DownloadDetailsScreen
 import com.dnfapps.arrmatey.utils.MokoStrings
@@ -349,7 +349,7 @@ private fun DownloadsListScreen(
                 )
             }
         },
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { paddingValues ->
         Box(
             modifier =

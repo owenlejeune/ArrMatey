@@ -1,9 +1,10 @@
 package com.dnfapps.arrmatey.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 
 /**
  * Full-screen presentation for complex multi-step flows (server configuration, interactive import)
@@ -37,7 +39,7 @@ fun ArrFullScreenDialog(
             color = MaterialTheme.colorScheme.surface,
         ) {
             Box(
-                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.topSafeDrawing),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Box(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()) {

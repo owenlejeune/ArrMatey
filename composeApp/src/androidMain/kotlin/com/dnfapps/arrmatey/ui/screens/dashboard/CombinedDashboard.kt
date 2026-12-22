@@ -101,6 +101,7 @@ import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
 import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.screens.monitoring.PlaybackStreamDetailsSheet
 import com.dnfapps.arrmatey.ui.screens.requests.IssueDetailsSheet
 import com.dnfapps.arrmatey.ui.screens.requests.IssuesList
@@ -542,12 +543,12 @@ fun CombinedDashboard(
                 )
             }
         },
-        contentWindowInsets = WindowInsets(0.dp),
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { contentPadding ->
         Box(
             modifier =
             Modifier
-                .padding(top = contentPadding.calculateTopPadding())
+                .padding(contentPadding)
                 .fillMaxSize(),
         ) {
             if (searchBarState.isExpanded()) {

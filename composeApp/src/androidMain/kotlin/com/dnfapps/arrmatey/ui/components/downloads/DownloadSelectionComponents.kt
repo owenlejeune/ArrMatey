@@ -1,5 +1,6 @@
 package com.dnfapps.arrmatey.ui.components.downloads
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
@@ -26,6 +27,7 @@ import com.dnfapps.arrmatey.compose.utils.breakable
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.SelectionToolbarIconAction
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 
@@ -56,6 +58,7 @@ fun DownloadSelectionTopBar(
                 )
             }
         },
+        windowInsets = WindowInsets.topSafeDrawing,
     )
 }
 
