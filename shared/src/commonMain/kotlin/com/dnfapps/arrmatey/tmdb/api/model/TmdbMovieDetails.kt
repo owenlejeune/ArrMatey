@@ -4,6 +4,7 @@ import com.dnfapps.arrmatey.seerr.api.model.Credits
 import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.ProductionCompany
+import com.dnfapps.arrmatey.seerr.api.model.ProductionCountry
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -22,6 +23,7 @@ data class TmdbMovieDetails(
     @SerialName("vote_count") val voteCount: Int = 0,
     val genres: List<Genre> = emptyList(),
     @SerialName("production_companies") val productionCompanies: List<ProductionCompany> = emptyList(),
+    @SerialName("production_countries") val productionCountries: List<ProductionCountry> = emptyList(),
     @SerialName("belongs_to_collection") val belongsToCollection: TmdbCollectionSummary? = null,
     @SerialName("imdb_id") val imdbId: String? = null,
     val budget: Long = 0L,

@@ -51,7 +51,7 @@ fun buildArrInfoItems(
 
 @Composable
 fun buildSeerrInfoItems(state: UnifiedMediaDetailsUiState.Success): List<InfoItem> = buildList {
-    val seerrMedia = state.seerrMedia
+    val seerrMedia = state.seerrMedia ?: state.tmdbMediaDetails
     if (seerrMedia != null && seerrMedia !is PersonDetails) {
         val statusLabel = mokoString(MR.strings.status)
         add(InfoItem(statusLabel, seerrMedia.status))

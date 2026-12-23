@@ -33,6 +33,7 @@ import com.dnfapps.arrmatey.ui.components.DiscoverSection
 import com.dnfapps.arrmatey.ui.components.InfoArea
 import com.dnfapps.arrmatey.ui.components.InfoCardData
 import com.dnfapps.arrmatey.ui.components.InfoCardInstanceFooter
+import com.dnfapps.arrmatey.ui.components.InfoCardTmdbFooter
 import com.dnfapps.arrmatey.ui.components.ItemDescriptionCard
 import com.dnfapps.arrmatey.ui.components.SeerrCreditsSection
 import com.dnfapps.arrmatey.ui.components.buildArrInfoItems
@@ -70,7 +71,7 @@ fun OverviewTabContent(
             )
         }
 
-        state.seerrMedia?.credits?.let { credits ->
+        (state.seerrMedia?.credits ?: state.tmdbCredits)?.let { credits ->
             SeerrCreditsSection(credits) { onPersonClick(it) }
         }
 
@@ -90,35 +91,6 @@ fun OverviewTabContent(
                 onItemClick = { onMediaClick(it.id, it.mediaType) },
                 onLoadMore = onLoadMoreSimilar,
             )
-        }
-
-        state.tmdbWatchProviders?.results?.get("US")?.let { region ->
-            val providers = (region.flatrate + region.rent + region.buy).distinctBy { it.providerId }
-            if (providers.isNotEmpty()) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = mokoString(MR.strings.where_to_watch),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        providers.take(8).forEach { provider ->
-                            AsyncImage(
-                                model = provider.fullLogoPath,
-                                contentDescription = provider.providerName,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(MaterialTheme.shapes.small),
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         state.tmdbCollection?.let { collection ->
@@ -154,13 +126,16 @@ fun OverviewTabContent(
 
         val arrInfoItems = buildArrInfoItems(state, qualityProfiles, tags, onEditPath = onEditPath)
         val seerrInfoItems = buildSeerrInfoItems(state)
-        val showBothCards = arrInfoItems.isNotEmpty() && seerrInfoItems.isNotEmpty()
+        val watchProviders = state.tmdbWatchProviders?.results?.get(state.tmdbRegion)
+            ?.let { region -> (region.flatrate + region.rent + region.buy).distinctBy { it.providerId } }
+            .orEmpty()
+        val showBothCards = arrInfoItems.isNotEmpty() && (seerrInfoItems.isNotEmpty() || watchProviders.isNotEmpty() || state.keywords.isNotEmpty())
 
         val selectedArrInstance =
             state.availableInstances.firstOrNull { it.id == state.selectedInstanceId } ?: activeInstance
         val selectedSeerrInstance = activeSeerrInstance
 
-        if (arrInfoItems.isNotEmpty() || seerrInfoItems.isNotEmpty() || state.keywords.isNotEmpty()) {
+        if (arrInfoItems.isNotEmpty() || seerrInfoItems.isNotEmpty() || state.keywords.isNotEmpty() || watchProviders.isNotEmpty()) {
             InfoArea(
                 cards =
                 listOf(
@@ -176,32 +151,62 @@ fun OverviewTabContent(
                     InfoCardData(
                         items = seerrInfoItems,
                         content =
-                        if (state.keywords.isNotEmpty()) {
+                        if (watchProviders.isNotEmpty() || state.keywords.isNotEmpty()) {
                             {
                                 Column(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
-                                    Text(
-                                        text = mokoString(MR.strings.tags),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        state.keywords.forEach { keyword ->
-                                            Surface(
-                                                shape = MaterialTheme.shapes.small,
-                                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                    if (watchProviders.isNotEmpty()) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = mokoString(MR.strings.where_to_watch),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp),
                                             ) {
-                                                Text(
-                                                    text = keyword.name,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                )
+                                                watchProviders.take(8).forEach { provider ->
+                                                    AsyncImage(
+                                                        model = provider.fullLogoPath,
+                                                        contentDescription = provider.providerName,
+                                                        modifier = Modifier
+                                                            .size(36.dp)
+                                                            .clip(MaterialTheme.shapes.small),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (state.keywords.isNotEmpty()) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = mokoString(MR.strings.tags),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                state.keywords.forEach { keyword ->
+                                                    Surface(
+                                                        shape = MaterialTheme.shapes.small,
+                                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                                    ) {
+                                                        Text(
+                                                            text = keyword.name,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -211,8 +216,10 @@ fun OverviewTabContent(
                             null
                         },
                         footer =
-                        if (showBothCards && selectedSeerrInstance != null) {
+                        if (showBothCards && selectedSeerrInstance != null && state.seerrMedia != null) {
                             { InfoCardInstanceFooter(selectedSeerrInstance) }
+                        } else if (showBothCards && state.seerrMedia == null && (state.tmdbMediaDetails != null || watchProviders.isNotEmpty())) {
+                            { InfoCardTmdbFooter() }
                         } else {
                             null
                         },

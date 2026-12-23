@@ -28,6 +28,9 @@ import com.dnfapps.arrmatey.seerr.api.model.CombinedRatings
 import com.dnfapps.arrmatey.seerr.api.model.Credits
 import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
 import com.dnfapps.arrmatey.seerr.api.model.Keyword
+import com.dnfapps.arrmatey.discover.mapper.toSeerrMovieDetails
+import com.dnfapps.arrmatey.discover.mapper.toSeerrTvDetails
+import com.dnfapps.arrmatey.seerr.api.model.RequestMediaDetails
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.api.model.Season
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
@@ -72,6 +75,7 @@ data class TmdbDetailsData(
     val backdropPathFallback: String? = null,
     val keywords: List<Keyword> = emptyList(),
     val seasons: List<Season> = emptyList(),
+    val mediaDetailsFallback: RequestMediaDetails? = null,
     val hasDetails: Boolean = false,
 )
 
@@ -225,6 +229,7 @@ class GetUnifiedMediaDetailsUseCase(
                         var collection: TmdbCollection? = null
                         var tmdbKeywords: List<Keyword> = emptyList()
                         var tmdbSeasons: List<Season> = emptyList()
+                        var mediaDetailsFallback: RequestMediaDetails? = null
                         var hasDetails = false
 
                         if (isMovie) {
@@ -248,6 +253,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 m.belongsToCollection?.id?.let { colId ->
                                     collection = (tmdbRepository.getCollection(colId) as? NetworkResult.Success)?.data
                                 }
+                                mediaDetailsFallback = m.toSeerrMovieDetails()
                             }
                         } else {
                             val detailsResult = tmdbRepository.getTvDetails(effectiveTmdbId, appendFields)
@@ -281,6 +287,7 @@ class GetUnifiedMediaDetailsUseCase(
                                         }.awaitAll()
                                     }
                                 }
+                                mediaDetailsFallback = t.toSeerrTvDetails(tmdbSeasons)
                             }
                         }
 
@@ -301,6 +308,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 backdropPathFallback = backdropPathFallback,
                                 keywords = tmdbKeywords,
                                 seasons = tmdbSeasons,
+                                mediaDetailsFallback = mediaDetailsFallback,
                                 hasDetails = hasDetails,
                             ),
                         )
@@ -527,6 +535,7 @@ class GetUnifiedMediaDetailsUseCase(
             tmdbWatchProviders = tmdbData.watchProviders,
             tmdbCollection = tmdbData.collection,
             tmdbExternalIds = tmdbData.externalIds,
+            tmdbMediaDetails = tmdbData.mediaDetailsFallback,
             tmdbVoteAverage = tmdbData.voteAverage,
             tmdbVoteCount = tmdbData.voteCount,
             tmdbOverviewFallback = tmdbData.overviewFallback,

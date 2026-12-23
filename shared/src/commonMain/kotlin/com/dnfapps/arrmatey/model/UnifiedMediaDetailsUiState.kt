@@ -86,6 +86,7 @@ sealed interface UnifiedMediaDetailsUiState {
         val tmdbWatchProviders: TmdbWatchProvidersResponse? = null,
         val tmdbCollection: TmdbCollection? = null,
         val tmdbExternalIds: ExternalIds? = null,
+        val tmdbMediaDetails: RequestMediaDetails? = null,
         val tmdbVoteAverage: Double? = null,
         val tmdbVoteCount: Int? = null,
         val tmdbOverviewFallback: String? = null,

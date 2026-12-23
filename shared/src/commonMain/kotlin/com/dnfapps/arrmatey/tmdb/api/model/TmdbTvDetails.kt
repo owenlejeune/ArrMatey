@@ -6,6 +6,7 @@ import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.Network
 import com.dnfapps.arrmatey.seerr.api.model.ProductionCompany
+import com.dnfapps.arrmatey.seerr.api.model.ProductionCountry
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -28,6 +29,7 @@ data class TmdbTvDetails(
     val genres: List<Genre> = emptyList(),
     val networks: List<Network> = emptyList(),
     @SerialName("production_companies") val productionCompanies: List<ProductionCompany> = emptyList(),
+    @SerialName("production_countries") val productionCountries: List<ProductionCountry> = emptyList(),
     val seasons: List<TmdbSeasonSummary> = emptyList(),
     val status: String = "",
     val credits: Credits? = null,
