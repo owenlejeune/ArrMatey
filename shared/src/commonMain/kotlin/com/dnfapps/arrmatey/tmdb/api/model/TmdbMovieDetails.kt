@@ -31,8 +31,8 @@ data class TmdbMovieDetails(
     @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
 ) {
     val fullPosterPath: String?
-        get() = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
+        get() = tmdbImageUrl(posterPath, "w500")
 
     val fullBackdropPath: String?
-        get() = backdropPath?.let { "https://image.tmdb.org/t/p/original$it" }
+        get() = tmdbImageUrl(backdropPath, "original")
 }

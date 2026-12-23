@@ -1,7 +1,6 @@
 package com.dnfapps.arrmatey.seerr.usecase
 
 import com.dnfapps.arrmatey.client.paging.PagingController
-import com.dnfapps.arrmatey.discover.mapper.tmdbPagingSource
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -13,10 +12,10 @@ class GetDiscoverTvUseCase {
         repository: SeerrInstanceRepository?,
         tmdbRepository: TmdbRepository,
         scope: CoroutineScope,
-    ): PagingController<DiscoverResult> = PagingController(
+    ): PagingController<DiscoverResult> = discoverPagingController(
         scope = scope,
-        keySelector = { "${it.mediaType.name}_${it.id}" },
-    ) {
-        repository?.getDiscoverTvPaging() ?: tmdbPagingSource(RequestType.Tv) { page -> tmdbRepository.getDiscoverTv(page) }
-    }
+        seerrSource = repository?.getDiscoverTvPaging(),
+        fallbackMediaType = RequestType.Tv,
+        tmdbFetcher = { page -> tmdbRepository.getDiscoverTv(page) },
+    )
 }
