@@ -70,7 +70,7 @@ struct DiscoverSection: View {
                                 posterHeight: 180,
                                 onItemClick: { result in
                                     if let onItemClickArr = onItemClickArr {
-                                        onItemClickArr(SearchResultSeerrMediaResult(result: item, originalRank: 0))
+                                        onItemClickArr(SearchResultSeerrMediaResult(result: item, originalRank: 0, isTmdb: false))
                                     } else {
                                         onItemClick(item)
                                     }

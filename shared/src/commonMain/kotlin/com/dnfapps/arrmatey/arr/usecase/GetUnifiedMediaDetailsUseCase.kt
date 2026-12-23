@@ -17,6 +17,8 @@ import com.dnfapps.arrmatey.bazarr.state.BazarrDetails
 import com.dnfapps.arrmatey.bazarr.usecase.GetBazarrEpisodesUseCase
 import com.dnfapps.arrmatey.bazarr.usecase.GetBazarrMediaDetailsUseCase
 import com.dnfapps.arrmatey.discover.mapper.toSeason
+import com.dnfapps.arrmatey.discover.mapper.toSeerrMovieDetails
+import com.dnfapps.arrmatey.discover.mapper.toSeerrTvDetails
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.ArrInstanceRepository
 import com.dnfapps.arrmatey.instances.repository.BazarrInstanceRepository
@@ -28,8 +30,6 @@ import com.dnfapps.arrmatey.seerr.api.model.CombinedRatings
 import com.dnfapps.arrmatey.seerr.api.model.Credits
 import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
 import com.dnfapps.arrmatey.seerr.api.model.Keyword
-import com.dnfapps.arrmatey.discover.mapper.toSeerrMovieDetails
-import com.dnfapps.arrmatey.discover.mapper.toSeerrTvDetails
 import com.dnfapps.arrmatey.seerr.api.model.RequestMediaDetails
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.api.model.Season
