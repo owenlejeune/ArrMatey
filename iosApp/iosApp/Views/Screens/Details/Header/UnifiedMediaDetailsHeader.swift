@@ -66,7 +66,8 @@ struct UnifiedMediaDetailsHeader: View {
                                         if let icon = rating.icon {
                                             Image(resource: icon)
                                                 .resizable()
-                                                .frame(width: 16, height: 16)
+                                                .aspectRatio(contentMode: .fit)
+                                                .frame(maxWidth: 36, maxHeight: 14)
                                         } else {
                                             Image(systemName: "star.fill")
                                                 .foregroundColor(.arrOrange)

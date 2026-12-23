@@ -294,6 +294,12 @@ struct DiscoverSearchResultRow: View {
         if let ms = item as? SearchResultMediaServerResult {
             return ms.serverType.brandColor.toSwiftUI()
         }
+        if let seerrMedia = item as? SearchResultSeerrMediaResult, seerrMedia.isTmdb {
+            return Color(red: 0x90 / 255.0, green: 0xCE / 255.0, blue: 0xA1 / 255.0)
+        }
+        if let seerrPerson = item as? SearchResultSeerrPersonResult, seerrPerson.isTmdb {
+            return Color(red: 0x90 / 255.0, green: 0xCE / 255.0, blue: 0xA1 / 255.0)
+        }
         return item.instanceType?.associatedColor.toSwiftUI() ?? .accentColor
     }
 

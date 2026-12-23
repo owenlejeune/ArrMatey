@@ -76,6 +76,31 @@ struct IntegrationsSettingsView: View {
                     set: { viewModel.setTmdbApiKey($0.isEmpty ? nil : $0) }
                 ))
 
+                if let apiKey = viewModel.tmdbApiKey, !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button {
+                        viewModel.testTmdbApiKey()
+                    } label: {
+                        HStack {
+                            Text(MR.strings().test_connection.localized())
+                            Spacer()
+                            switch viewModel.tmdbTestStatus {
+                            case is OperationStatusInProgress:
+                                ProgressView()
+                            case is OperationStatusSuccess:
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundColor(.green)
+                            case is OperationStatusError:
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.red)
+                            default:
+                                Image(systemName: "network")
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                    .disabled(viewModel.tmdbTestStatus is OperationStatusInProgress)
+                }
+
                 Link(destination: URL(string: "https://www.themoviedb.org/settings/api")!) {
                     HStack {
                         Text(MR.strings().get_tmdb_api_key.localized())

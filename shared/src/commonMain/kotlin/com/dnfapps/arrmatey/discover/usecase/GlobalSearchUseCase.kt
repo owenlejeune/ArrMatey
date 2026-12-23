@@ -172,15 +172,18 @@ class GlobalSearchUseCase(
             searchJobs.add(job)
         }
 
-        fun launchDiscoverSearch(fetcher: suspend () -> NetworkResult<DiscoverResponse>) {
+        fun launchDiscoverSearch(
+            isTmdb: Boolean = false,
+            fetcher: suspend () -> NetworkResult<DiscoverResponse>,
+        ) {
             val job = launch {
                 try {
                     val result = fetcher()
                     val data = if (result is NetworkResult.Success) result.data.results else emptyList()
                     val mapped = data.mapIndexedNotNull { index, res ->
                         when {
-                            res.mediaType == RequestType.Person -> SearchResult.SeerrPersonResult(res, originalRank = index)
-                            includeSeerrMedia -> SearchResult.SeerrMediaResult(res, originalRank = index)
+                            res.mediaType == RequestType.Person -> SearchResult.SeerrPersonResult(res, originalRank = index, isTmdb = isTmdb)
+                            includeSeerrMedia -> SearchResult.SeerrMediaResult(res, originalRank = index, isTmdb = isTmdb)
                             else -> null
                         }
                     }
@@ -205,11 +208,11 @@ class GlobalSearchUseCase(
 
         if (seerrRepos.isNotEmpty()) {
             seerrRepos.forEach { repo ->
-                launchDiscoverSearch { repo.client.search(query, page = 1) }
+                launchDiscoverSearch(isTmdb = false) { repo.client.search(query, page = 1) }
             }
         } else {
             tmdbRepository?.let { tmdbRepo ->
-                launchDiscoverSearch { tmdbRepo.searchMulti(query, page = 1).toDiscoverResultResponse() }
+                launchDiscoverSearch(isTmdb = true) { tmdbRepo.searchMulti(query, page = 1).toDiscoverResultResponse() }
             }
         }
 
