@@ -821,7 +821,7 @@ class CombinedDashboardViewModel(
                     coroutineScope {
                         trendingRes.data.results
                             .mapIndexed { index, item ->
-                                if (index < 10) {
+                                if (index < 10 && (seerrRepo != null || item.overview.isNullOrBlank())) {
                                     async { enrichDiscoverResult(seerrRepo, item) }
                                 } else {
                                     async { item }
@@ -843,7 +843,7 @@ class CombinedDashboardViewModel(
                     coroutineScope {
                         moviesRes.data.results
                             .mapIndexed { index, item ->
-                                if (index < 5) {
+                                if (index < 5 && (seerrRepo != null || item.overview.isNullOrBlank())) {
                                     async { enrichDiscoverResult(seerrRepo, item) }
                                 } else {
                                     async { item }
@@ -865,7 +865,7 @@ class CombinedDashboardViewModel(
                     coroutineScope {
                         tvRes.data.results
                             .mapIndexed { index, item ->
-                                if (index < 5) {
+                                if (index < 5 && (seerrRepo != null || item.overview.isNullOrBlank())) {
                                     async { enrichDiscoverResult(seerrRepo, item) }
                                 } else {
                                     async { item }

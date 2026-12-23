@@ -23,6 +23,12 @@ data class TmdbTvDetails(
     val networks: List<TmdbNetwork> = emptyList(),
     @SerialName("production_companies") val productionCompanies: List<TmdbProductionCompany> = emptyList(),
     val status: String = "",
+    val credits: TmdbCredits? = null,
+    val images: TmdbImages? = null,
+    val videos: TmdbVideosResponse? = null,
+    val reviews: TmdbReviewsResponse? = null,
+    @SerialName("watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null,
+    @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
 ) {
     val fullPosterPath: String?
         get() = posterPath?.let { "https://image.tmdb.org/t/p/w500$it" }

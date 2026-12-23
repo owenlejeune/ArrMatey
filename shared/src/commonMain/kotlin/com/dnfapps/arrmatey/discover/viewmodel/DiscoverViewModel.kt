@@ -438,8 +438,11 @@ class DiscoverViewModel(
 
     private fun observeRepository() {
         viewModelScope.launch {
-            combine(seerrRepository, tmdbApiKeyFlow) { repo, _ -> repo }
-                .collectLatest { repo ->
+            combine(seerrRepository, tmdbApiKeyFlow) { repo, tmdbKey ->
+                repo to (if (repo == null) tmdbKey else null)
+            }.distinctUntilChanged { old, new ->
+                old.first?.instance?.id == new.first?.instance?.id && old.second == new.second
+            }.collectLatest { (repo, _) ->
                 this@launch.launch {
                     getGenresUseCase.getMovieGenres(repo, tmdbRepository).onSuccess { genres ->
                         _movieGenres.value = genres

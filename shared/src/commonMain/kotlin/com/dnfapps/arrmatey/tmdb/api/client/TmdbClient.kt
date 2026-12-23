@@ -17,7 +17,12 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpHeaders
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbDiscoverResponse
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbGenre
@@ -26,9 +31,9 @@ import com.dnfapps.arrmatey.tmdb.api.model.TmdbGenresResponse
 interface TmdbClient {
     suspend fun testConnection(apiKey: String? = null): NetworkResult<Unit>
 
-    suspend fun getMovieDetails(movieId: Long): NetworkResult<TmdbMovieDetails>
+    suspend fun getMovieDetails(movieId: Long, appendToResponse: String? = null): NetworkResult<TmdbMovieDetails>
 
-    suspend fun getTvDetails(tvId: Long): NetworkResult<TmdbTvDetails>
+    suspend fun getTvDetails(tvId: Long, appendToResponse: String? = null): NetworkResult<TmdbTvDetails>
 
     suspend fun getMovieCredits(movieId: Long): NetworkResult<TmdbCredits>
 
@@ -89,9 +94,32 @@ class TmdbClientImpl(
 
     private val httpClient = httpClientFactory.createTmdbClient()
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile
+    private var cachedApiKey: String? = null
+    @Volatile
+    private var hasCollectedApiKey: Boolean = false
+
+    init {
+        scope.launch {
+            preferencesStore.tmdbApiKey.collect { key ->
+                cachedApiKey = key?.trim()?.takeIf { it.isNotBlank() }
+                hasCollectedApiKey = true
+            }
+        }
+    }
+
     private suspend fun resolveApiKey(overrideKey: String? = null): String? {
-        val key = overrideKey ?: preferencesStore.tmdbApiKey.firstOrNull()
-        return key?.trim()?.takeIf { it.isNotBlank() }
+        if (overrideKey != null) {
+            return overrideKey.trim().takeIf { it.isNotBlank() }
+        }
+        if (hasCollectedApiKey) {
+            return cachedApiKey
+        }
+        val key = preferencesStore.tmdbApiKey.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
+        cachedApiKey = key
+        hasCollectedApiKey = true
+        return key
     }
 
     private fun HttpRequestBuilder.applyTmdbAuth(apiKey: String) {
@@ -121,18 +149,24 @@ class TmdbClientImpl(
         }
     }
 
-    override suspend fun getMovieDetails(movieId: Long): NetworkResult<TmdbMovieDetails> {
+    override suspend fun getMovieDetails(movieId: Long, appendToResponse: String?): NetworkResult<TmdbMovieDetails> {
         return executeRequest { apiKey ->
             httpClient.safeGet("$baseUrl/movie/$movieId") {
                 applyTmdbAuth(apiKey)
+                appendToResponse?.takeIf { it.isNotBlank() }?.let {
+                    parameter("append_to_response", it)
+                }
             }
         }
     }
 
-    override suspend fun getTvDetails(tvId: Long): NetworkResult<TmdbTvDetails> {
+    override suspend fun getTvDetails(tvId: Long, appendToResponse: String?): NetworkResult<TmdbTvDetails> {
         return executeRequest { apiKey ->
             httpClient.safeGet("$baseUrl/tv/$tvId") {
                 applyTmdbAuth(apiKey)
+                appendToResponse?.takeIf { it.isNotBlank() }?.let {
+                    parameter("append_to_response", it)
+                }
             }
         }
     }

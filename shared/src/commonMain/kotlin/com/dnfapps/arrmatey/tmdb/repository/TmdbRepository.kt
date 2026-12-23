@@ -24,13 +24,15 @@ import com.dnfapps.networking.onError
 import com.dnfapps.networking.onSuccess
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 interface TmdbRepository {
     fun testConnection(apiKey: String? = null): Flow<OperationStatus>
 
-    suspend fun getMovieDetails(movieId: Long): NetworkResult<TmdbMovieDetails>
+    suspend fun getMovieDetails(movieId: Long, appendToResponse: String? = null): NetworkResult<TmdbMovieDetails>
 
-    suspend fun getTvDetails(tvId: Long): NetworkResult<TmdbTvDetails>
+    suspend fun getTvDetails(tvId: Long, appendToResponse: String? = null): NetworkResult<TmdbTvDetails>
 
     suspend fun getCredits(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbCredits>
 
@@ -108,12 +110,17 @@ class TmdbRepositoryImpl(
             .onError { _, message, _ -> emit(OperationStatus.Error(message = message ?: "Connection failed")) }
     }
 
-    override suspend fun getMovieDetails(movieId: Long): NetworkResult<TmdbMovieDetails> {
-        return client.getMovieDetails(movieId)
+    private val cacheMutex = Mutex()
+    private var cachedMovieGenres: List<Genre>? = null
+    private var cachedTvGenres: List<Genre>? = null
+    private val cachedCollections = mutableMapOf<Long, TmdbCollection>()
+
+    override suspend fun getMovieDetails(movieId: Long, appendToResponse: String?): NetworkResult<TmdbMovieDetails> {
+        return client.getMovieDetails(movieId, appendToResponse)
     }
 
-    override suspend fun getTvDetails(tvId: Long): NetworkResult<TmdbTvDetails> {
-        return client.getTvDetails(tvId)
+    override suspend fun getTvDetails(tvId: Long, appendToResponse: String?): NetworkResult<TmdbTvDetails> {
+        return client.getTvDetails(tvId, appendToResponse)
     }
 
     override suspend fun getCredits(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbCredits> {
@@ -155,7 +162,19 @@ class TmdbRepositoryImpl(
     }
 
     override suspend fun getCollection(collectionId: Long): NetworkResult<TmdbCollection> {
-        return client.getCollection(collectionId)
+        cacheMutex.withLock { cachedCollections[collectionId] }?.let {
+            return NetworkResult.Success(it)
+        }
+        val result = client.getCollection(collectionId)
+        if (result is NetworkResult.Success) {
+            cacheMutex.withLock {
+                if (cachedCollections.size >= 50) {
+                    cachedCollections.keys.firstOrNull()?.let { cachedCollections.remove(it) }
+                }
+                cachedCollections[collectionId] = result.data
+            }
+        }
+        return result
     }
 
     override suspend fun getExternalIds(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbExternalIds> {
@@ -187,18 +206,36 @@ class TmdbRepositoryImpl(
     }
 
     override suspend fun getMovieGenres(): NetworkResult<List<Genre>> {
+        cacheMutex.withLock { cachedMovieGenres }?.let {
+            return NetworkResult.Success(it)
+        }
         val result = client.getMovieGenres()
         return when (result) {
-            is NetworkResult.Success -> NetworkResult.Success(result.data.map { Genre(it.id, it.name) })
+            is NetworkResult.Success -> {
+                val mapped = result.data.map { Genre(it.id, it.name) }
+                if (mapped.isNotEmpty()) {
+                    cacheMutex.withLock { cachedMovieGenres = mapped }
+                }
+                NetworkResult.Success(mapped)
+            }
             is NetworkResult.Error -> result
             is NetworkResult.Loading -> NetworkResult.Loading
         }
     }
 
     override suspend fun getTvGenres(): NetworkResult<List<Genre>> {
+        cacheMutex.withLock { cachedTvGenres }?.let {
+            return NetworkResult.Success(it)
+        }
         val result = client.getTvGenres()
         return when (result) {
-            is NetworkResult.Success -> NetworkResult.Success(result.data.map { Genre(it.id, it.name) })
+            is NetworkResult.Success -> {
+                val mapped = result.data.map { Genre(it.id, it.name) }
+                if (mapped.isNotEmpty()) {
+                    cacheMutex.withLock { cachedTvGenres = mapped }
+                }
+                NetworkResult.Success(mapped)
+            }
             is NetworkResult.Error -> result
             is NetworkResult.Loading -> NetworkResult.Loading
         }
