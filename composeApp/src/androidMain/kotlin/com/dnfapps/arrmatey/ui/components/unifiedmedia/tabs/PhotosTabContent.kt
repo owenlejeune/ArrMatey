@@ -33,14 +33,14 @@ import com.dnfapps.arrmatey.shared.photos_and_videos
 import com.dnfapps.arrmatey.shared.posters
 import com.dnfapps.arrmatey.shared.trailers_and_videos
 import com.dnfapps.arrmatey.shared.wallpapers_and_backdrops
+import com.dnfapps.arrmatey.seerr.api.model.Video
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideo
 import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
 fun PhotosTabContent(
     images: TmdbImages?,
-    videos: List<TmdbVideo>,
+    videos: List<Video>,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current

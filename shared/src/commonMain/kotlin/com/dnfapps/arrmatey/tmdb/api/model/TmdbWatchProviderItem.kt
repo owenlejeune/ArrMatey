@@ -13,17 +13,3 @@ data class TmdbWatchProviderItem(
     val fullLogoPath: String
         get() = "https://image.tmdb.org/t/p/w185$logoPath"
 }
-
-@Serializable
-data class TmdbWatchProviderRegion(
-    val link: String? = null,
-    val flatrate: List<TmdbWatchProviderItem> = emptyList(),
-    val rent: List<TmdbWatchProviderItem> = emptyList(),
-    val buy: List<TmdbWatchProviderItem> = emptyList(),
-)
-
-@Serializable
-data class TmdbWatchProvidersResponse(
-    val id: Long = 0L,
-    val results: Map<String, TmdbWatchProviderRegion> = emptyMap(),
-)

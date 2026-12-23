@@ -1,17 +1,20 @@
 package com.dnfapps.arrmatey.tmdb.repository
 
 import com.dnfapps.arrmatey.model.OperationStatus
+import com.dnfapps.arrmatey.seerr.api.model.Credits
+import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
+import com.dnfapps.arrmatey.seerr.api.model.Genre
+import com.dnfapps.arrmatey.seerr.api.model.Video
 import com.dnfapps.arrmatey.tmdb.api.client.TmdbClient
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbCredits
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbDiscoverResponse
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbExternalIds
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbGenre
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbMovieDetails
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbPersonCredits
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbPersonDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbSeasonDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbTvDetails
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideo
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.onError
@@ -28,19 +31,19 @@ interface TmdbRepository {
 
     suspend fun getTvDetails(tvId: Long, appendToResponse: String? = null): NetworkResult<TmdbTvDetails>
 
-    suspend fun getCredits(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbCredits>
+    suspend fun getCredits(tmdbId: Long, isMovie: Boolean): NetworkResult<Credits>
 
     suspend fun getReviews(tmdbId: Long, isMovie: Boolean): NetworkResult<List<TmdbReview>>
 
     suspend fun getImages(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbImages>
 
-    suspend fun getVideos(tmdbId: Long, isMovie: Boolean): NetworkResult<List<TmdbVideo>>
+    suspend fun getVideos(tmdbId: Long, isMovie: Boolean): NetworkResult<List<Video>>
 
     suspend fun getWatchProviders(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbWatchProvidersResponse>
 
     suspend fun getCollection(collectionId: Long): NetworkResult<TmdbCollection>
 
-    suspend fun getExternalIds(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbExternalIds>
+    suspend fun getExternalIds(tmdbId: Long, isMovie: Boolean): NetworkResult<ExternalIds>
 
     suspend fun getTrending(page: Int = 1): NetworkResult<TmdbDiscoverResponse>
 
@@ -54,21 +57,27 @@ interface TmdbRepository {
 
     suspend fun searchMulti(query: String, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
 
-    suspend fun getMovieGenres(): NetworkResult<List<TmdbGenre>>
+    suspend fun getMovieGenres(): NetworkResult<List<Genre>>
 
-    suspend fun getTvGenres(): NetworkResult<List<TmdbGenre>>
+    suspend fun getTvGenres(): NetworkResult<List<Genre>>
 
     suspend fun getRecommendations(tmdbId: Long, isMovie: Boolean, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
 
     suspend fun getSimilar(tmdbId: Long, isMovie: Boolean, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getPersonDetails(personId: Long): NetworkResult<TmdbPersonDetails>
+
+    suspend fun getPersonCredits(personId: Long): NetworkResult<TmdbPersonCredits>
+
+    suspend fun getTvSeasonDetails(tvId: Long, seasonNumber: Int): NetworkResult<TmdbSeasonDetails>
 }
 
 class TmdbRepositoryImpl(
     private val client: TmdbClient,
 ) : TmdbRepository {
     private val cacheMutex = Mutex()
-    private var cachedMovieGenres: List<TmdbGenre>? = null
-    private var cachedTvGenres: List<TmdbGenre>? = null
+    private var cachedMovieGenres: List<Genre>? = null
+    private var cachedTvGenres: List<Genre>? = null
     private val cachedCollections = mutableMapOf<Long, TmdbCollection>()
 
     override fun testConnection(apiKey: String?): Flow<OperationStatus> = flow {
@@ -86,7 +95,7 @@ class TmdbRepositoryImpl(
         return client.getTvDetails(tvId, appendToResponse)
     }
 
-    override suspend fun getCredits(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbCredits> {
+    override suspend fun getCredits(tmdbId: Long, isMovie: Boolean): NetworkResult<Credits> {
         return if (isMovie) client.getMovieCredits(tmdbId) else client.getTvCredits(tmdbId)
     }
 
@@ -107,7 +116,7 @@ class TmdbRepositoryImpl(
         return if (isMovie) client.getMovieImages(tmdbId) else client.getTvImages(tmdbId)
     }
 
-    override suspend fun getVideos(tmdbId: Long, isMovie: Boolean): NetworkResult<List<TmdbVideo>> {
+    override suspend fun getVideos(tmdbId: Long, isMovie: Boolean): NetworkResult<List<Video>> {
         val result = if (isMovie) {
             client.getMovieVideos(tmdbId)
         } else {
@@ -140,7 +149,7 @@ class TmdbRepositoryImpl(
         return result
     }
 
-    override suspend fun getExternalIds(tmdbId: Long, isMovie: Boolean): NetworkResult<TmdbExternalIds> {
+    override suspend fun getExternalIds(tmdbId: Long, isMovie: Boolean): NetworkResult<ExternalIds> {
         return if (isMovie) client.getMovieExternalIds(tmdbId) else client.getTvExternalIds(tmdbId)
     }
 
@@ -168,7 +177,7 @@ class TmdbRepositoryImpl(
         return client.searchMulti(query, page)
     }
 
-    override suspend fun getMovieGenres(): NetworkResult<List<TmdbGenre>> {
+    override suspend fun getMovieGenres(): NetworkResult<List<Genre>> {
         cacheMutex.withLock { cachedMovieGenres }?.let {
             return NetworkResult.Success(it)
         }
@@ -179,7 +188,7 @@ class TmdbRepositoryImpl(
         return result
     }
 
-    override suspend fun getTvGenres(): NetworkResult<List<TmdbGenre>> {
+    override suspend fun getTvGenres(): NetworkResult<List<Genre>> {
         cacheMutex.withLock { cachedTvGenres }?.let {
             return NetworkResult.Success(it)
         }
@@ -204,5 +213,17 @@ class TmdbRepositoryImpl(
         } else {
             client.getTvSimilar(tmdbId, page)
         }
+    }
+
+    override suspend fun getPersonDetails(personId: Long): NetworkResult<TmdbPersonDetails> {
+        return client.getPersonDetails(personId)
+    }
+
+    override suspend fun getPersonCredits(personId: Long): NetworkResult<TmdbPersonCredits> {
+        return client.getPersonCredits(personId)
+    }
+
+    override suspend fun getTvSeasonDetails(tvId: Long, seasonNumber: Int): NetworkResult<TmdbSeasonDetails> {
+        return client.getTvSeasonDetails(tvId, seasonNumber)
     }
 }

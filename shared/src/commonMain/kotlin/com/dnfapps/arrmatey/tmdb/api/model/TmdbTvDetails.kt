@@ -1,5 +1,10 @@
 package com.dnfapps.arrmatey.tmdb.api.model
 
+import com.dnfapps.arrmatey.seerr.api.model.Credits
+import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
+import com.dnfapps.arrmatey.seerr.api.model.Genre
+import com.dnfapps.arrmatey.seerr.api.model.Network
+import com.dnfapps.arrmatey.seerr.api.model.ProductionCompany
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,16 +24,17 @@ data class TmdbTvDetails(
     @SerialName("number_of_seasons") val numberOfSeasons: Int = 0,
     @SerialName("vote_average") val voteAverage: Double = 0.0,
     @SerialName("vote_count") val voteCount: Int = 0,
-    val genres: List<TmdbGenre> = emptyList(),
-    val networks: List<TmdbNetwork> = emptyList(),
-    @SerialName("production_companies") val productionCompanies: List<TmdbProductionCompany> = emptyList(),
+    val genres: List<Genre> = emptyList(),
+    val networks: List<Network> = emptyList(),
+    @SerialName("production_companies") val productionCompanies: List<ProductionCompany> = emptyList(),
+    val seasons: List<TmdbSeasonSummary> = emptyList(),
     val status: String = "",
-    val credits: TmdbCredits? = null,
+    val credits: Credits? = null,
     val images: TmdbImages? = null,
     val videos: TmdbVideosResponse? = null,
     val reviews: TmdbReviewsResponse? = null,
     @SerialName("watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null,
-    @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
+    @SerialName("external_ids") val externalIds: ExternalIds? = null,
 ) {
     val fullPosterPath: String?
         get() = tmdbImageUrl(posterPath, "w500")

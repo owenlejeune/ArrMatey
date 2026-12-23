@@ -3,6 +3,11 @@ package com.dnfapps.arrmatey.seerr.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dnfapps.arrmatey.instances.model.Instance
+import com.dnfapps.arrmatey.arr.state.toHttpError
+import com.dnfapps.arrmatey.discover.mapper.toPersonCredits
+import com.dnfapps.arrmatey.discover.mapper.toPersonDetails
+import com.dnfapps.arrmatey.discover.mapper.toSeerrMovieDetails
+import com.dnfapps.arrmatey.discover.mapper.toSeerrTvDetails
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.instances.usecase.GetSeerrInstanceRepositoryUseCase
 import com.dnfapps.arrmatey.model.OperationStatus
@@ -32,6 +37,8 @@ import com.dnfapps.arrmatey.seerr.usecase.GetSeerrTvRatingsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SetRequestApprovalStatusUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SubmitIssueUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SubmitRequestUseCase
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
+import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.onSuccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,6 +64,7 @@ class SeerrMediaDetailsViewModel(
     private val submitIssueUseCase: SubmitIssueUseCase,
     private val submitRequestUseCase: SubmitRequestUseCase,
     private val getPersonCreditsUseCase: GetPersonCreditsUseCase,
+    private val tmdbRepository: TmdbRepository? = null,
 ) : ViewModel() {
     private val _combinedRatings = MutableStateFlow<CombinedRatings?>(null)
     private val _rtRatings = MutableStateFlow<RottenTomatoesRating?>(null)
@@ -179,10 +187,13 @@ class SeerrMediaDetailsViewModel(
         viewModelScope.launch {
             getSeerrInstanceRepositoryUseCase
                 .observeSelected()
-                .filterNotNull()
                 .collectLatest { repository ->
                     currentRepository = repository
-                    loadData(repository)
+                    if (repository != null) {
+                        loadData(repository)
+                    } else if (tmdbRepository != null) {
+                        loadTmdbFallback(tmdbRepository)
+                    }
                 }
         }
     }
@@ -270,10 +281,50 @@ class SeerrMediaDetailsViewModel(
         }
     }
 
+    private fun loadTmdbFallback(tmdb: TmdbRepository) {
+        if (_uiState.value !is SeerrDetailsState.Success) {
+            _uiState.value = SeerrDetailsState.Loading
+        }
+        viewModelScope.launch {
+            when (mediaType) {
+                RequestType.Person -> {
+                    when (val res = tmdb.getPersonDetails(tmdbId)) {
+                        is NetworkResult.Success -> _uiState.value = SeerrDetailsState.Success(res.data.toPersonDetails())
+                        is NetworkResult.Error -> _uiState.value = SeerrDetailsState.Error(res.errorType.toHttpError(), res.message)
+                        is NetworkResult.Loading -> Unit
+                    }
+                    when (val credits = tmdb.getPersonCredits(tmdbId)) {
+                        is NetworkResult.Success -> _personCredits.value = credits.data.toPersonCredits()
+                        else -> Unit
+                    }
+                }
+                RequestType.Movie -> {
+                    when (val res = tmdb.getMovieDetails(tmdbId)) {
+                        is NetworkResult.Success -> _uiState.value = SeerrDetailsState.Success(res.data.toSeerrMovieDetails())
+                        is NetworkResult.Error -> _uiState.value = SeerrDetailsState.Error(res.errorType.toHttpError(), res.message)
+                        is NetworkResult.Loading -> Unit
+                    }
+                }
+                RequestType.Tv -> {
+                    when (val res = tmdb.getTvDetails(tmdbId)) {
+                        is NetworkResult.Success -> _uiState.value = SeerrDetailsState.Success(res.data.toSeerrTvDetails())
+                        is NetworkResult.Error -> _uiState.value = SeerrDetailsState.Error(res.errorType.toHttpError(), res.message)
+                        is NetworkResult.Loading -> Unit
+                    }
+                }
+            }
+            _isRefreshing.value = false
+        }
+    }
+
     fun refreshDetails() {
-        currentRepository?.let {
+        val repository = currentRepository
+        if (repository != null) {
             _isRefreshing.value = true
-            loadData(it)
+            loadData(repository)
+        } else if (tmdbRepository != null) {
+            _isRefreshing.value = true
+            loadTmdbFallback(tmdbRepository)
         }
     }
 

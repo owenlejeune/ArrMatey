@@ -30,12 +30,12 @@ import com.dnfapps.arrmatey.seerr.api.model.MovieDetails
 import com.dnfapps.arrmatey.seerr.api.model.RequestMediaDetails
 import com.dnfapps.arrmatey.seerr.api.model.RottenTomatoesRating
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
+import com.dnfapps.arrmatey.seerr.api.model.Credits
+import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
+import com.dnfapps.arrmatey.seerr.api.model.Video
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbCredits
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbExternalIds
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideo
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
@@ -81,11 +81,11 @@ sealed interface UnifiedMediaDetailsUiState {
         val tmdbRegion: String = getSystemRegionCode(),
         val tmdbReviews: List<TmdbReview> = emptyList(),
         val tmdbImages: TmdbImages? = null,
-        val tmdbVideos: List<TmdbVideo> = emptyList(),
-        val tmdbCredits: TmdbCredits? = null,
+        val tmdbVideos: List<Video> = emptyList(),
+        val tmdbCredits: Credits? = null,
         val tmdbWatchProviders: TmdbWatchProvidersResponse? = null,
         val tmdbCollection: TmdbCollection? = null,
-        val tmdbExternalIds: TmdbExternalIds? = null,
+        val tmdbExternalIds: ExternalIds? = null,
         val tmdbVoteAverage: Double? = null,
         val tmdbVoteCount: Int? = null,
         val tmdbOverviewFallback: String? = null,

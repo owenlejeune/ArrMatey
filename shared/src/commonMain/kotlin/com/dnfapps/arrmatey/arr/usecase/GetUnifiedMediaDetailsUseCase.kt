@@ -23,26 +23,29 @@ import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.model.EpisodeWrapper
 import com.dnfapps.arrmatey.model.SeasonWrapper
 import com.dnfapps.arrmatey.model.UnifiedMediaDetailsUiState
+import com.dnfapps.arrmatey.discover.mapper.toSeason
 import com.dnfapps.arrmatey.seerr.api.model.CombinedRatings
+import com.dnfapps.arrmatey.seerr.api.model.Credits
+import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
+import com.dnfapps.arrmatey.seerr.api.model.Season
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
+import com.dnfapps.arrmatey.seerr.api.model.Video
 import com.dnfapps.arrmatey.seerr.state.SeerrDetailsState
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrMediaDetailsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrMovieRatingsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrTvRatingsUseCase
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbCredits
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbExternalIds
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbMovieDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbTvDetails
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideo
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.networking.NetworkResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -57,17 +60,18 @@ import kotlinx.coroutines.flow.onStart
 data class TmdbDetailsData(
     val reviews: List<TmdbReview> = emptyList(),
     val images: TmdbImages? = null,
-    val videos: List<TmdbVideo> = emptyList(),
-    val credits: TmdbCredits? = null,
+    val videos: List<Video> = emptyList(),
+    val credits: Credits? = null,
     val watchProviders: TmdbWatchProvidersResponse? = null,
     val collection: TmdbCollection? = null,
-    val externalIds: TmdbExternalIds? = null,
+    val externalIds: ExternalIds? = null,
     val voteAverage: Double? = null,
     val voteCount: Int? = null,
     val overviewFallback: String? = null,
     val taglineFallback: String? = null,
     val posterPathFallback: String? = null,
     val backdropPathFallback: String? = null,
+    val seasons: List<Season> = emptyList(),
     val hasDetails: Boolean = false,
 )
 
@@ -206,10 +210,10 @@ class GetUnifiedMediaDetailsUseCase(
 
                         var reviews: List<TmdbReview> = emptyList()
                         var images: TmdbImages? = null
-                        var videos: List<TmdbVideo> = emptyList()
-                        var credits: TmdbCredits? = null
+                        var videos: List<Video> = emptyList()
+                        var credits: Credits? = null
                         var watchProviders: TmdbWatchProvidersResponse? = null
-                        var externalIds: TmdbExternalIds? = null
+                        var externalIds: ExternalIds? = null
                         var overviewFallback: String? = null
                         var taglineFallback: String? = null
                         var posterPathFallback: String? = null
@@ -217,6 +221,7 @@ class GetUnifiedMediaDetailsUseCase(
                         var voteAverage: Double? = null
                         var voteCount: Int? = null
                         var collection: TmdbCollection? = null
+                        var tmdbSeasons: List<Season> = emptyList()
                         var hasDetails = false
 
                         if (isMovie) {
@@ -257,6 +262,20 @@ class GetUnifiedMediaDetailsUseCase(
                                 backdropPathFallback = t.fullBackdropPath
                                 voteAverage = t.voteAverage
                                 voteCount = t.voteCount
+                                if (seerrRepository == null && arrRepository == null && t.seasons.isNotEmpty()) {
+                                    tmdbSeasons = coroutineScope {
+                                        t.seasons.map { summary ->
+                                            async {
+                                                if (summary.seasonNumber > 0) {
+                                                    val seasonRes = tmdbRepository.getTvSeasonDetails(effectiveTmdbId, summary.seasonNumber)
+                                                    (seasonRes as? NetworkResult.Success)?.data?.toSeason() ?: summary.toSeason()
+                                                } else {
+                                                    summary.toSeason()
+                                                }
+                                            }
+                                        }.awaitAll()
+                                    }
+                                }
                             }
                         }
 
@@ -275,6 +294,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 taglineFallback = taglineFallback,
                                 posterPathFallback = posterPathFallback,
                                 backdropPathFallback = backdropPathFallback,
+                                seasons = tmdbSeasons,
                                 hasDetails = hasDetails,
                             ),
                         )
@@ -359,7 +379,7 @@ class GetUnifiedMediaDetailsUseCase(
         val arrEpisodes = arrSuccess?.episodes ?: emptyList()
 
         val seerrTv = seerrSuccess?.item as? TvDetails
-        val seerrSeasons = seerrTv?.seasons ?: emptyList()
+        val seerrSeasons = (seerrTv?.seasons ?: emptyList()).ifEmpty { tmdbData.seasons }
 
         val allSeasonNumbers = buildSet {
             arrSeasons.forEach { add(it.seasonNumber) }

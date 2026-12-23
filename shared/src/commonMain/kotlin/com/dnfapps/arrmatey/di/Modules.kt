@@ -652,7 +652,7 @@ val viewModelModule =
         viewModelOf(::CalendarViewModel)
         viewModelOf(::RequestsViewModel)
         viewModel { (tmdbId: Long, mediaType: RequestType) ->
-            SeerrMediaDetailsViewModel(tmdbId, mediaType, get(), get(), get(), get(), get(), get(), get(), get(), get())
+            SeerrMediaDetailsViewModel(tmdbId, mediaType, get(), get(), get(), get(), get(), get(), get(), get(), get(), getOrNull())
         }
         viewModelOf(::BazarrViewModel)
         viewModel { (target: BazarrMediaTarget) ->
