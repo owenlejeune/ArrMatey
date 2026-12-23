@@ -201,7 +201,7 @@ sealed interface UnifiedMediaDetailsUiState {
                             }
                             val tmdbPath = if (seerrMedia is TvDetails) "tv" else "movie"
                             val tmdbUrl = "https://www.themoviedb.org/$tmdbPath/${seerrMedia.id}"
-                            add(RatingItem("${(seerrMedia.voteAverage * 10).roundToInt()}%", MR.images.tmdb, tmdbUrl))
+                            add(RatingItem("${(seerrMedia.voteAverage * 10).roundToInt()}%", MR.images.tmdb_primary_short, tmdbUrl))
                         }
                     } else {
                         emptyList()
@@ -275,7 +275,7 @@ private val RatingItem.provider: String?
     get() =
         when (icon) {
             MR.images.imdb -> "imdb"
-            MR.images.tmdb -> "tmdb"
+            MR.images.tmdb_primary_short -> "tmdb"
             MR.images.rt_fresh, MR.images.rt_rotten -> "rt_critics"
             MR.images.rt_aud_fresh, MR.images.rt_aud_rotten -> "rt_audience"
             MR.images.trakt -> "trakt"
