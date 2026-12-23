@@ -211,6 +211,8 @@ fun SearchResultItem(
         remember(item) {
             when (item) {
                 is SearchResult.MediaServerResult -> item.serverType.brandColor
+                is SearchResult.SeerrMediaResult -> if (item.isTmdb) Color(0xFF90CEA1) else item.instanceType.associatedColor
+                is SearchResult.SeerrPersonResult -> if (item.isTmdb) Color(0xFF90CEA1) else item.instanceType.associatedColor
                 else -> item.instanceType?.associatedColor
             }
         }

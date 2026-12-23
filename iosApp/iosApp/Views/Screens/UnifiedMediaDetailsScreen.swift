@@ -36,6 +36,9 @@ struct UnifiedMediaDetailsScreen: View {
     @State private var selectedTab: DetailsTab = .overview
     @State private var selectedBookMediaFilter: BookMediaFilterBy = .all
     @State private var previousHasSeasonsOrFiles: Bool? = nil
+    @State private var galleryState: GalleryPresentation? = nil
+
+    @Environment(\.openURL) private var openURL
 
     private typealias DetailsTab = UnifiedMediaDetailsTab
 
@@ -251,7 +254,10 @@ extension UnifiedMediaDetailsScreen {
                         }
                     }
 
-                    if hasSeasonsOrFiles || success.hasArrId || hasTracearr {
+                    let hasReviews = !success.tmdbReviews.isEmpty
+                    let hasPhotos = hasPhotosOrVideos(success)
+
+                    if hasSeasonsOrFiles || success.hasArrId || hasTracearr || hasReviews || hasPhotos {
                         Picker("View Mode", selection: $selectedTab) {
                             if hasSeasonsOrFiles {
                                 Text(seasonsOrFilesTabTitle)
@@ -269,6 +275,14 @@ extension UnifiedMediaDetailsScreen {
                                     .tag(DetailsTab.analytics)
                                 Text(MR.strings().streams_label.localized())
                                     .tag(DetailsTab.steams)
+                            }
+                            if hasReviews {
+                                Text(MR.strings().reviews.localized())
+                                    .tag(DetailsTab.reviews)
+                            }
+                            if hasPhotos {
+                                Text(MR.strings().photos_and_videos.localized())
+                                    .tag(DetailsTab.photos)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -318,6 +332,10 @@ extension UnifiedMediaDetailsScreen {
                             onClickItem: { selectedTracearrSession = $0.toStreamSession() },
                             onClickActiveStream: { selectedTracearrSession = $0 }
                         )
+                    case .reviews:
+                        reviewsTabContent(success.tmdbReviews)
+                    case .photos:
+                        photosTabContent(images: success.tmdbImages, videos: success.tmdbVideos)
                     }
                 }
                 .padding(.top, 12)
@@ -356,6 +374,12 @@ extension UnifiedMediaDetailsScreen {
             viewModel.refresh()
         }
         .ignoresSafeArea(edges: .top)
+        .fullScreenCover(item: $galleryState) { presentation in
+            FullScreenImageGalleryOverlay(
+                imageUrls: presentation.imageUrls,
+                initialIndex: presentation.initialIndex
+            )
+        }
     }
 
     @ViewBuilder
@@ -462,6 +486,292 @@ extension UnifiedMediaDetailsScreen {
                     }
                 }
             }
+        }
+    }
+
+    private func hasPhotosOrVideos(_ success: UnifiedMediaDetailsUiStateSuccess) -> Bool {
+        let hasBackdrops = success.tmdbImages?.backdrops.isEmpty == false
+        let hasPosters = success.tmdbImages?.posters.isEmpty == false
+        let hasLogos = success.tmdbImages?.logos.isEmpty == false
+        return hasBackdrops || hasPosters || hasLogos || !success.tmdbVideos.isEmpty
+    }
+
+    @ViewBuilder
+    private func reviewsTabContent(_ reviews: [TmdbReview]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(reviews, id: \.id) { review in
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        if let avatarUrlString = review.authorDetails?.avatarUrl, let avatarUrl = URL(string: avatarUrlString) {
+                            CachedAsyncImage(url: avatarUrl) { phase in
+                                if case .success(let image) = phase {
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } else {
+                                    Color.secondary.opacity(0.2)
+                                }
+                            }
+                            .frame(width: 40, height: 40)
+                            .clipShape(Circle())
+                        } else {
+                            Circle()
+                                .fill(Color.accentColor.opacity(0.18))
+                                .frame(width: 40, height: 40)
+                                .overlay(
+                                    Text(String((review.author.isEmpty ? "?" : review.author).prefix(1)).uppercased())
+                                        .font(.headline)
+                                        .foregroundColor(.accentColor)
+                                )
+                        }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(review.author)
+                                .font(.subheadline.bold())
+                            if !review.createdAt.isEmpty {
+                                Text(String(review.createdAt.prefix(10)))
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+
+                        Spacer()
+
+                        if let rating = review.authorDetails?.rating?.doubleValue {
+                            HStack(spacing: 4) {
+                                Image(systemName: "star.fill")
+                                    .font(.caption2)
+                                    .foregroundColor(.yellow)
+                                Text(String(format: "%.1f", rating))
+                                    .font(.caption.bold())
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.secondary.opacity(0.15))
+                            .clipShape(Capsule())
+                        }
+                    }
+
+                    Text(review.content)
+                        .font(.subheadline)
+                        .foregroundColor(.primary)
+                        .lineLimit(8)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemBackground))
+                .cornerRadius(12)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func photosTabContent(images: TmdbImages?, videos: [Video]) -> some View {
+        let youtubeVideos = videos.filter { $0.youtubeUrl != nil }
+        let backdrops = images?.backdrops ?? []
+        let posters = images?.posters ?? []
+        let logos = images?.logos ?? []
+
+        VStack(alignment: .leading, spacing: 24) {
+            if !youtubeVideos.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(MR.strings().trailers_and_videos.localized())
+                        .font(.title3.bold())
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(youtubeVideos, id: \.id) { video in
+                                Button {
+                                    if let urlString = video.youtubeUrl, let url = URL(string: urlString) {
+                                        openURL(url)
+                                    }
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ZStack {
+                                            if let thumbString = video.youtubeThumbnailUrl, let thumbUrl = URL(string: thumbString) {
+                                                CachedAsyncImage(url: thumbUrl) { phase in
+                                                    if case .success(let image) = phase {
+                                                        image
+                                                            .resizable()
+                                                            .aspectRatio(contentMode: .fill)
+                                                    } else {
+                                                        Color.secondary.opacity(0.2)
+                                                    }
+                                                }
+                                            } else {
+                                                Color.secondary.opacity(0.2)
+                                            }
+
+                                            Image(systemName: "play.circle.fill")
+                                                .font(.system(size: 36))
+                                                .foregroundColor(.white)
+                                                .shadow(radius: 4)
+                                        }
+                                        .frame(width: 220, height: 124)
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                                        Text(video.name)
+                                            .font(.caption.weight(.medium))
+                                            .foregroundColor(.primary)
+                                            .lineLimit(1)
+                                            .frame(width: 220, alignment: .leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                    }
+                    .padding(.horizontal, -20)
+                }
+            }
+
+            if !backdrops.isEmpty {
+                imageCarouselSection(
+                    title: MR.strings().wallpapers_and_backdrops.localized(),
+                    items: backdrops,
+                    itemWidth: 240,
+                    itemHeight: 135
+                )
+            }
+
+            if !posters.isEmpty {
+                imageCarouselSection(
+                    title: MR.strings().posters.localized(),
+                    items: posters,
+                    itemWidth: 120,
+                    itemHeight: 180
+                )
+            }
+
+            if !logos.isEmpty {
+                imageCarouselSection(
+                    title: "Logos",
+                    items: logos,
+                    itemWidth: 180,
+                    itemHeight: 90,
+                    contentMode: .fit
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func imageCarouselSection(
+        title: String,
+        items: [TmdbImageItem],
+        itemWidth: CGFloat,
+        itemHeight: CGFloat,
+        contentMode: ContentMode = .fill
+    ) -> some View {
+        let fullUrls = items.map { $0.fullUrl }
+
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.title3.bold())
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                        Button {
+                            galleryState = GalleryPresentation(imageUrls: fullUrls, initialIndex: index)
+                        } label: {
+                            if let url = URL(string: item.previewUrl) {
+                                CachedAsyncImage(url: url) { phase in
+                                    if case .success(let image) = phase {
+                                        image
+                                            .resizable()
+                                            .aspectRatio(contentMode: contentMode)
+                                    } else {
+                                        Color.secondary.opacity(0.2)
+                                    }
+                                }
+                                .frame(width: itemWidth, height: itemHeight)
+                                .background(Color(.secondarySystemBackground))
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            .padding(.horizontal, -20)
+        }
+    }
+}
+
+private struct GalleryPresentation: Identifiable {
+    let id = UUID()
+    let imageUrls: [String]
+    let initialIndex: Int
+}
+
+private struct FullScreenImageGalleryOverlay: View {
+    let imageUrls: [String]
+    @State private var currentIndex: Int
+    @Environment(\.dismiss) private var dismiss
+
+    init(imageUrls: [String], initialIndex: Int) {
+        self.imageUrls = imageUrls
+        _currentIndex = State(initialValue: initialIndex)
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.ignoresSafeArea()
+
+            TabView(selection: $currentIndex) {
+                ForEach(Array(imageUrls.enumerated()), id: \.offset) { index, urlString in
+                    Group {
+                        if let url = URL(string: urlString) {
+                            CachedAsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fit)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                case .failure:
+                                    Image(systemName: "photo")
+                                        .font(.largeTitle)
+                                        .foregroundColor(.gray)
+                                default:
+                                    ProgressView()
+                                        .tint(.white)
+                                }
+                            }
+                        }
+                    }
+                    .tag(index)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            HStack {
+                if imageUrls.count > 1 {
+                    Text("\(currentIndex + 1) / \(imageUrls.count)")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.6))
+                        .clipShape(Capsule())
+                }
+                Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Color.black.opacity(0.6))
+                        .clipShape(Circle())
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
         }
     }
 }

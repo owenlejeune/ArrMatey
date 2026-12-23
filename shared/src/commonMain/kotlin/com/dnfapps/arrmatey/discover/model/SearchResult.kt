@@ -117,8 +117,9 @@ sealed interface SearchResult {
     data class SeerrMediaResult(
         val result: DiscoverResult,
         override var originalRank: Int = 0,
+        val isTmdb: Boolean = false,
     ) : SearchResult {
-        override val id: String = "seerr_media_${result.id}"
+        override val id: String = if (isTmdb) "tmdb_media_${result.id}" else "seerr_media_${result.id}"
         override val title: String = result.title ?: result.name.orEmpty()
         override val cleanTitle: String = result.title ?: result.name.orEmpty()
         override val year: Int? = result.releaseDate?.take(4)?.toIntOrNull() ?: result.firstAirDate?.take(4)?.toIntOrNull()
@@ -127,15 +128,16 @@ sealed interface SearchResult {
         override val popularity: Double = result.popularity
         override val instanceType: InstanceType = InstanceType.Seerr
         override val searchFilter: SearchFilter
-            get() = SearchFilter.Instance(InstanceType.Seerr)
+            get() = if (isTmdb) SearchFilter.Tmdb else SearchFilter.Instance(InstanceType.Seerr)
     }
 
     @Serializable
     data class SeerrPersonResult(
         val result: DiscoverResult,
         override var originalRank: Int = 0,
+        val isTmdb: Boolean = false,
     ) : SearchResult {
-        override val id: String = "seerr_person_${result.id}"
+        override val id: String = if (isTmdb) "tmdb_person_${result.id}" else "seerr_person_${result.id}"
         override val title: String = result.name.orEmpty()
         override val cleanTitle: String = result.name.orEmpty()
         override val year: Int? = null
@@ -144,6 +146,6 @@ sealed interface SearchResult {
         override val popularity: Double = result.popularity
         override val instanceType: InstanceType = InstanceType.Seerr
         override val searchFilter: SearchFilter
-            get() = SearchFilter.Instance(InstanceType.Seerr)
+            get() = if (isTmdb) SearchFilter.Tmdb else SearchFilter.Instance(InstanceType.Seerr)
     }
 }

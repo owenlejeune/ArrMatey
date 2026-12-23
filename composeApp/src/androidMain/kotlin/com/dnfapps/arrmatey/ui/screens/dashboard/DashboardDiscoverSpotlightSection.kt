@@ -110,7 +110,7 @@ fun DashboardDiscoverSpotlightSection(
     ) {
         Column {
             AnimatedVisibility(
-                visible = isEditing || state.seerrInstances.isEmpty() || spotlightItems.isEmpty(),
+                visible = isEditing || !state.isDiscoverConfigured || spotlightItems.isEmpty(),
             ) {
                 Row(
                     modifier =
@@ -133,7 +133,7 @@ fun DashboardDiscoverSpotlightSection(
                 }
             }
 
-            if (state.seerrInstances.isEmpty() || spotlightItems.isEmpty()) {
+            if (!state.isDiscoverConfigured || spotlightItems.isEmpty()) {
                 Text(
                     text = mokoString(MR.strings.no_type_instances_message, InstanceType.Seerr.name),
                     modifier =

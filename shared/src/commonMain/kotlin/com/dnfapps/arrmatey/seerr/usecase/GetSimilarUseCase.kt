@@ -4,22 +4,22 @@ import com.dnfapps.arrmatey.client.paging.PagingController
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import kotlinx.coroutines.CoroutineScope
 
 class GetSimilarUseCase {
     fun createPagingController(
-        repository: SeerrInstanceRepository,
+        repository: SeerrInstanceRepository?,
+        tmdbRepository: TmdbRepository,
         mediaType: RequestType,
         mediaId: Long,
         scope: CoroutineScope,
-    ): PagingController<DiscoverResult> = PagingController(
+    ): PagingController<DiscoverResult> = relatedMediaPagingController(
         scope = scope,
-        keySelector = { "${it.mediaType.name}_${it.id}" },
-    ) {
-        when (mediaType) {
-            RequestType.Movie -> repository.getMovieSimilarPaging(mediaId)
-            RequestType.Tv -> repository.getTvSimilarPaging(mediaId)
-            RequestType.Person -> throw IllegalArgumentException("Similar not supported for Person")
-        }
-    }
+        repository = repository,
+        mediaType = mediaType,
+        seerrMoviePaging = { it.getMovieSimilarPaging(mediaId) },
+        seerrTvPaging = { it.getTvSimilarPaging(mediaId) },
+        tmdbFetcher = { page, isMovie -> tmdbRepository.getSimilar(mediaId, isMovie, page) },
+    )
 }

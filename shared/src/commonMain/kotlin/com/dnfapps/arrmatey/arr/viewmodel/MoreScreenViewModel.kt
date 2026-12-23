@@ -19,22 +19,28 @@ import com.dnfapps.arrmatey.model.AppColor
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
+import com.dnfapps.arrmatey.tmdb.state.TmdbSettingsUiState
 import com.dnfapps.arrmatey.ui.theme.ViewType
 import com.dnfapps.arrmatey.utils.Blur
 import com.dnfapps.arrmatey.utils.GridDensity
 import com.dnfapps.arrmatey.utils.GridSpacing
 import com.dnfapps.arrmatey.utils.PosterElevation
 import com.dnfapps.arrmatey.utils.PosterRadius
+import com.dnfapps.arrmatey.utils.getSystemLanguageTag
+import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import com.dnfapps.arrmatey.webpage.repository.CustomWebpageRepository
 import com.dnfapps.arrmatey.wol.model.WolDevice
 import com.dnfapps.arrmatey.wol.repository.WolDeviceRepository
 import com.dnfapps.arrmatey.wol.sendWolPacket
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -54,7 +60,118 @@ class MoreScreenViewModel(
     private val instancePreferenceStoreRepository: InstancePreferenceStoreRepository,
     private val updateInstancePreferencesUseCase: UpdateInstancePreferencesUseCase,
     private val updateAllPreferencesUseCase: UpdateAllPreferencesUseCase,
+    private val tmdbRepository: TmdbRepository,
 ) : ViewModel() {
+    private val _showTmdbKeyDialog = MutableStateFlow(false)
+    private val _showTmdbRegionDialog = MutableStateFlow(false)
+    private val _tmdbKeyInput = MutableStateFlow("")
+    private val _tmdbRegionFilter = MutableStateFlow("")
+
+    init {
+        viewModelScope.launch {
+            preferencesStore.tmdbApiKey.collect { key ->
+                _tmdbKeyInput.value = key ?: ""
+            }
+        }
+    }
+
+    val tmdbApiKey =
+        preferencesStore.tmdbApiKey
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = null,
+            )
+
+    val tmdbRegion =
+        preferencesStore.tmdbRegion
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = getSystemRegionCode(),
+            )
+
+    val tmdbLanguage =
+        preferencesStore.tmdbLanguage
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = getSystemLanguageTag(),
+            )
+
+    val tmdbSettingsUiState: StateFlow<TmdbSettingsUiState> =
+        combine(
+            combine(preferencesStore.tmdbApiKey, preferencesStore.tmdbRegion, preferencesStore.tmdbLanguage) { key, region, lang -> Triple(key, region, lang) },
+            combine(_showTmdbKeyDialog, _showTmdbRegionDialog) { showKey, showRegion -> showKey to showRegion },
+            combine(_tmdbKeyInput, _tmdbRegionFilter) { keyInput, regionFilter -> keyInput to regionFilter },
+        ) { (key, region, lang), (showKey, showRegion), (keyInput, regionFilter) ->
+            TmdbSettingsUiState(
+                apiKey = key,
+                region = region,
+                language = lang,
+                showKeyDialog = showKey,
+                showRegionDialog = showRegion,
+                keyInput = keyInput,
+                regionFilter = regionFilter,
+            )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = TmdbSettingsUiState(),
+        )
+
+    fun openTmdbKeyDialog() {
+        viewModelScope.launch {
+            _tmdbKeyInput.value = preferencesStore.tmdbApiKey.first() ?: ""
+            _showTmdbKeyDialog.value = true
+        }
+    }
+
+    fun closeTmdbKeyDialog() {
+        _showTmdbKeyDialog.value = false
+    }
+
+    fun updateTmdbKeyInput(key: String) {
+        _tmdbKeyInput.value = key
+    }
+
+    fun saveTmdbApiKey() {
+        preferencesStore.setTmdbApiKey(_tmdbKeyInput.value.trim().ifBlank { null })
+        _showTmdbKeyDialog.value = false
+    }
+
+    fun openTmdbRegionDialog() {
+        _tmdbRegionFilter.value = ""
+        _showTmdbRegionDialog.value = true
+    }
+
+    fun closeTmdbRegionDialog() {
+        _showTmdbRegionDialog.value = false
+    }
+
+    fun updateTmdbRegionFilter(filter: String) {
+        _tmdbRegionFilter.value = filter
+    }
+
+    fun selectTmdbRegion(code: String) {
+        preferencesStore.setTmdbRegion(code)
+        _showTmdbRegionDialog.value = false
+    }
+
+    fun setTmdbApiKey(apiKey: String?) {
+        preferencesStore.setTmdbApiKey(apiKey)
+        _tmdbKeyInput.value = apiKey ?: ""
+    }
+
+    fun setTmdbRegion(regionCode: String) {
+        preferencesStore.setTmdbRegion(regionCode)
+    }
+
+    fun setTmdbLanguage(languageCode: String) {
+        preferencesStore.setTmdbLanguage(languageCode)
+    }
+
+    fun testTmdbApiKey(apiKey: String): Flow<OperationStatus> = tmdbRepository.testConnection(apiKey)
     val useServiceNavLogos =
         preferencesStore.useServiceNavLogos
             .stateIn(

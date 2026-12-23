@@ -5,13 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.dnfapps.arrmatey.arr.api.model.QualityProfile
 import com.dnfapps.arrmatey.arr.api.model.Tag
 import com.dnfapps.arrmatey.client.paging.PagedData
@@ -28,6 +32,7 @@ import com.dnfapps.arrmatey.ui.components.DiscoverSection
 import com.dnfapps.arrmatey.ui.components.InfoArea
 import com.dnfapps.arrmatey.ui.components.InfoCardData
 import com.dnfapps.arrmatey.ui.components.InfoCardInstanceFooter
+import com.dnfapps.arrmatey.ui.components.InfoCardTmdbFooter
 import com.dnfapps.arrmatey.ui.components.ItemDescriptionCard
 import com.dnfapps.arrmatey.ui.components.SeerrCreditsSection
 import com.dnfapps.arrmatey.ui.components.buildArrInfoItems
@@ -65,7 +70,7 @@ fun OverviewTabContent(
             )
         }
 
-        state.seerrMedia?.credits?.let { credits ->
+        (state.seerrMedia?.credits ?: state.tmdbCredits)?.let { credits ->
             SeerrCreditsSection(credits) { onPersonClick(it) }
         }
 
@@ -87,15 +92,49 @@ fun OverviewTabContent(
             )
         }
 
+        state.tmdbCollection?.let { collection ->
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = mokoString(MR.strings.franchise_collection),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = collection.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        collection.overview?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         val arrInfoItems = buildArrInfoItems(state, qualityProfiles, tags, onEditPath = onEditPath)
         val seerrInfoItems = buildSeerrInfoItems(state)
-        val showBothCards = arrInfoItems.isNotEmpty() && seerrInfoItems.isNotEmpty()
+        val watchProviders = state.tmdbWatchProviders?.results?.get(state.tmdbRegion)
+            ?.let { region -> (region.flatrate + region.rent + region.buy).distinctBy { it.providerId } }
+            .orEmpty()
+        val showBothCards = arrInfoItems.isNotEmpty() && (seerrInfoItems.isNotEmpty() || watchProviders.isNotEmpty() || state.keywords.isNotEmpty())
 
         val selectedArrInstance =
             state.availableInstances.firstOrNull { it.id == state.selectedInstanceId } ?: activeInstance
         val selectedSeerrInstance = activeSeerrInstance
 
-        if (arrInfoItems.isNotEmpty() || seerrInfoItems.isNotEmpty() || state.keywords.isNotEmpty()) {
+        if (arrInfoItems.isNotEmpty() || seerrInfoItems.isNotEmpty() || state.keywords.isNotEmpty() || watchProviders.isNotEmpty()) {
             InfoArea(
                 cards =
                 listOf(
@@ -111,32 +150,62 @@ fun OverviewTabContent(
                     InfoCardData(
                         items = seerrInfoItems,
                         content =
-                        if (state.keywords.isNotEmpty()) {
+                        if (watchProviders.isNotEmpty() || state.keywords.isNotEmpty()) {
                             {
                                 Column(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
-                                    Text(
-                                        text = mokoString(MR.strings.tags),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        state.keywords.forEach { keyword ->
-                                            Surface(
-                                                shape = MaterialTheme.shapes.small,
-                                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                    if (watchProviders.isNotEmpty()) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = mokoString(MR.strings.where_to_watch),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp),
                                             ) {
-                                                Text(
-                                                    text = keyword.name,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                )
+                                                watchProviders.take(8).forEach { provider ->
+                                                    AsyncImage(
+                                                        model = provider.fullLogoPath,
+                                                        contentDescription = provider.providerName,
+                                                        modifier = Modifier
+                                                            .size(36.dp)
+                                                            .clip(MaterialTheme.shapes.small),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (state.keywords.isNotEmpty()) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = mokoString(MR.strings.tags),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                state.keywords.forEach { keyword ->
+                                                    Surface(
+                                                        shape = MaterialTheme.shapes.small,
+                                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                                    ) {
+                                                        Text(
+                                                            text = keyword.name,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -146,8 +215,10 @@ fun OverviewTabContent(
                             null
                         },
                         footer =
-                        if (showBothCards && selectedSeerrInstance != null) {
+                        if (showBothCards && selectedSeerrInstance != null && state.seerrMedia != null) {
                             { InfoCardInstanceFooter(selectedSeerrInstance) }
+                        } else if (showBothCards && state.seerrMedia == null && (state.tmdbMediaDetails != null || watchProviders.isNotEmpty())) {
+                            { InfoCardTmdbFooter() }
                         } else {
                             null
                         },

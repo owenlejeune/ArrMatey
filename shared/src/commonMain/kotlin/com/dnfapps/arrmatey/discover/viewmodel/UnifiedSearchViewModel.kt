@@ -117,7 +117,8 @@ class UnifiedSearchViewModel(
         combine(
             instanceManager.observeAllInstances(),
             mediaServerManager?.activeRepositories ?: MutableStateFlow(emptyList()),
-        ) { instances, mediaRepos ->
+            preferencesStore.tmdbApiKey,
+        ) { instances, mediaRepos, tmdbApiKey ->
             val searchableTypes = InstanceType.arrs() + InstanceType.Seerr
             val instanceFilters = instances
                 .map { it.type }
@@ -126,12 +127,19 @@ class UnifiedSearchViewModel(
                 .sorted()
                 .map { SearchFilter.Instance(it) }
 
+            val tmdbFilter =
+                if (instances.none { it.type == InstanceType.Seerr } && !tmdbApiKey.isNullOrBlank()) {
+                    listOf(SearchFilter.Tmdb)
+                } else {
+                    emptyList()
+                }
+
             val mediaServerFilters = mediaRepos
                 .map { it.serverType }
                 .distinct()
                 .map { SearchFilter.MediaServer(it) }
 
-            instanceFilters + mediaServerFilters
+            instanceFilters + tmdbFilter + mediaServerFilters
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

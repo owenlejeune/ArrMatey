@@ -57,6 +57,7 @@ import com.dnfapps.arrmatey.ui.screens.home.HomeMainContent
 import com.dnfapps.arrmatey.ui.screens.home.HomeNavigationRail
 import com.dnfapps.arrmatey.ui.screens.onboarding.AddInstanceSheet
 import com.dnfapps.arrmatey.ui.sheets.TabCustomizationSheet
+import com.dnfapps.arrmatey.utils.navigationBarBottomInset
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -143,11 +144,12 @@ fun HomeScreen(
     val useNavigationRail = windowSizeClass.shouldUseNavigationRail
     val floatingBarIsVisible = !useNavigationRail && useFloatingNavigationBar && overlayTab == null && visibleTabs.size > 1
     var floatingBarHeight by remember { mutableIntStateOf(0) }
+    val navBarBottomInset = navigationBarBottomInset()
     val floatingBarBottomPadding =
         if (floatingBarIsVisible) {
-            floatingBarHeight.pxToDp()
+            maxOf(floatingBarHeight.pxToDp(), navBarBottomInset)
         } else {
-            0.dp
+            navBarBottomInset
         }
 
     val floatingBarActionState = remember { FloatingBarActionState() }

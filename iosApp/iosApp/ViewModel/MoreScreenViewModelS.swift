@@ -29,6 +29,10 @@ class MoreScreenViewModelS: ObservableObject {
     @Published private(set) var searchShowBanners: Bool = true
     @Published private(set) var searchShowInstanceIndicatorShadow: Bool = true
     @Published private(set) var unifiedLibrarySearchAllInstances: Bool = true
+    @Published private(set) var tmdbApiKey: String? = nil
+    @Published private(set) var tmdbRegion: String = TmdbRegions.shared.defaultList.first?.code ?? "US"
+    @Published private(set) var tmdbLanguage: String = TmdbLanguages.shared.defaultList.first?.code ?? "en-US"
+    @Published private(set) var tmdbTestStatus: OperationStatus = OperationStatusIdle()
     @Published private(set) var smartAddSeerrAction: SmartAddSeerrAction = .alwaysAsk
     @Published private(set) var combineSeerrArrMedia: Bool = true
     @Published private(set) var bazarrDetailsIntegration: Bool = true
@@ -105,6 +109,15 @@ class MoreScreenViewModelS: ObservableObject {
         viewModel.hasTracearr.observeAsync(on: self) { owner, has in
             owner.hasTracearr = has.boolValue
         }
+        viewModel.tmdbApiKey.observeAsync(on: self) { owner, key in
+            owner.tmdbApiKey = key
+        }
+        viewModel.tmdbRegion.observeAsync(on: self) { owner, region in
+            owner.tmdbRegion = region
+        }
+        viewModel.tmdbLanguage.observeAsync(on: self) { owner, language in
+            owner.tmdbLanguage = language
+        }
         viewModel.discoverSectionPreferences.observeAsync(on: self, to: \.discoverSectionPreferences)
         viewModel.smartAddSeerrAction.observeAsync(on: self, to: \.smartAddSeerrAction)
     }
@@ -171,6 +184,29 @@ class MoreScreenViewModelS: ObservableObject {
 
     func setSmartAddSeerrAction(action: SmartAddSeerrAction) {
         viewModel.setSmartAddSeerrAction(action: action)
+    }
+
+    func setTmdbApiKey(_ key: String?) {
+        viewModel.setTmdbApiKey(apiKey: key)
+        tmdbTestStatus = OperationStatusIdle()
+    }
+
+    func testTmdbApiKey() {
+        let key = tmdbApiKey?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !key.isEmpty else { return }
+        Task {
+            for await status in viewModel.testTmdbApiKey(apiKey: key) {
+                self.tmdbTestStatus = status
+            }
+        }
+    }
+
+    func setTmdbRegion(_ regionCode: String) {
+        viewModel.setTmdbRegion(regionCode: regionCode)
+    }
+
+    func setTmdbLanguage(_ languageCode: String) {
+        viewModel.setTmdbLanguage(languageCode: languageCode)
     }
 
     func setSelectedCustomizationInstance(_ instance: Instance) {

@@ -69,6 +69,94 @@ struct IntegrationsSettingsView: View {
             } footer: {
                 Text(MR.strings().unified_media_description.localized())
             }
+
+            Section {
+                SecureField(MR.strings().tmdb_api_key.localized(), text: Binding(
+                    get: { viewModel.tmdbApiKey ?? "" },
+                    set: { viewModel.setTmdbApiKey($0.isEmpty ? nil : $0) }
+                ))
+
+                if let apiKey = viewModel.tmdbApiKey, !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button {
+                        viewModel.testTmdbApiKey()
+                    } label: {
+                        HStack {
+                            Text(MR.strings().test_connection.localized())
+                            Spacer()
+                            switch viewModel.tmdbTestStatus {
+                            case is OperationStatusInProgress:
+                                ProgressView()
+                            case is OperationStatusSuccess:
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundColor(.green)
+                            case is OperationStatusError:
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.red)
+                            default:
+                                Image(systemName: "network")
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                    .disabled(viewModel.tmdbTestStatus is OperationStatusInProgress)
+                }
+
+                Link(destination: URL(string: "https://www.themoviedb.org/settings/api")!) {
+                    HStack {
+                        Text(MR.strings().get_tmdb_api_key.localized())
+                        Spacer()
+                        Image(systemName: "arrow.up.right.square")
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                Picker(selection: Binding(
+                    get: { viewModel.tmdbRegion },
+                    set: { viewModel.setTmdbRegion($0) }
+                )) {
+                    ForEach(TmdbRegions.shared.defaultList, id: \.code) { region in
+                        Text("\(region.name) (\(region.code))").tag(region.code)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(MR.strings().tmdb_watch_provider_region.localized())
+                        Text(MR.strings().tmdb_watch_provider_region_description.localized())
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                Picker(selection: Binding(
+                    get: { viewModel.tmdbLanguage },
+                    set: { viewModel.setTmdbLanguage($0) }
+                )) {
+                    ForEach(TmdbLanguages.shared.defaultList, id: \.code) { language in
+                        Text("\(language.name) (\(language.code))").tag(language.code)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(MR.strings().tmdb_language.localized())
+                        Text(MR.strings().tmdb_language_description.localized())
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            } header: {
+                Text(MR.strings().tmdb_integration.localized())
+            } footer: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(MR.strings().tmdb_api_key_description.localized())
+                    HStack(spacing: 10) {
+                        MR.images().tmdb_alt.toImage(renderingMode: .original)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(height: 14)
+                        Text(MR.strings().tmdb_attribution.localized())
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
         }
         .navigationTitle(MR.strings().integrations.localized())
         .sheet(isPresented: $serverSheetPresented) {

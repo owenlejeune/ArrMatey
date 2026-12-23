@@ -21,7 +21,7 @@ private struct DiscoverTabContent: View {
 
     var body: some View {
         Group {
-            if instancesViewModel.instancesState.selectedInstance == nil {
+            if !viewModel.isDiscoverConfigured {
                 NoInstanceView(type: .seerr)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -153,7 +153,7 @@ private struct DiscoverTabContent: View {
                     }
                 }
             }
-            if instancesViewModel.instancesState.selectedInstance != nil {
+            if viewModel.isDiscoverConfigured {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button {
@@ -293,6 +293,12 @@ struct DiscoverSearchResultRow: View {
     private var edgeColor: Color {
         if let ms = item as? SearchResultMediaServerResult {
             return ms.serverType.brandColor.toSwiftUI()
+        }
+        if let seerrMedia = item as? SearchResultSeerrMediaResult, seerrMedia.isTmdb {
+            return Color(red: 0x90 / 255.0, green: 0xCE / 255.0, blue: 0xA1 / 255.0)
+        }
+        if let seerrPerson = item as? SearchResultSeerrPersonResult, seerrPerson.isTmdb {
+            return Color(red: 0x90 / 255.0, green: 0xCE / 255.0, blue: 0xA1 / 255.0)
         }
         return item.instanceType?.associatedColor.toSwiftUI() ?? .accentColor
     }
