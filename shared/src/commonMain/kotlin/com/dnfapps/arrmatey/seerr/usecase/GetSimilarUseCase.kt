@@ -1,14 +1,21 @@
 package com.dnfapps.arrmatey.seerr.usecase
 
+import com.dnfapps.arrmatey.client.paging.BasePagingSource
+import com.dnfapps.arrmatey.client.paging.PageResult
 import com.dnfapps.arrmatey.client.paging.PagingController
+import com.dnfapps.arrmatey.client.paging.PagingSource
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
+import com.dnfapps.arrmatey.seerr.api.model.DiscoverResponse
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
+import com.dnfapps.networking.NetworkResult
 import kotlinx.coroutines.CoroutineScope
 
 class GetSimilarUseCase {
     fun createPagingController(
-        repository: SeerrInstanceRepository,
+        repository: SeerrInstanceRepository?,
+        tmdbRepository: TmdbRepository,
         mediaType: RequestType,
         mediaId: Long,
         scope: CoroutineScope,
@@ -16,10 +23,23 @@ class GetSimilarUseCase {
         scope = scope,
         keySelector = { "${it.mediaType.name}_${it.id}" },
     ) {
-        when (mediaType) {
-            RequestType.Movie -> repository.getMovieSimilarPaging(mediaId)
-            RequestType.Tv -> repository.getTvSimilarPaging(mediaId)
-            RequestType.Person -> throw IllegalArgumentException("Similar not supported for Person")
+        if (mediaType == RequestType.Movie || mediaType == RequestType.Tv) {
+            if (repository != null) {
+                when (mediaType) {
+                    RequestType.Movie -> repository.getMovieSimilarPaging(mediaId)
+                    RequestType.Tv -> repository.getTvSimilarPaging(mediaId)
+                    else -> emptyPagingSource()
+                }
+            } else {
+                tmdbRepository.getSimilarPaging(mediaId, mediaType)
+            }
+        } else {
+            emptyPagingSource()
         }
     }
+
+    private fun emptyPagingSource(): PagingSource<DiscoverResult> = BasePagingSource(
+        fetcher = { NetworkResult.Success(DiscoverResponse(1, 1, 0, emptyList())) },
+        processor = { PageResult(emptyList(), 0, false) },
+    )
 }

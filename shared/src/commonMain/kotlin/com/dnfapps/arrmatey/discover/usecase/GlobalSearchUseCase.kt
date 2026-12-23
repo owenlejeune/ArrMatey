@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.asSuccess
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,6 +32,7 @@ private val NORMALIZE_REGEX = Regex("[^a-zA-Z0-9]")
 class GlobalSearchUseCase(
     private val instanceManager: InstanceManager,
     private val mediaServerManager: MediaServerManager? = null,
+    private val tmdbRepository: TmdbRepository? = null,
 ) {
     operator fun invoke(query: String): Flow<List<SearchResult>> = channelFlow {
         if (query.isBlank()) {
@@ -42,7 +44,7 @@ class GlobalSearchUseCase(
         val seerrRepos = instanceManager.getAllSeerrRepositories().sortedBy { it.instance.id }
         val mediaServerRepos = mediaServerManager?.activeRepositories?.value ?: emptyList()
 
-        if (arrRepos.isEmpty() && seerrRepos.isEmpty() && mediaServerRepos.isEmpty()) {
+        if (arrRepos.isEmpty() && seerrRepos.isEmpty() && mediaServerRepos.isEmpty() && tmdbRepository == null) {
             send(emptyList())
             return@channelFlow
         }
@@ -168,11 +170,47 @@ class GlobalSearchUseCase(
             searchJobs.add(job)
         }
 
-        seerrRepos.forEach { repo ->
+        if (seerrRepos.isNotEmpty()) {
+            seerrRepos.forEach { repo ->
+                val job =
+                    launch {
+                        try {
+                            val result = repo.client.search(query, page = 1)
+                            val data = if (result is NetworkResult.Success) result.data.results else emptyList()
+                            val mapped =
+                                data.mapIndexedNotNull { index, res ->
+                                    if (res.mediaType == RequestType.Person) {
+                                        SearchResult.SeerrPersonResult(res, originalRank = index)
+                                    } else if (includeSeerrMedia) {
+                                        SearchResult.SeerrMediaResult(res, originalRank = index)
+                                    } else {
+                                        null
+                                    }
+                                }
+                            if (mapped.isNotEmpty()) {
+                                val woven =
+                                    mutex.withLock {
+                                        accumulatedResults.addAll(mapped)
+                                        processAndWeave(
+                                            query = query,
+                                            allResults = accumulatedResults,
+                                            libraryByTmdbId = libraryByTmdbId,
+                                            libraryByTvdbId = libraryByTvdbId,
+                                            libraryByCleanTitle = libraryByCleanTitle,
+                                        )
+                                    }
+                                send(woven)
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                searchJobs.add(job)
+            }
+        } else tmdbRepository?.let { tmdbRepo ->
             val job =
                 launch {
                     try {
-                        val result = repo.client.search(query, page = 1)
+                        val result = tmdbRepo.searchMulti(query, page = 1)
                         val data = if (result is NetworkResult.Success) result.data.results else emptyList()
                         val mapped =
                             data.mapIndexedNotNull { index, res ->

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -235,7 +236,7 @@ class PreferencesStoreTest {
         val preferencesStore = PreferencesStore(dataStoreFactory)
 
         assertEquals(null, preferencesStore.tmdbApiKey.first())
-        assertEquals("US", preferencesStore.tmdbRegion.first())
+        assertEquals(getSystemRegionCode(), preferencesStore.tmdbRegion.first())
 
         dataStore.edit { prefs ->
             prefs[PreferenceKeys.TMDB_API_KEY] = "test_key_123"

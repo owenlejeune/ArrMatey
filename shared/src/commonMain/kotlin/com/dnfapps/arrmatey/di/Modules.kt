@@ -420,7 +420,7 @@ val useCaseModule =
         factory { GetRecommendationsUseCase() }
         factory { GetSimilarUseCase() }
         factory { SearchSeerrUseCase() }
-        factory { GlobalSearchUseCase(get(), getOrNull()) }
+        factory { GlobalSearchUseCase(get(), getOrNull(), get()) }
         factory { SubmitRequestUseCase() }
         factory { GetIssuesUseCase() }
         factory { GetPersonCreditsUseCase() }
@@ -505,6 +505,7 @@ val viewModelModule =
                 getGenresUseCase = get(),
                 globalSearchUseCase = get(),
                 preferencesStore = get(),
+                tmdbRepository = get(),
                 mediaServerManager = getOrNull(),
             )
         }
@@ -579,6 +580,7 @@ val viewModelModule =
                 getSimilarUseCase = get(),
                 preferencesStore = get(),
                 logger = get(),
+                tmdbRepository = get(),
                 mediaServerManager = getOrNull(),
             )
         }

@@ -84,6 +84,7 @@ fun DiscoverHomeScreen(
     val isFloatingBarVisible = LocalFloatingBarVisible.current
 
     val selectedInstance by viewModel.selectedInstance.collectAsStateWithLifecycle()
+    val isDiscoverConfigured by viewModel.isDiscoverConfigured.collectAsStateWithLifecycle()
     val trendingState by viewModel.trendingState.collectAsStateWithLifecycle()
     val moviesState by viewModel.moviesState.collectAsStateWithLifecycle()
     val tvState by viewModel.tvState.collectAsStateWithLifecycle()
@@ -109,7 +110,7 @@ fun DiscoverHomeScreen(
         viewModel.updateSearchQuery(textFieldState.text.toString())
     }
 
-    val showFab = !wideRailIsVisible && selectedInstance != null && !searchBarState.isExpanded()
+    val showFab = !wideRailIsVisible && isDiscoverConfigured && !searchBarState.isExpanded()
 
     ProvideFloatingBarAction(
         visible = isFloatingBarVisible && showFab,
@@ -144,7 +145,7 @@ fun DiscoverHomeScreen(
                     }
                 },
                 actions = {
-                    if (selectedInstance != null) {
+                    if (isDiscoverConfigured) {
                         Box {
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(
@@ -211,7 +212,7 @@ fun DiscoverHomeScreen(
                 .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            if (selectedInstance == null) {
+            if (!isDiscoverConfigured) {
                 NoInstanceView(InstanceType.Seerr)
             } else if (searchBarState.isExpanded()) {
                 DiscoverSearchOverlay(

@@ -94,6 +94,7 @@ class UnifiedMediaDetailsViewModelTest {
                 getRecommendationsUseCase = mockk(relaxed = true),
                 getSimilarUseCase = mockk(relaxed = true),
                 logger = mockk(relaxed = true),
+                tmdbRepository = mockk(relaxed = true),
                 preferencesStore =
                 mockk {
                     every { combineSeerrArrMedia } returns flowOf(true)
@@ -157,6 +158,7 @@ class UnifiedMediaDetailsViewModelTest {
                 getRecommendationsUseCase = mockk(relaxed = true),
                 getSimilarUseCase = mockk(relaxed = true),
                 logger = mockk(relaxed = true),
+                tmdbRepository = mockk(relaxed = true),
                 preferencesStore = mockk {
                     every { combineSeerrArrMedia } returns flowOf(true)
                     every { bazarrDetailsIntegration } returns flowOf(true)

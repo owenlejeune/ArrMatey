@@ -1,11 +1,5 @@
 package com.dnfapps.arrmatey.ui.screens.settings
 
-import android.content.Intent
-import android.content.pm.verify.domain.DomainVerificationManager
-import android.content.pm.verify.domain.DomainVerificationUserState
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,10 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -57,19 +49,15 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.arr.viewmodel.MoreScreenViewModel
-import com.dnfapps.arrmatey.model.IconSource
 import com.dnfapps.arrmatey.model.OperationStatus
-import com.dnfapps.arrmatey.model.SettingItem
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbRegionItem
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbRegions
 import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
-import com.dnfapps.arrmatey.ui.components.SettingsGroup
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.utils.mokoString
@@ -88,6 +76,7 @@ fun TmdbSettingsScreen(
     val scope = rememberCoroutineScope()
 
     val tmdbState by viewModel.tmdbSettingsUiState.collectAsStateWithLifecycle()
+    val isApiKeyPresent = !tmdbState.apiKey.isNullOrBlank()
     var isTesting by remember { mutableStateOf(false) }
 
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -176,7 +165,7 @@ fun TmdbSettingsScreen(
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        if (!tmdbState.apiKey.isNullOrBlank()) {
+                        if (isApiKeyPresent) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
@@ -216,7 +205,7 @@ fun TmdbSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (!tmdbState.apiKey.isNullOrBlank()) {
+                        if (isApiKeyPresent) {
                             TextButton(
                                 onClick = {
                                     viewModel.setTmdbApiKey(null)
@@ -278,6 +267,7 @@ fun TmdbSettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (isApiKeyPresent) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
@@ -292,18 +282,19 @@ fun TmdbSettingsScreen(
                         Icon(
                             imageVector = Icons.Default.Public,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = if (isApiKeyPresent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         )
                         Text(
                             text = mokoString(MR.strings.tmdb_watch_provider_region),
                             style = MaterialTheme.typography.titleMedium,
+                            color = if (isApiKeyPresent) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         )
                     }
 
                     Text(
                         text = mokoString(MR.strings.tmdb_watch_provider_region_description),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isApiKeyPresent) 1f else 0.38f),
                     )
 
                     val currentRegionItem = remember(tmdbState.region) {
@@ -319,84 +310,11 @@ fun TmdbSettingsScreen(
                         },
                         getOptionLabel = { it.name },
                         label = { Text(text = mokoString(MR.strings.tmdb_watch_provider_region)) },
+                        enabled = isApiKeyPresent,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-
-            SettingsGroup(
-                title = mokoString(MR.strings.deep_links_title),
-                items = listOf(
-                    SettingItem(
-                        icon = IconSource.Vector(Icons.Default.Link),
-                        title = mokoString(MR.strings.tmdb_links),
-                        onClick = {
-                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                Intent(
-                                    Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
-                                    "package:${context.packageName}".toUri(),
-                                )
-                            } else {
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                }
-                            }
-                            context.startActivity(intent)
-                        },
-                        trailingContent = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                val isVerified = remember(context) {
-                                    val manager = context.getSystemService(DomainVerificationManager::class.java)
-                                    val userState = manager.getDomainVerificationUserState(context.packageName)
-                                    userState?.hostToStateMap?.entries?.any { (host, state) ->
-                                        host.contains("themoviedb.org") &&
-                                            (
-                                                state == DomainVerificationUserState.DOMAIN_STATE_VERIFIED ||
-                                                    state == DomainVerificationUserState.DOMAIN_STATE_SELECTED
-                                                )
-                                    } == true
-                                }
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Text(
-                                        text = if (isVerified) {
-                                            mokoString(MR.strings.links_verified)
-                                        } else {
-                                            mokoString(MR.strings.links_not_verified)
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                                    )
-                                    if (isVerified) {
-                                        Icon(
-                                            imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Default.ChevronRight,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    }
-                                }
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                        },
-                    ),
-                ),
-                footer = mokoString(MR.strings.tmdb_links_description),
-            )
         }
     }
 }

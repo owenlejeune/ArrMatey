@@ -26,6 +26,7 @@ import com.dnfapps.arrmatey.utils.GridDensity
 import com.dnfapps.arrmatey.utils.GridSpacing
 import com.dnfapps.arrmatey.utils.PosterElevation
 import com.dnfapps.arrmatey.utils.PosterRadius
+import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import com.dnfapps.arrmatey.webpage.repository.CustomWebpageRepository
 import com.dnfapps.arrmatey.wol.model.WolDevice
 import com.dnfapps.arrmatey.wol.repository.WolDeviceRepository
@@ -94,7 +95,7 @@ class MoreScreenViewModel(
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
-                initialValue = "US",
+                initialValue = getSystemRegionCode(),
             )
 
     val tmdbSettingsUiState: StateFlow<TmdbSettingsUiState> =

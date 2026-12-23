@@ -107,7 +107,7 @@ fun DashboardDiscoverFeedSection(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AnimatedVisibility(
-                visible = isEditing || state.seerrInstances.isEmpty(),
+                visible = isEditing || !state.isDiscoverConfigured,
             ) {
                 Row(
                     modifier =
@@ -130,7 +130,7 @@ fun DashboardDiscoverFeedSection(
                 }
             }
 
-            if (state.seerrInstances.isEmpty()) {
+            if (!state.isDiscoverConfigured) {
                 Text(
                     text = mokoString(MR.strings.no_type_instances_message, InstanceType.Seerr.name),
                     modifier =

@@ -48,6 +48,7 @@ import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
 import com.dnfapps.arrmatey.model.AddSheetUiState
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.arrmatey.model.EpisodeWrapper
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.model.SeasonWrapper
@@ -147,6 +148,7 @@ class UnifiedMediaDetailsViewModel(
     getSimilarUseCase: GetSimilarUseCase,
     private val preferencesStore: PreferencesStore,
     private val logger: Logger,
+    private val tmdbRepository: TmdbRepository,
     private val mediaServerManager: MediaServerManager? = null,
 ) : ViewModel() {
     private var seerrMediaId: Long? = null
@@ -231,6 +233,7 @@ class UnifiedMediaDetailsViewModel(
         UnifiedMediaDetailsRecommendationsHandler(
             getRecommendationsUseCase = getRecommendationsUseCase,
             getSimilarUseCase = getSimilarUseCase,
+            tmdbRepository = tmdbRepository,
         )
 
     private val arrActionsHandler =

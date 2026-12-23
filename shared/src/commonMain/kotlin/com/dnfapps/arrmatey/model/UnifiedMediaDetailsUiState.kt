@@ -40,6 +40,7 @@ import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.utils.format
+import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import kotlin.math.roundToInt
 
 sealed interface UnifiedMediaDetailsUiState {
@@ -77,7 +78,7 @@ sealed interface UnifiedMediaDetailsUiState {
         val combineSeerrArrMedia: Boolean = true,
         val bazarrDetailsIntegration: Boolean = true,
         val history: List<HistoryItem> = emptyList(),
-        val tmdbRegion: String = "US",
+        val tmdbRegion: String = getSystemRegionCode(),
         val tmdbReviews: List<TmdbReview> = emptyList(),
         val tmdbImages: TmdbImages? = null,
         val tmdbVideos: List<TmdbVideo> = emptyList(),

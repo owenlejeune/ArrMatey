@@ -39,6 +39,7 @@ import com.dnfapps.arrmatey.instances.repository.InstanceManager
 import com.dnfapps.arrmatey.instances.repository.PlaybackMonitoringRepository
 import com.dnfapps.arrmatey.instances.repository.ProwlarrInstanceRepository
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.arrmatey.instances.repository.TracearrRepository
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
@@ -94,6 +95,7 @@ class CombinedDashboardViewModel(
     private val deleteQueueItemUseCase: DeleteQueueItemUseCase,
     private val wolDeviceRepository: WolDeviceRepository,
     private val logger: Logger,
+    private val tmdbRepository: TmdbRepository,
     private val mediaServerManager: MediaServerManager? = null,
 ) : ViewModel() {
     private val _removeItemState = MutableStateFlow<OperationStatus>(OperationStatus.Idle)
@@ -493,12 +495,18 @@ class CombinedDashboardViewModel(
             }
         }
         viewModelScope.launch {
-            instanceManager.instanceRepositories.collect {
-                val visible = cards.value.toSet()
-                if (visible.any { it in setOf(DashboardCards.DiscoverFeed, DashboardCards.DiscoverSpotlight, DashboardCards.DiscoverQuickPick) }) {
-                    refreshDiscoverData(visible)
+            combine(
+                instanceManager.instanceRepositories,
+                preferencesStore.tmdbApiKey
+                    .map { it?.trim()?.takeIf { key -> key.isNotBlank() } }
+                    .distinctUntilChanged(),
+            ) { _, _ -> Unit }
+                .collect {
+                    val visible = cards.value.toSet()
+                    if (visible.any { it in setOf(DashboardCards.DiscoverFeed, DashboardCards.DiscoverSpotlight, DashboardCards.DiscoverQuickPick) }) {
+                        refreshDiscoverData(visible)
+                    }
                 }
-            }
         }
         viewModelScope.launch {
             downloadClientManager.downloadClientApis.collect {
@@ -554,6 +562,7 @@ class CombinedDashboardViewModel(
                     _cardLoadingStates,
                     _continueWatching,
                     mediaServerManager?.activeRepositories ?: MutableStateFlow(emptyList<MediaServerRepository>()),
+                    preferencesStore.tmdbApiKey.map { !it.isNullOrBlank() }.distinctUntilChanged(),
                 ),
             ) { args ->
                 @Suppress("UNCHECKED_CAST")
@@ -628,6 +637,8 @@ class CombinedDashboardViewModel(
                 @Suppress("UNCHECKED_CAST")
                 val activeMediaServers = (args[23] as? List<MediaServerRepository>) ?: emptyList()
 
+                val hasTmdbConfigured = (args[24] as? Boolean) ?: false
+
                 val serverItems = mediaServerManager?.allMediaServerItems?.value ?: emptyList()
                 val arrLibs = instances.flatMap { it.library }
                 val libraryIndex = DiscoverLibraryIndex(arrLibs)
@@ -659,6 +670,7 @@ class CombinedDashboardViewModel(
                     quickPickItem = quickPick?.let(enrichItem),
                     continueWatching = continueWatching,
                     hasMediaServers = activeMediaServers.isNotEmpty(),
+                    hasTmdbConfigured = hasTmdbConfigured,
                     wolDevices = wolDevices,
                     networkStatus =
                     resolveNetworkStatus(
@@ -681,46 +693,70 @@ class CombinedDashboardViewModel(
     }
 
     private suspend fun enrichDiscoverResult(
-        seerrRepo: SeerrInstanceRepository,
+        seerrRepo: SeerrInstanceRepository?,
         item: DiscoverResult,
     ): DiscoverResult = try {
-        when (item.mediaType) {
-            RequestType.Movie -> {
-                val detailsRes = seerrRepo.client.getMovieDetails(item.id)
-                if (detailsRes is NetworkResult.Success) {
-                    val details = detailsRes.data
-                    item.copy(
-                        keywords = details.keywords,
-                        productionCompanies = details.productionCompanies,
-                        contentRating =
-                        details.getCertification("US") ?: details.releases
-                            ?.results
-                            ?.firstOrNull()
-                            ?.rating,
-                    )
-                } else {
-                    item
+        if (seerrRepo != null) {
+            when (item.mediaType) {
+                RequestType.Movie -> {
+                    val detailsRes = seerrRepo.client.getMovieDetails(item.id)
+                    if (detailsRes is NetworkResult.Success) {
+                        val details = detailsRes.data
+                        item.copy(
+                            keywords = details.keywords,
+                            productionCompanies = details.productionCompanies,
+                            contentRating =
+                            details.getCertification("US") ?: details.releases
+                                ?.results
+                                ?.firstOrNull()
+                                ?.rating,
+                        )
+                    } else {
+                        item
+                    }
                 }
-            }
-            RequestType.Tv -> {
-                val detailsRes = seerrRepo.client.getTvDetails(item.id)
-                if (detailsRes is NetworkResult.Success) {
-                    val details = detailsRes.data
-                    item.copy(
-                        keywords = details.keywords,
-                        productionCompanies = details.productionCompanies,
-                        networks = details.networks,
-                        contentRating =
-                        details.getCertification("US") ?: details.contentRatings
-                            ?.results
-                            ?.firstOrNull()
-                            ?.rating,
-                    )
-                } else {
-                    item
+                RequestType.Tv -> {
+                    val detailsRes = seerrRepo.client.getTvDetails(item.id)
+                    if (detailsRes is NetworkResult.Success) {
+                        val details = detailsRes.data
+                        item.copy(
+                            keywords = details.keywords,
+                            productionCompanies = details.productionCompanies,
+                            networks = details.networks,
+                            contentRating =
+                            details.getCertification("US") ?: details.contentRatings
+                                ?.results
+                                ?.firstOrNull()
+                                ?.rating,
+                        )
+                    } else {
+                        item
+                    }
                 }
+                else -> item
             }
-            else -> item
+        } else {
+            when (item.mediaType) {
+                RequestType.Movie -> {
+                    val detailsRes = tmdbRepository.getMovieDetails(item.id)
+                    if (detailsRes is NetworkResult.Success) {
+                        val details = detailsRes.data
+                        item.copy(
+                            overview = item.overview ?: details.overview,
+                        )
+                    } else item
+                }
+                RequestType.Tv -> {
+                    val detailsRes = tmdbRepository.getTvDetails(item.id)
+                    if (detailsRes is NetworkResult.Success) {
+                        val details = detailsRes.data
+                        item.copy(
+                            overview = item.overview ?: details.overview,
+                        )
+                    } else item
+                }
+                else -> item
+            }
         }
     } catch (_: Exception) {
         item
@@ -772,12 +808,12 @@ class CombinedDashboardViewModel(
     }
 
     private suspend fun fetchDiscoverData() {
-        val seerrRepo = instanceManager.getAllSeerrRepositories().firstOrNull() ?: return
+        val seerrRepo = instanceManager.getAllSeerrRepositories().firstOrNull()
         discoverPageMap.clear()
         discoverHasMoreMap.clear()
 
         try {
-            val trendingRes = seerrRepo.client.getTrending(page = 1)
+            val trendingRes = if (seerrRepo != null) seerrRepo.client.getTrending(page = 1) else tmdbRepository.getTrending(page = 1)
             if (trendingRes is NetworkResult.Success) {
                 discoverPageMap[DiscoverCategory.TRENDING] = 1
                 discoverHasMoreMap[DiscoverCategory.TRENDING] = 1 < trendingRes.data.totalPages
@@ -799,7 +835,7 @@ class CombinedDashboardViewModel(
         }
 
         try {
-            val moviesRes = seerrRepo.client.getDiscoverMovies(page = 1)
+            val moviesRes = if (seerrRepo != null) seerrRepo.client.getDiscoverMovies(page = 1) else tmdbRepository.getDiscoverMovies(page = 1)
             if (moviesRes is NetworkResult.Success) {
                 discoverPageMap[DiscoverCategory.POPULAR_MOVIES] = 1
                 discoverHasMoreMap[DiscoverCategory.POPULAR_MOVIES] = 1 < moviesRes.data.totalPages
@@ -821,7 +857,7 @@ class CombinedDashboardViewModel(
         }
 
         try {
-            val tvRes = seerrRepo.client.getDiscoverTv(page = 1)
+            val tvRes = if (seerrRepo != null) seerrRepo.client.getDiscoverTv(page = 1) else tmdbRepository.getDiscoverTv(page = 1)
             if (tvRes is NetworkResult.Success) {
                 discoverPageMap[DiscoverCategory.POPULAR_SERIES] = 1
                 discoverHasMoreMap[DiscoverCategory.POPULAR_SERIES] = 1 < tvRes.data.totalPages
@@ -850,7 +886,7 @@ class CombinedDashboardViewModel(
                 .toString()
 
         try {
-            val upcomingMoviesRes = seerrRepo.client.getUpcomingMovies(page = 1, today = today)
+            val upcomingMoviesRes = if (seerrRepo != null) seerrRepo.client.getUpcomingMovies(page = 1, today = today) else tmdbRepository.getUpcomingMovies(page = 1)
             if (upcomingMoviesRes is NetworkResult.Success) {
                 discoverPageMap[DiscoverCategory.UPCOMING_MOVIES] = 1
                 discoverHasMoreMap[DiscoverCategory.UPCOMING_MOVIES] = 1 < upcomingMoviesRes.data.totalPages
@@ -861,7 +897,7 @@ class CombinedDashboardViewModel(
         }
 
         try {
-            val upcomingTvRes = seerrRepo.client.getUpcomingTv(page = 1, today = today)
+            val upcomingTvRes = if (seerrRepo != null) seerrRepo.client.getUpcomingTv(page = 1, today = today) else tmdbRepository.getUpcomingTv(page = 1)
             if (upcomingTvRes is NetworkResult.Success) {
                 discoverPageMap[DiscoverCategory.UPCOMING_SERIES] = 1
                 discoverHasMoreMap[DiscoverCategory.UPCOMING_SERIES] = 1 < upcomingTvRes.data.totalPages
@@ -885,7 +921,7 @@ class CombinedDashboardViewModel(
         if (_isDiscoverLoadingMore.value[category] == true) return
         if (discoverHasMoreMap[category] == false) return
 
-        val seerrRepo = instanceManager.getAllSeerrRepositories().firstOrNull() ?: return
+        val seerrRepo = instanceManager.getAllSeerrRepositories().firstOrNull()
         val currentPage = discoverPageMap[category] ?: 1
         val nextPage = currentPage + 1
 
@@ -894,7 +930,7 @@ class CombinedDashboardViewModel(
             try {
                 when (category) {
                     DiscoverCategory.TRENDING -> {
-                        val res = seerrRepo.client.getTrending(page = nextPage)
+                        val res = if (seerrRepo != null) seerrRepo.client.getTrending(page = nextPage) else tmdbRepository.getTrending(page = nextPage)
                         if (res is NetworkResult.Success) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()
@@ -907,7 +943,7 @@ class CombinedDashboardViewModel(
                         }
                     }
                     DiscoverCategory.POPULAR_MOVIES -> {
-                        val res = seerrRepo.client.getDiscoverMovies(page = nextPage)
+                        val res = if (seerrRepo != null) seerrRepo.client.getDiscoverMovies(page = nextPage) else tmdbRepository.getDiscoverMovies(page = nextPage)
                         if (res is NetworkResult.Success) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()
@@ -920,7 +956,7 @@ class CombinedDashboardViewModel(
                         }
                     }
                     DiscoverCategory.POPULAR_SERIES -> {
-                        val res = seerrRepo.client.getDiscoverTv(page = nextPage)
+                        val res = if (seerrRepo != null) seerrRepo.client.getDiscoverTv(page = nextPage) else tmdbRepository.getDiscoverTv(page = nextPage)
                         if (res is NetworkResult.Success) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()
@@ -939,7 +975,7 @@ class CombinedDashboardViewModel(
                                 .toLocalDateTime(TimeZone.currentSystemDefault())
                                 .date
                                 .toString()
-                        val res = seerrRepo.client.getUpcomingMovies(page = nextPage, today = today)
+                        val res = if (seerrRepo != null) seerrRepo.client.getUpcomingMovies(page = nextPage, today = today) else tmdbRepository.getUpcomingMovies(page = nextPage)
                         if (res is NetworkResult.Success) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()
@@ -958,7 +994,7 @@ class CombinedDashboardViewModel(
                                 .toLocalDateTime(TimeZone.currentSystemDefault())
                                 .date
                                 .toString()
-                        val res = seerrRepo.client.getUpcomingTv(page = nextPage, today = today)
+                        val res = if (seerrRepo != null) seerrRepo.client.getUpcomingTv(page = nextPage, today = today) else tmdbRepository.getUpcomingTv(page = nextPage)
                         if (res is NetworkResult.Success) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()

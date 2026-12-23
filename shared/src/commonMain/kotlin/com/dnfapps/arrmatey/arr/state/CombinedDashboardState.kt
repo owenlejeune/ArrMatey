@@ -91,6 +91,7 @@ sealed interface CombinedDashboardState {
         val quickPickItem: DiscoverResult? = null,
         val continueWatching: List<UnifiedMediaItem> = emptyList(),
         val hasMediaServers: Boolean = false,
+        val hasTmdbConfigured: Boolean = false,
         val networkStatus: NetworkStatusState? = null,
         val wolDevices: List<WolDevice> = emptyList(),
         val isRefreshing: Boolean = false,
@@ -122,6 +123,9 @@ sealed interface CombinedDashboardState {
 
         val canViewIssues: Boolean
             get() = seerrInstances.any { it.canViewIssues }
+
+        val isDiscoverConfigured: Boolean
+            get() = seerrInstances.isNotEmpty() || hasTmdbConfigured
 
         val activeStreams: List<TracearrStreamSession>
             get() = tracearrStats.flatMap { it.activeStreams }

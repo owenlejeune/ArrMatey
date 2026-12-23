@@ -13,8 +13,15 @@ import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideosResponse
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safeGet
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.flow.firstOrNull
+
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbDiscoverResponse
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbGenre
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbGenresResponse
 
 interface TmdbClient {
     suspend fun testConnection(apiKey: String? = null): NetworkResult<Unit>
@@ -48,6 +55,30 @@ interface TmdbClient {
     suspend fun getMovieExternalIds(movieId: Long): NetworkResult<TmdbExternalIds>
 
     suspend fun getTvExternalIds(tvId: Long): NetworkResult<TmdbExternalIds>
+
+    suspend fun getTrending(page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getPopularMovies(page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getPopularTv(page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getUpcomingMovies(page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getUpcomingTv(page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun searchMulti(query: String, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getMovieGenres(): NetworkResult<List<TmdbGenre>>
+
+    suspend fun getTvGenres(): NetworkResult<List<TmdbGenre>>
+
+    suspend fun getMovieRecommendations(movieId: Long, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getTvRecommendations(tvId: Long, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getMovieSimilar(movieId: Long, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
+
+    suspend fun getTvSimilar(tvId: Long, page: Int = 1): NetworkResult<TmdbDiscoverResponse>
 }
 
 class TmdbClientImpl(
@@ -63,118 +94,269 @@ class TmdbClientImpl(
         return key?.trim()?.takeIf { it.isNotBlank() }
     }
 
+    private fun HttpRequestBuilder.applyTmdbAuth(apiKey: String) {
+        if (apiKey.startsWith("eyJ") && apiKey.contains('.')) {
+            header(HttpHeaders.Authorization, "Bearer $apiKey")
+        } else {
+            parameter("api_key", apiKey)
+        }
+    }
+
     private suspend inline fun <reified T> executeRequest(
         overrideKey: String? = null,
-        block: () -> NetworkResult<T>,
+        block: (apiKey: String) -> NetworkResult<T>,
     ): NetworkResult<T> {
         val apiKey = resolveApiKey(overrideKey)
         if (apiKey.isNullOrBlank()) {
             return NetworkResult.Error(message = "TMDb API key is not configured")
         }
-        return block()
+        return block(apiKey)
     }
 
     override suspend fun testConnection(apiKey: String?): NetworkResult<Unit> {
-        return executeRequest(overrideKey = apiKey) {
+        return executeRequest(overrideKey = apiKey) { resolvedKey ->
             httpClient.safeGet("$baseUrl/authentication") {
-                if (!apiKey.isNullOrBlank()) {
-                    parameter("api_key", apiKey)
-                }
+                applyTmdbAuth(resolvedKey)
             }
         }
     }
 
     override suspend fun getMovieDetails(movieId: Long): NetworkResult<TmdbMovieDetails> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/movie/$movieId")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getTvDetails(tvId: Long): NetworkResult<TmdbTvDetails> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/tv/$tvId")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getMovieCredits(movieId: Long): NetworkResult<TmdbCredits> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/movie/$movieId/credits")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId/credits") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getTvCredits(tvId: Long): NetworkResult<TmdbCredits> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/tv/$tvId/credits")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId/credits") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getMovieReviews(movieId: Long, page: Int): NetworkResult<TmdbReviewsResponse> {
-        return executeRequest {
+        return executeRequest { apiKey ->
             httpClient.safeGet("$baseUrl/movie/$movieId/reviews") {
+                applyTmdbAuth(apiKey)
                 parameter("page", page)
             }
         }
     }
 
     override suspend fun getTvReviews(tvId: Long, page: Int): NetworkResult<TmdbReviewsResponse> {
-        return executeRequest {
+        return executeRequest { apiKey ->
             httpClient.safeGet("$baseUrl/tv/$tvId/reviews") {
+                applyTmdbAuth(apiKey)
                 parameter("page", page)
             }
         }
     }
 
     override suspend fun getMovieImages(movieId: Long): NetworkResult<TmdbImages> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/movie/$movieId/images")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId/images") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getTvImages(tvId: Long): NetworkResult<TmdbImages> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/tv/$tvId/images")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId/images") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getMovieVideos(movieId: Long): NetworkResult<TmdbVideosResponse> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/movie/$movieId/videos")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId/videos") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getTvVideos(tvId: Long): NetworkResult<TmdbVideosResponse> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/tv/$tvId/videos")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId/videos") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getMovieWatchProviders(movieId: Long): NetworkResult<TmdbWatchProvidersResponse> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/movie/$movieId/watch/providers")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId/watch/providers") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getTvWatchProviders(tvId: Long): NetworkResult<TmdbWatchProvidersResponse> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/tv/$tvId/watch/providers")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId/watch/providers") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getCollection(collectionId: Long): NetworkResult<TmdbCollection> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/collection/$collectionId")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/collection/$collectionId") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getMovieExternalIds(movieId: Long): NetworkResult<TmdbExternalIds> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/movie/$movieId/external_ids")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId/external_ids") {
+                applyTmdbAuth(apiKey)
+            }
         }
     }
 
     override suspend fun getTvExternalIds(tvId: Long): NetworkResult<TmdbExternalIds> {
-        return executeRequest {
-            httpClient.safeGet("$baseUrl/tv/$tvId/external_ids")
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId/external_ids") {
+                applyTmdbAuth(apiKey)
+            }
+        }
+    }
+
+    override suspend fun getTrending(page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/trending/all/day") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getPopularMovies(page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/popular") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getPopularTv(page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/popular") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getUpcomingMovies(page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/upcoming") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getUpcomingTv(page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/on_the_air") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun searchMulti(query: String, page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/search/multi") {
+                applyTmdbAuth(apiKey)
+                parameter("query", query)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getMovieGenres(): NetworkResult<List<TmdbGenre>> {
+        val result = executeRequest<TmdbGenresResponse> { apiKey ->
+            httpClient.safeGet("$baseUrl/genre/movie/list") {
+                applyTmdbAuth(apiKey)
+            }
+        }
+        return when (result) {
+            is NetworkResult.Success -> NetworkResult.Success(result.data.genres)
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> NetworkResult.Loading
+        }
+    }
+
+    override suspend fun getTvGenres(): NetworkResult<List<TmdbGenre>> {
+        val result = executeRequest<TmdbGenresResponse> { apiKey ->
+            httpClient.safeGet("$baseUrl/genre/tv/list") {
+                applyTmdbAuth(apiKey)
+            }
+        }
+        return when (result) {
+            is NetworkResult.Success -> NetworkResult.Success(result.data.genres)
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> NetworkResult.Loading
+        }
+    }
+
+    override suspend fun getMovieRecommendations(movieId: Long, page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId/recommendations") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getTvRecommendations(tvId: Long, page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId/recommendations") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getMovieSimilar(movieId: Long, page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/movie/$movieId/similar") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
+        }
+    }
+
+    override suspend fun getTvSimilar(tvId: Long, page: Int): NetworkResult<TmdbDiscoverResponse> {
+        return executeRequest { apiKey ->
+            httpClient.safeGet("$baseUrl/tv/$tvId/similar") {
+                applyTmdbAuth(apiKey)
+                parameter("page", page)
+            }
         }
     }
 }

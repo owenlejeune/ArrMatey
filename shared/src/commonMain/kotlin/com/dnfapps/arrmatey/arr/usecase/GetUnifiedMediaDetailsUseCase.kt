@@ -34,12 +34,16 @@ import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbCredits
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbExternalIds
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbMovieDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbTvDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideo
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.networking.NetworkResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -175,65 +179,80 @@ class GetUnifiedMediaDetailsUseCase(
                 if (resolvedTmdbId != null && resolvedRequestType != null) {
                     flow {
                         val isMovie = resolvedRequestType == RequestType.Movie
-                        val reviews = (tmdbRepository.getReviews(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data ?: emptyList()
-                        val images = (tmdbRepository.getImages(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
-                        val videos = (tmdbRepository.getVideos(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data ?: emptyList()
-                        val credits = (tmdbRepository.getCredits(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
-                        val watchProviders = (tmdbRepository.getWatchProviders(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
-                        val externalIds = (tmdbRepository.getExternalIds(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data
-
-                        var overviewFallback: String? = null
-                        var taglineFallback: String? = null
-                        var posterPathFallback: String? = null
-                        var backdropPathFallback: String? = null
-                        var voteAverage: Double? = null
-                        var voteCount: Int? = null
-                        var collection: TmdbCollection? = null
-
-                        if (isMovie) {
-                            val movieDetailsResult = tmdbRepository.getMovieDetails(resolvedTmdbId)
-                            if (movieDetailsResult is NetworkResult.Success) {
-                                val m = movieDetailsResult.data
-                                overviewFallback = m.overview
-                                taglineFallback = m.tagline
-                                posterPathFallback = m.fullPosterPath
-                                backdropPathFallback = m.fullBackdropPath
-                                voteAverage = m.voteAverage
-                                voteCount = m.voteCount
-                                m.belongsToCollection?.id?.let { colId ->
-                                    collection = (tmdbRepository.getCollection(colId) as? NetworkResult.Success)?.data
+                        coroutineScope {
+                            val reviewsDeferred = async { (tmdbRepository.getReviews(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data ?: emptyList() }
+                            val imagesDeferred = async { (tmdbRepository.getImages(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data }
+                            val videosDeferred = async { (tmdbRepository.getVideos(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data ?: emptyList() }
+                            val creditsDeferred = async { (tmdbRepository.getCredits(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data }
+                            val watchProvidersDeferred = async { (tmdbRepository.getWatchProviders(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data }
+                            val externalIdsDeferred = async { (tmdbRepository.getExternalIds(resolvedTmdbId, isMovie) as? NetworkResult.Success)?.data }
+                            val detailsDeferred = async {
+                                if (isMovie) {
+                                    tmdbRepository.getMovieDetails(resolvedTmdbId)
+                                } else {
+                                    tmdbRepository.getTvDetails(resolvedTmdbId)
                                 }
                             }
-                        } else {
-                            val tvDetailsResult = tmdbRepository.getTvDetails(resolvedTmdbId)
-                            if (tvDetailsResult is NetworkResult.Success) {
-                                val t = tvDetailsResult.data
-                                overviewFallback = t.overview
-                                taglineFallback = t.tagline
-                                posterPathFallback = t.fullPosterPath
-                                backdropPathFallback = t.fullBackdropPath
-                                voteAverage = t.voteAverage
-                                voteCount = t.voteCount
-                            }
-                        }
 
-                        emit(
-                            TmdbDetailsData(
-                                reviews = reviews,
-                                images = images,
-                                videos = videos,
-                                credits = credits,
-                                watchProviders = watchProviders,
-                                collection = collection,
-                                externalIds = externalIds,
-                                voteAverage = voteAverage,
-                                voteCount = voteCount,
-                                overviewFallback = overviewFallback,
-                                taglineFallback = taglineFallback,
-                                posterPathFallback = posterPathFallback,
-                                backdropPathFallback = backdropPathFallback,
+                            val reviews = reviewsDeferred.await()
+                            val images = imagesDeferred.await()
+                            val videos = videosDeferred.await()
+                            val credits = creditsDeferred.await()
+                            val watchProviders = watchProvidersDeferred.await()
+                            val externalIds = externalIdsDeferred.await()
+                            val detailsResult = detailsDeferred.await()
+
+                            var overviewFallback: String? = null
+                            var taglineFallback: String? = null
+                            var posterPathFallback: String? = null
+                            var backdropPathFallback: String? = null
+                            var voteAverage: Double? = null
+                            var voteCount: Int? = null
+                            var collection: TmdbCollection? = null
+
+                            if (isMovie && detailsResult is NetworkResult.Success) {
+                                val m = detailsResult.data as? TmdbMovieDetails
+                                if (m != null) {
+                                    overviewFallback = m.overview
+                                    taglineFallback = m.tagline
+                                    posterPathFallback = m.fullPosterPath
+                                    backdropPathFallback = m.fullBackdropPath
+                                    voteAverage = m.voteAverage
+                                    voteCount = m.voteCount
+                                    m.belongsToCollection?.id?.let { colId ->
+                                        collection = (tmdbRepository.getCollection(colId) as? NetworkResult.Success)?.data
+                                    }
+                                }
+                            } else if (!isMovie && detailsResult is NetworkResult.Success) {
+                                val t = detailsResult.data as? TmdbTvDetails
+                                if (t != null) {
+                                    overviewFallback = t.overview
+                                    taglineFallback = t.tagline
+                                    posterPathFallback = t.fullPosterPath
+                                    backdropPathFallback = t.fullBackdropPath
+                                    voteAverage = t.voteAverage
+                                    voteCount = t.voteCount
+                                }
+                            }
+
+                            emit(
+                                TmdbDetailsData(
+                                    reviews = reviews,
+                                    images = images,
+                                    videos = videos,
+                                    credits = credits,
+                                    watchProviders = watchProviders,
+                                    collection = collection,
+                                    externalIds = externalIds,
+                                    voteAverage = voteAverage,
+                                    voteCount = voteCount,
+                                    overviewFallback = overviewFallback,
+                                    taglineFallback = taglineFallback,
+                                    posterPathFallback = posterPathFallback,
+                                    backdropPathFallback = backdropPathFallback,
+                                ),
                             )
-                        )
+                        }
                     }.catch { emit(TmdbDetailsData()) }
                 } else {
                     flowOf(TmdbDetailsData())

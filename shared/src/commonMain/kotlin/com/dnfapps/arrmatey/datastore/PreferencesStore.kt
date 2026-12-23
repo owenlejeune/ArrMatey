@@ -18,6 +18,7 @@ import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.model.AppColor
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
+import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -299,7 +300,7 @@ class DefaultPreferencesStore(
 
     override val tmdbRegion: Flow<String> =
         dataStore.data.map { preferences ->
-            preferences[PreferenceKeys.TMDB_REGION] ?: "US"
+            preferences[PreferenceKeys.TMDB_REGION] ?: getSystemRegionCode()
         }
 
     private val calendarViewMode: Flow<CalendarViewMode> =

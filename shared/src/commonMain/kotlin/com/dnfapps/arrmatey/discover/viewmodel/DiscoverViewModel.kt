@@ -37,6 +37,7 @@ import com.dnfapps.arrmatey.seerr.usecase.GetGenresUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetTrendingUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetUpcomingMoviesUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetUpcomingTvUseCase
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.networking.asSuccess
 import com.dnfapps.networking.onSuccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,6 +68,7 @@ class DiscoverViewModel(
     private val getGenresUseCase: GetGenresUseCase,
     private val globalSearchUseCase: GlobalSearchUseCase,
     private val preferencesStore: PreferencesStore,
+    private val tmdbRepository: TmdbRepository,
     private val mediaServerManager: MediaServerManager? = null,
 ) : ViewModel() {
     private val seerrRepository: StateFlow<SeerrInstanceRepository?> =
@@ -95,6 +97,20 @@ class DiscoverViewModel(
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = null,
             )
+
+    private val tmdbApiKeyFlow =
+        preferencesStore.tmdbApiKey
+            .map { it?.trim()?.takeIf { key -> key.isNotBlank() } }
+            .distinctUntilChanged()
+
+    val isDiscoverConfigured: StateFlow<Boolean> =
+        combine(selectedInstance, tmdbApiKeyFlow) { instance, tmdbKey ->
+            instance != null || tmdbKey != null
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
+        )
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -422,72 +438,60 @@ class DiscoverViewModel(
 
     private fun observeRepository() {
         viewModelScope.launch {
-            seerrRepository.collectLatest { repo ->
-                if (repo != null) {
-                    this@launch.launch {
-                        getGenresUseCase.getMovieGenres(repo).onSuccess { genres ->
-                            _movieGenres.value = genres
-                        }
-                        getGenresUseCase.getTvGenres(repo).onSuccess { genres ->
-                            _tvGenres.value = genres
-                        }
+            combine(seerrRepository, tmdbApiKeyFlow) { repo, _ -> repo }
+                .collectLatest { repo ->
+                this@launch.launch {
+                    getGenresUseCase.getMovieGenres(repo, tmdbRepository).onSuccess { genres ->
+                        _movieGenres.value = genres
                     }
-                    this@launch.launch {
-                        val controller =
-                            getTrendingUseCase.createPagingController(repo, viewModelScope)
-                        trendingPagingController = controller
-                        controller.loadInitialPage()
-                        controller.state.collect {
-                            _trendingState.value = it
-                        }
+                    getGenresUseCase.getTvGenres(repo, tmdbRepository).onSuccess { genres ->
+                        _tvGenres.value = genres
                     }
-                    this@launch.launch {
-                        val controller =
-                            getDiscoverMoviesUseCase.createPagingController(repo, viewModelScope)
-                        moviesPagingController = controller
-                        controller.loadInitialPage()
-                        controller.state.collect {
-                            _moviesState.value = it
-                        }
+                }
+                this@launch.launch {
+                    val controller =
+                        getTrendingUseCase.createPagingController(repo, tmdbRepository, viewModelScope)
+                    trendingPagingController = controller
+                    controller.loadInitialPage()
+                    controller.state.collect {
+                        _trendingState.value = it
                     }
-                    this@launch.launch {
-                        val controller =
-                            getDiscoverTvUseCase.createPagingController(repo, viewModelScope)
-                        tvPagingController = controller
-                        controller.loadInitialPage()
-                        controller.state.collect {
-                            _tvState.value = it
-                        }
+                }
+                this@launch.launch {
+                    val controller =
+                        getDiscoverMoviesUseCase.createPagingController(repo, tmdbRepository, viewModelScope)
+                    moviesPagingController = controller
+                    controller.loadInitialPage()
+                    controller.state.collect {
+                        _moviesState.value = it
                     }
-                    this@launch.launch {
-                        val controller =
-                            getUpcomingMoviesUseCase.createPagingController(repo, viewModelScope)
-                        upcomingMoviesPagingController = controller
-                        controller.loadInitialPage()
-                        controller.state.collect {
-                            _upcomingMoviesState.value = it
-                        }
+                }
+                this@launch.launch {
+                    val controller =
+                        getDiscoverTvUseCase.createPagingController(repo, tmdbRepository, viewModelScope)
+                    tvPagingController = controller
+                    controller.loadInitialPage()
+                    controller.state.collect {
+                        _tvState.value = it
                     }
-                    this@launch.launch {
-                        val controller =
-                            getUpcomingTvUseCase.createPagingController(repo, viewModelScope)
-                        upcomingTvPagingController = controller
-                        controller.loadInitialPage()
-                        controller.state.collect {
-                            _upcomingTvState.value = it
-                        }
+                }
+                this@launch.launch {
+                    val controller =
+                        getUpcomingMoviesUseCase.createPagingController(repo, tmdbRepository, viewModelScope)
+                    upcomingMoviesPagingController = controller
+                    controller.loadInitialPage()
+                    controller.state.collect {
+                        _upcomingMoviesState.value = it
                     }
-                } else {
-                    trendingPagingController = null
-                    moviesPagingController = null
-                    tvPagingController = null
-                    upcomingMoviesPagingController = null
-                    upcomingTvPagingController = null
-                    _trendingState.value = PagedData()
-                    _moviesState.value = PagedData()
-                    _tvState.value = PagedData()
-                    _upcomingMoviesState.value = PagedData()
-                    _upcomingTvState.value = PagedData()
+                }
+                this@launch.launch {
+                    val controller =
+                        getUpcomingTvUseCase.createPagingController(repo, tmdbRepository, viewModelScope)
+                    upcomingTvPagingController = controller
+                    controller.loadInitialPage()
+                    controller.state.collect {
+                        _upcomingTvState.value = it
+                    }
                 }
             }
         }
