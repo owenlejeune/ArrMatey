@@ -821,22 +821,23 @@ class CombinedDashboardViewModel(
         page: Int,
         seerrRepo: SeerrInstanceRepository?,
         today: String,
-    ): NetworkResult<com.dnfapps.arrmatey.seerr.api.model.DiscoverResponse> = when (category) {
-        DiscoverCategory.TRENDING ->
-            seerrRepo?.client?.getTrending(page = page)
-                ?: tmdbRepository.getTrending(page = page).toDiscoverResultResponse()
-        DiscoverCategory.POPULAR_MOVIES ->
-            seerrRepo?.client?.getDiscoverMovies(page = page)
-                ?: tmdbRepository.getDiscoverMovies(page = page).toDiscoverResultResponse(RequestType.Movie)
-        DiscoverCategory.POPULAR_SERIES ->
-            seerrRepo?.client?.getDiscoverTv(page = page)
-                ?: tmdbRepository.getDiscoverTv(page = page).toDiscoverResultResponse(RequestType.Tv)
-        DiscoverCategory.UPCOMING_MOVIES ->
-            seerrRepo?.client?.getUpcomingMovies(page = page, today = today)
-                ?: tmdbRepository.getUpcomingMovies(page = page).toDiscoverResultResponse(RequestType.Movie)
-        DiscoverCategory.UPCOMING_SERIES ->
-            seerrRepo?.client?.getUpcomingTv(page = page, today = today)
-                ?: tmdbRepository.getUpcomingTv(page = page).toDiscoverResultResponse(RequestType.Tv)
+    ): NetworkResult<com.dnfapps.arrmatey.seerr.api.model.DiscoverResponse> {
+        val seerrRes = when (category) {
+            DiscoverCategory.TRENDING -> seerrRepo?.client?.getTrending(page = page)
+            DiscoverCategory.POPULAR_MOVIES -> seerrRepo?.client?.getDiscoverMovies(page = page)
+            DiscoverCategory.POPULAR_SERIES -> seerrRepo?.client?.getDiscoverTv(page = page)
+            DiscoverCategory.UPCOMING_MOVIES -> seerrRepo?.client?.getUpcomingMovies(page = page, today = today)
+            DiscoverCategory.UPCOMING_SERIES -> seerrRepo?.client?.getUpcomingTv(page = page, today = today)
+        }
+        if (seerrRes is NetworkResult.Success) return seerrRes
+
+        return when (category) {
+            DiscoverCategory.TRENDING -> tmdbRepository.getTrending(page = page).toDiscoverResultResponse()
+            DiscoverCategory.POPULAR_MOVIES -> tmdbRepository.getDiscoverMovies(page = page).toDiscoverResultResponse(RequestType.Movie)
+            DiscoverCategory.POPULAR_SERIES -> tmdbRepository.getDiscoverTv(page = page).toDiscoverResultResponse(RequestType.Tv)
+            DiscoverCategory.UPCOMING_MOVIES -> tmdbRepository.getUpcomingMovies(page = page).toDiscoverResultResponse(RequestType.Movie)
+            DiscoverCategory.UPCOMING_SERIES -> tmdbRepository.getUpcomingTv(page = page).toDiscoverResultResponse(RequestType.Tv)
+        }
     }
 
     private suspend fun fetchDiscoverData() {

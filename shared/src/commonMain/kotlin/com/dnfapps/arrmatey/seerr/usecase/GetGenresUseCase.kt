@@ -10,10 +10,18 @@ class GetGenresUseCase {
     suspend fun getMovieGenres(
         repository: SeerrInstanceRepository?,
         tmdbRepository: TmdbRepository,
-    ): NetworkResult<List<Genre>> = repository?.getMovieGenres() ?: tmdbRepository.getMovieGenres().toGenreListResult()
+    ): NetworkResult<List<Genre>> {
+        val seerrResult = repository?.getMovieGenres()
+        if (seerrResult is NetworkResult.Success) return seerrResult
+        return tmdbRepository.getMovieGenres().toGenreListResult()
+    }
 
     suspend fun getTvGenres(
         repository: SeerrInstanceRepository?,
         tmdbRepository: TmdbRepository,
-    ): NetworkResult<List<Genre>> = repository?.getTvGenres() ?: tmdbRepository.getTvGenres().toGenreListResult()
+    ): NetworkResult<List<Genre>> {
+        val seerrResult = repository?.getTvGenres()
+        if (seerrResult is NetworkResult.Success) return seerrResult
+        return tmdbRepository.getTvGenres().toGenreListResult()
+    }
 }

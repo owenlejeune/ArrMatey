@@ -177,9 +177,27 @@ class GetUnifiedMediaDetailsUseCase(
                 }.catch { emit(SeerrDetailsState.Initial to null) }
 
             val tmdbFlow: Flow<TmdbDetailsData> =
-                if (resolvedTmdbId != null && resolvedRequestType != null) {
+                if ((resolvedTmdbId != null && resolvedRequestType != null) || targetItem is ArrSeries) {
                     flow {
-                        val isMovie = resolvedRequestType == RequestType.Movie
+                        val effectiveRequestType = resolvedRequestType ?: RequestType.Tv
+                        val effectiveTmdbId = resolvedTmdbId ?: run {
+                            val query = (targetItem as? ArrSeries)?.let { it.cleanTitle ?: it.title }?.takeIf { it.isNotBlank() }
+                            if (query != null) {
+                                val searchRes = tmdbRepository.searchMulti(query, page = 1)
+                                (searchRes as? NetworkResult.Success)
+                                    ?.data
+                                    ?.results
+                                    ?.firstOrNull { it.mediaType == "tv" }
+                                    ?.id
+                            } else {
+                                null
+                            }
+                        }
+                        if (effectiveTmdbId == null || effectiveTmdbId <= 0) {
+                            emit(TmdbDetailsData())
+                            return@flow
+                        }
+                        val isMovie = effectiveRequestType == RequestType.Movie
                         val appendFields = if (seerrRepository != null) {
                             "images,videos,reviews,watch/providers"
                         } else {
@@ -202,7 +220,7 @@ class GetUnifiedMediaDetailsUseCase(
                         var hasDetails = false
 
                         if (isMovie) {
-                            val detailsResult = tmdbRepository.getMovieDetails(resolvedTmdbId, appendFields)
+                            val detailsResult = tmdbRepository.getMovieDetails(effectiveTmdbId, appendFields)
                             if (detailsResult is NetworkResult.Success) {
                                 hasDetails = true
                                 val m = detailsResult.data
@@ -223,7 +241,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 }
                             }
                         } else {
-                            val detailsResult = tmdbRepository.getTvDetails(resolvedTmdbId, appendFields)
+                            val detailsResult = tmdbRepository.getTvDetails(effectiveTmdbId, appendFields)
                             if (detailsResult is NetworkResult.Success) {
                                 hasDetails = true
                                 val t = detailsResult.data
