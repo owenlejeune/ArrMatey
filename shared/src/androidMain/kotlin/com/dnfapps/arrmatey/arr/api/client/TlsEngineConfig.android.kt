@@ -3,10 +3,7 @@ package com.dnfapps.arrmatey.arr.api.client
 import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.okhttp.OkHttpConfig
-import okhttp3.Dns
 import java.io.ByteArrayInputStream
-import java.net.Inet4Address
-import java.net.InetAddress
 import java.lang.reflect.InvocationTargetException
 import java.security.KeyStore
 import java.security.SecureRandom

@@ -8,7 +8,6 @@ import com.dnfapps.arrmatey.arr.api.model.Author
 import com.dnfapps.arrmatey.arr.api.model.SearchAudiobook
 import com.dnfapps.arrmatey.discover.mapper.toDiscoverResultResponse
 import com.dnfapps.arrmatey.discover.model.SearchResult
-import com.dnfapps.arrmatey.discover.mapper.toDiscoverResultResponse
 import com.dnfapps.arrmatey.discover.model.SearchResultWeaver
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
@@ -16,9 +15,9 @@ import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResponse
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.asSuccess
-import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,12 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.dnfapps.arrmatey.seerr.api.model.Video
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.shared.photos_and_videos
 import com.dnfapps.arrmatey.shared.posters
 import com.dnfapps.arrmatey.shared.trailers_and_videos
 import com.dnfapps.arrmatey.shared.wallpapers_and_backdrops
-import com.dnfapps.arrmatey.seerr.api.model.Video
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
 import com.dnfapps.arrmatey.utils.mokoString
 

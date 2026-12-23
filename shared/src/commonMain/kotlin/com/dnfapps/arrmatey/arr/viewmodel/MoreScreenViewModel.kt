@@ -20,12 +20,14 @@ import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
 import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
+import com.dnfapps.arrmatey.tmdb.state.TmdbSettingsUiState
 import com.dnfapps.arrmatey.ui.theme.ViewType
 import com.dnfapps.arrmatey.utils.Blur
 import com.dnfapps.arrmatey.utils.GridDensity
 import com.dnfapps.arrmatey.utils.GridSpacing
 import com.dnfapps.arrmatey.utils.PosterElevation
 import com.dnfapps.arrmatey.utils.PosterRadius
+import com.dnfapps.arrmatey.utils.getSystemLanguageTag
 import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import com.dnfapps.arrmatey.webpage.repository.CustomWebpageRepository
 import com.dnfapps.arrmatey.wol.model.WolDevice
@@ -45,15 +47,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-data class TmdbSettingsUiState(
-    val apiKey: String? = null,
-    val region: String = "US",
-    val showKeyDialog: Boolean = false,
-    val showRegionDialog: Boolean = false,
-    val keyInput: String = "",
-    val regionFilter: String = "",
-)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MoreScreenViewModel(
@@ -98,15 +91,24 @@ class MoreScreenViewModel(
                 initialValue = getSystemRegionCode(),
             )
 
+    val tmdbLanguage =
+        preferencesStore.tmdbLanguage
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = getSystemLanguageTag(),
+            )
+
     val tmdbSettingsUiState: StateFlow<TmdbSettingsUiState> =
         combine(
-            combine(preferencesStore.tmdbApiKey, preferencesStore.tmdbRegion) { key, region -> key to region },
+            combine(preferencesStore.tmdbApiKey, preferencesStore.tmdbRegion, preferencesStore.tmdbLanguage) { key, region, lang -> Triple(key, region, lang) },
             combine(_showTmdbKeyDialog, _showTmdbRegionDialog) { showKey, showRegion -> showKey to showRegion },
             combine(_tmdbKeyInput, _tmdbRegionFilter) { keyInput, regionFilter -> keyInput to regionFilter },
-        ) { (key, region), (showKey, showRegion), (keyInput, regionFilter) ->
+        ) { (key, region, lang), (showKey, showRegion), (keyInput, regionFilter) ->
             TmdbSettingsUiState(
                 apiKey = key,
                 region = region,
+                language = lang,
                 showKeyDialog = showKey,
                 showRegionDialog = showRegion,
                 keyInput = keyInput,
@@ -165,9 +167,11 @@ class MoreScreenViewModel(
         preferencesStore.setTmdbRegion(regionCode)
     }
 
-    fun testTmdbApiKey(apiKey: String): Flow<OperationStatus> {
-        return tmdbRepository.testConnection(apiKey)
+    fun setTmdbLanguage(languageCode: String) {
+        preferencesStore.setTmdbLanguage(languageCode)
     }
+
+    fun testTmdbApiKey(apiKey: String): Flow<OperationStatus> = tmdbRepository.testConnection(apiKey)
     val useServiceNavLogos =
         preferencesStore.useServiceNavLogos
             .stateIn(

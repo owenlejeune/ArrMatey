@@ -1,5 +1,6 @@
 package com.dnfapps.arrmatey.tmdb.api.model
 
+import com.dnfapps.arrmatey.seerr.api.model.ContentRatings
 import com.dnfapps.arrmatey.seerr.api.model.Credits
 import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
 import com.dnfapps.arrmatey.seerr.api.model.Genre
@@ -35,6 +36,8 @@ data class TmdbTvDetails(
     val reviews: TmdbReviewsResponse? = null,
     @SerialName("watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null,
     @SerialName("external_ids") val externalIds: ExternalIds? = null,
+    val keywords: TmdbKeywordsResponse? = null,
+    @SerialName("content_ratings") val contentRatings: ContentRatings? = null,
 ) {
     val fullPosterPath: String?
         get() = tmdbImageUrl(posterPath, "w500")

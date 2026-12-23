@@ -16,6 +16,7 @@ import com.dnfapps.arrmatey.arr.state.MediaDetailsUiState
 import com.dnfapps.arrmatey.bazarr.state.BazarrDetails
 import com.dnfapps.arrmatey.bazarr.usecase.GetBazarrEpisodesUseCase
 import com.dnfapps.arrmatey.bazarr.usecase.GetBazarrMediaDetailsUseCase
+import com.dnfapps.arrmatey.discover.mapper.toSeason
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.ArrInstanceRepository
 import com.dnfapps.arrmatey.instances.repository.BazarrInstanceRepository
@@ -23,10 +24,10 @@ import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.model.EpisodeWrapper
 import com.dnfapps.arrmatey.model.SeasonWrapper
 import com.dnfapps.arrmatey.model.UnifiedMediaDetailsUiState
-import com.dnfapps.arrmatey.discover.mapper.toSeason
 import com.dnfapps.arrmatey.seerr.api.model.CombinedRatings
 import com.dnfapps.arrmatey.seerr.api.model.Credits
 import com.dnfapps.arrmatey.seerr.api.model.ExternalIds
+import com.dnfapps.arrmatey.seerr.api.model.Keyword
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.api.model.Season
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
@@ -37,9 +38,7 @@ import com.dnfapps.arrmatey.seerr.usecase.GetSeerrMovieRatingsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrTvRatingsUseCase
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbMovieDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbTvDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbWatchProvidersResponse
 import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.networking.NetworkResult
@@ -71,6 +70,7 @@ data class TmdbDetailsData(
     val taglineFallback: String? = null,
     val posterPathFallback: String? = null,
     val backdropPathFallback: String? = null,
+    val keywords: List<Keyword> = emptyList(),
     val seasons: List<Season> = emptyList(),
     val hasDetails: Boolean = false,
 )
@@ -204,8 +204,10 @@ class GetUnifiedMediaDetailsUseCase(
                         val isMovie = effectiveRequestType == RequestType.Movie
                         val appendFields = if (seerrRepository != null) {
                             "images,videos,reviews,watch/providers"
+                        } else if (isMovie) {
+                            "credits,images,videos,reviews,watch/providers,external_ids,keywords,release_dates"
                         } else {
-                            "credits,images,videos,reviews,watch/providers,external_ids"
+                            "credits,images,videos,reviews,watch/providers,external_ids,keywords,content_ratings"
                         }
 
                         var reviews: List<TmdbReview> = emptyList()
@@ -221,6 +223,7 @@ class GetUnifiedMediaDetailsUseCase(
                         var voteAverage: Double? = null
                         var voteCount: Int? = null
                         var collection: TmdbCollection? = null
+                        var tmdbKeywords: List<Keyword> = emptyList()
                         var tmdbSeasons: List<Season> = emptyList()
                         var hasDetails = false
 
@@ -235,6 +238,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 credits = m.credits
                                 watchProviders = m.watchProviders
                                 externalIds = m.externalIds
+                                tmdbKeywords = m.keywords?.allKeywords ?: emptyList()
                                 overviewFallback = m.overview
                                 taglineFallback = m.tagline
                                 posterPathFallback = m.fullPosterPath
@@ -256,6 +260,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 credits = t.credits
                                 watchProviders = t.watchProviders
                                 externalIds = t.externalIds
+                                tmdbKeywords = t.keywords?.allKeywords ?: emptyList()
                                 overviewFallback = t.overview
                                 taglineFallback = t.tagline
                                 posterPathFallback = t.fullPosterPath
@@ -294,6 +299,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 taglineFallback = taglineFallback,
                                 posterPathFallback = posterPathFallback,
                                 backdropPathFallback = backdropPathFallback,
+                                keywords = tmdbKeywords,
                                 seasons = tmdbSeasons,
                                 hasDetails = hasDetails,
                             ),
@@ -513,7 +519,7 @@ class GetUnifiedMediaDetailsUseCase(
             extraFiles = arrSuccess?.extraFiles ?: emptyList(),
             isMonitored = arrSuccess?.item?.monitored ?: false,
             queueItems = mediaQueueItems,
-            keywords = seerrSuccess?.item?.keywords ?: emptyList(),
+            keywords = (seerrSuccess?.item?.keywords ?: emptyList()).ifEmpty { tmdbData.keywords },
             tmdbReviews = tmdbData.reviews,
             tmdbImages = tmdbData.images,
             tmdbVideos = tmdbData.videos,

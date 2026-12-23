@@ -201,6 +201,10 @@ import com.dnfapps.arrmatey.seerr.viewmodel.RequestsViewModel
 import com.dnfapps.arrmatey.seerr.viewmodel.SeerrMediaDetailsViewModel
 import com.dnfapps.arrmatey.tautulli.viewmodel.TautulliStatsViewModel
 import com.dnfapps.arrmatey.tautulli.viewmodel.TautulliUsersViewModel
+import com.dnfapps.arrmatey.tmdb.api.client.TmdbClient
+import com.dnfapps.arrmatey.tmdb.api.client.TmdbClientImpl
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepositoryImpl
 import com.dnfapps.arrmatey.tracearr.usecase.GetTracearrActivityUseCase
 import com.dnfapps.arrmatey.tracearr.usecase.GetTracearrHistoryUseCase
 import com.dnfapps.arrmatey.tracearr.usecase.GetTracearrStatsTodayUseCase
@@ -227,10 +231,6 @@ import com.dnfapps.arrmatey.webpage.usecase.GetCustomWebpageUseCase
 import com.dnfapps.arrmatey.webpage.usecase.UpdateCustomWebpageUseCase
 import com.dnfapps.arrmatey.webpage.viewmodel.CustomWebpageConfigurationViewModel
 import com.dnfapps.arrmatey.webpage.viewmodel.CustomWebpageViewerViewModel
-import com.dnfapps.arrmatey.tmdb.api.client.TmdbClient
-import com.dnfapps.arrmatey.tmdb.api.client.TmdbClientImpl
-import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
-import com.dnfapps.arrmatey.tmdb.repository.TmdbRepositoryImpl
 import com.dnfapps.arrmatey.wol.repository.WolDeviceRepository
 import com.dnfapps.arrmatey.wol.usecase.AddWolDeviceUseCase
 import com.dnfapps.arrmatey.wol.usecase.DeleteWolDeviceUseCase
@@ -327,7 +327,10 @@ val repositoryModule =
         single { CustomWebpageRepository(get()) }
         single { WolDeviceRepository(get()) }
 
-        single<TmdbClient> { TmdbClientImpl(get(), get<PreferencesStore>().tmdbApiKey) }
+        single<TmdbClient> {
+            val prefs = get<PreferencesStore>()
+            TmdbClientImpl(get(), prefs.tmdbApiKey, prefs.tmdbLanguage, prefs.tmdbRegion)
+        }
         single<TmdbRepository> { TmdbRepositoryImpl(get()) }
 
         single { TabManager(get(), get()) }

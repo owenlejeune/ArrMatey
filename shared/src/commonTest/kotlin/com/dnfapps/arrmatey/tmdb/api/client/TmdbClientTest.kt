@@ -1,13 +1,11 @@
 package com.dnfapps.arrmatey.tmdb.api.client
 
-import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbMovieDetails
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbReviewsResponse
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbVideosResponse
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 class TmdbClientTest {
 

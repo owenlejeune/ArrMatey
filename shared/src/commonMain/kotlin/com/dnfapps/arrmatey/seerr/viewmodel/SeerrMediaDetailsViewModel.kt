@@ -2,12 +2,12 @@ package com.dnfapps.arrmatey.seerr.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.arr.state.toHttpError
 import com.dnfapps.arrmatey.discover.mapper.toPersonCredits
 import com.dnfapps.arrmatey.discover.mapper.toPersonDetails
 import com.dnfapps.arrmatey.discover.mapper.toSeerrMovieDetails
 import com.dnfapps.arrmatey.discover.mapper.toSeerrTvDetails
+import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.instances.usecase.GetSeerrInstanceRepositoryUseCase
 import com.dnfapps.arrmatey.model.OperationStatus

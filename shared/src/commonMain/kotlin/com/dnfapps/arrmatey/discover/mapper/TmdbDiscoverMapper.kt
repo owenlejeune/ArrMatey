@@ -6,10 +6,11 @@ import com.dnfapps.arrmatey.client.paging.PagingSource
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResponse
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Episode
-import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.MovieDetails
 import com.dnfapps.arrmatey.seerr.api.model.PersonCredits
 import com.dnfapps.arrmatey.seerr.api.model.PersonDetails
+import com.dnfapps.arrmatey.seerr.api.model.ReleaseInfo
+import com.dnfapps.arrmatey.seerr.api.model.Releases
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.api.model.Season
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
@@ -87,8 +88,7 @@ fun tmdbPagingSource(
     },
 )
 
-private fun parseLocalDateOrNull(value: String?): LocalDate? =
-    value?.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+private fun parseLocalDateOrNull(value: String?): LocalDate? = value?.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
 fun TmdbPersonDetails.toPersonDetails(): PersonDetails = PersonDetails(
     id = id,
@@ -154,14 +154,27 @@ fun TmdbMovieDetails.toSeerrMovieDetails(): MovieDetails = MovieDetails(
     posterPath = posterPath,
     genres = genres,
     overview = overview,
+    productionCompanies = productionCompanies,
+    keywords = keywords?.allKeywords ?: emptyList(),
     status = status,
     tagline = tagline,
     voteAverage = voteAverage,
     voteCount = voteCount,
+    credits = credits,
+    externalIds = externalIds,
+    relatedVideos = videos?.results ?: emptyList(),
     imdbId = imdbId,
     budget = budget,
     originalTitle = originalTitle,
     releaseDate = parseLocalDateOrNull(releaseDate),
+    releases = releaseDates?.let { rd ->
+        Releases(
+            results = rd.results.mapNotNull { entry ->
+                val cert = entry.releaseDates.firstOrNull { it.certification.isNotBlank() }?.certification
+                cert?.let { ReleaseInfo(iso_3166_1 = entry.iso31661, rating = it) }
+            },
+        )
+    },
     revenue = revenue,
     runtime = runtime,
     title = title,
@@ -173,14 +186,21 @@ fun TmdbTvDetails.toSeerrTvDetails(detailedSeasons: List<Season> = emptyList()):
     posterPath = posterPath,
     genres = genres,
     overview = overview,
+    productionCompanies = productionCompanies,
+    keywords = keywords?.allKeywords ?: emptyList(),
     status = status,
     tagline = tagline,
     voteAverage = voteAverage,
     voteCount = voteCount,
+    credits = credits,
+    externalIds = externalIds,
+    relatedVideos = videos?.results ?: emptyList(),
+    contentRatings = contentRatings,
     episodeRunTime = episodeRunTime,
     firstAirDate = parseLocalDateOrNull(firstAirDate),
     lastAirDate = parseLocalDateOrNull(lastAirDate),
     name = name,
+    networks = networks,
     numberOfEpisodes = numberOfEpisodes,
     numberOfSeasons = numberOfSeasons,
     originalName = originalName,

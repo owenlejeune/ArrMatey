@@ -23,8 +23,8 @@ import com.dnfapps.arrmatey.compose.DashboardCards
 import com.dnfapps.arrmatey.compose.DashboardManager
 import com.dnfapps.arrmatey.datastore.DiscoverSectionPreferences
 import com.dnfapps.arrmatey.datastore.PreferencesStore
-import com.dnfapps.arrmatey.discover.model.CLEAN_TITLE_REGEX
 import com.dnfapps.arrmatey.discover.mapper.toDiscoverResultResponse
+import com.dnfapps.arrmatey.discover.model.CLEAN_TITLE_REGEX
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverLibraryIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverMediaServerIndex
@@ -40,7 +40,6 @@ import com.dnfapps.arrmatey.instances.repository.InstanceManager
 import com.dnfapps.arrmatey.instances.repository.PlaybackMonitoringRepository
 import com.dnfapps.arrmatey.instances.repository.ProwlarrInstanceRepository
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
-import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.arrmatey.instances.repository.TracearrRepository
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
@@ -51,6 +50,7 @@ import com.dnfapps.arrmatey.monitoring.model.PlaybackStreamSession
 import com.dnfapps.arrmatey.seerr.api.model.ApprovalStatus
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.arrmatey.utils.getNetworkUtils
 import com.dnfapps.arrmatey.wol.model.WolDevice
 import com.dnfapps.arrmatey.wol.repository.WolDeviceRepository
@@ -745,7 +745,9 @@ class CombinedDashboardViewModel(
                         item.copy(
                             overview = item.overview ?: details.overview,
                         )
-                    } else item
+                    } else {
+                        item
+                    }
                 }
                 RequestType.Tv -> {
                     val detailsRes = tmdbRepository.getTvDetails(item.id)
@@ -754,7 +756,9 @@ class CombinedDashboardViewModel(
                         item.copy(
                             overview = item.overview ?: details.overview,
                         )
-                    } else item
+                    } else {
+                        item
+                    }
                 }
                 else -> item
             }

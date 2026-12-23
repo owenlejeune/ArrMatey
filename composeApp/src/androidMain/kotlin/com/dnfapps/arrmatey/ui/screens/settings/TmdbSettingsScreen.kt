@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -54,6 +55,8 @@ import com.dnfapps.arrmatey.arr.viewmodel.MoreScreenViewModel
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbLanguageItem
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbLanguages
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbRegionItem
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbRegions
 import com.dnfapps.arrmatey.ui.components.AMOutlinedTextField
@@ -196,7 +199,9 @@ fun TmdbSettingsScreen(
                                     )
                                 }
                             }
-                        } else null,
+                        } else {
+                            null
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -310,6 +315,60 @@ fun TmdbSettingsScreen(
                         },
                         getOptionLabel = { it.name },
                         label = { Text(text = mokoString(MR.strings.tmdb_watch_provider_region)) },
+                        enabled = isApiKeyPresent,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            Card(
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (isApiKeyPresent) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = null,
+                            tint = if (isApiKeyPresent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        )
+                        Text(
+                            text = mokoString(MR.strings.tmdb_language),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (isApiKeyPresent) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        )
+                    }
+
+                    Text(
+                        text = mokoString(MR.strings.tmdb_language_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isApiKeyPresent) 1f else 0.38f),
+                    )
+
+                    val currentLanguageItem = remember(tmdbState.language) {
+                        TmdbLanguages.defaultList.find { it.code.equals(tmdbState.language, ignoreCase = true) }
+                            ?: TmdbLanguageItem(tmdbState.language, tmdbState.language)
+                    }
+
+                    DropdownPicker(
+                        options = TmdbLanguages.defaultList,
+                        selectedOption = currentLanguageItem,
+                        onOptionSelected = { selected ->
+                            viewModel.setTmdbLanguage(selected.code)
+                        },
+                        getOptionLabel = { it.name },
+                        label = { Text(text = mokoString(MR.strings.tmdb_language)) },
                         enabled = isApiKeyPresent,
                         modifier = Modifier.fillMaxWidth(),
                     )

@@ -33,6 +33,8 @@ data class TmdbMovieDetails(
     val reviews: TmdbReviewsResponse? = null,
     @SerialName("watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null,
     @SerialName("external_ids") val externalIds: ExternalIds? = null,
+    val keywords: TmdbKeywordsResponse? = null,
+    @SerialName("release_dates") val releaseDates: TmdbReleaseDatesResponse? = null,
 ) {
     val fullPosterPath: String?
         get() = tmdbImageUrl(posterPath, "w500")

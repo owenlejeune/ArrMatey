@@ -65,6 +65,7 @@ internal object PreferenceKeys {
     val TRACEARR_DETAILS_INTEGRATION = booleanPreferencesKey("tracearrDetailsIntegration")
     val TMDB_API_KEY = stringPreferencesKey("tmdbApiKey")
     val TMDB_REGION = stringPreferencesKey("tmdbRegion")
+    val TMDB_LANGUAGE = stringPreferencesKey("tmdbLanguage")
     val UNIFIED_LIBRARY_SEARCH_ALL_INSTANCES = booleanPreferencesKey("unifiedLibrarySearchAllInstances")
     val USE_FLOATING_NAVIGATION_BAR = booleanPreferencesKey("useFloatingNavigationBar")
     val HIDE_FLOATING_NAVIGATION_BAR_LABELS = booleanPreferencesKey("hideFloatingNavigationBarLabels")
