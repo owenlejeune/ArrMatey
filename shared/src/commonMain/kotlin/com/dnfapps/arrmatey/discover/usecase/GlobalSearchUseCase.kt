@@ -6,7 +6,9 @@ import com.dnfapps.arrmatey.arr.api.model.Arrtist
 import com.dnfapps.arrmatey.arr.api.model.Audiobook
 import com.dnfapps.arrmatey.arr.api.model.Author
 import com.dnfapps.arrmatey.arr.api.model.SearchAudiobook
+import com.dnfapps.arrmatey.discover.mapper.toDiscoverResultResponse
 import com.dnfapps.arrmatey.discover.model.SearchResult
+import com.dnfapps.arrmatey.discover.mapper.toDiscoverResultResponse
 import com.dnfapps.arrmatey.discover.model.SearchResultWeaver
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
@@ -210,7 +212,7 @@ class GlobalSearchUseCase(
             val job =
                 launch {
                     try {
-                        val result = tmdbRepo.searchMulti(query, page = 1)
+                        val result = tmdbRepo.searchMulti(query, page = 1).toDiscoverResultResponse()
                         val data = if (result is NetworkResult.Success) result.data.results else emptyList()
                         val mapped =
                             data.mapIndexedNotNull { index, res ->

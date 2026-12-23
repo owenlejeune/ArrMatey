@@ -4,6 +4,7 @@ import com.dnfapps.arrmatey.client.paging.BasePagingSource
 import com.dnfapps.arrmatey.client.paging.PageResult
 import com.dnfapps.arrmatey.client.paging.PagingController
 import com.dnfapps.arrmatey.client.paging.PagingSource
+import com.dnfapps.arrmatey.discover.mapper.tmdbPagingSource
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResponse
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
@@ -31,7 +32,9 @@ class GetSimilarUseCase {
                     else -> emptyPagingSource()
                 }
             } else {
-                tmdbRepository.getSimilarPaging(mediaId, mediaType)
+                tmdbPagingSource(mediaType) { page ->
+                    tmdbRepository.getSimilar(mediaId, mediaType == RequestType.Movie, page)
+                }
             }
         } else {
             emptyPagingSource()

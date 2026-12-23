@@ -1,7 +1,5 @@
 package com.dnfapps.arrmatey.tmdb.api.model
 
-import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
-import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -52,33 +50,4 @@ data class TmdbDiscoverItem(
     @SerialName("genre_ids")
     val genreIds: List<Int> = emptyList(),
     val adult: Boolean = false,
-) {
-    fun toDiscoverResult(fallbackMediaType: RequestType = RequestType.Movie): DiscoverResult {
-        val resolvedMediaType = when (mediaType) {
-            "movie" -> RequestType.Movie
-            "tv" -> RequestType.Tv
-            "person" -> RequestType.Person
-            else -> fallbackMediaType
-        }
-        return DiscoverResult(
-            id = id,
-            mediaType = resolvedMediaType,
-            adult = adult,
-            genreIds = genreIds,
-            originalLanguage = originalLanguage,
-            originalTitle = originalTitle,
-            originalName = originalName,
-            overview = overview,
-            popularity = popularity,
-            releaseDate = releaseDate,
-            firstAirDate = firstAirDate,
-            title = title,
-            name = name,
-            voteAverage = voteAverage,
-            voteCount = voteCount,
-            backdropPath = backdropPath,
-            posterPath = posterPath,
-            profilePath = profilePath,
-        )
-    }
-}
+)

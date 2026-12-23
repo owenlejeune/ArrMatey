@@ -327,7 +327,7 @@ val repositoryModule =
         single { CustomWebpageRepository(get()) }
         single { WolDeviceRepository(get()) }
 
-        single<TmdbClient> { TmdbClientImpl(get(), get()) }
+        single<TmdbClient> { TmdbClientImpl(get(), get<PreferencesStore>().tmdbApiKey) }
         single<TmdbRepository> { TmdbRepositoryImpl(get()) }
 
         single { TabManager(get(), get()) }

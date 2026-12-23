@@ -1,7 +1,6 @@
 package com.dnfapps.arrmatey.tmdb.api.client
 
 import com.dnfapps.arrmatey.arr.api.client.HttpClientFactory
-import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbCollection
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbCredits
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbExternalIds
@@ -20,6 +19,7 @@ import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
@@ -88,7 +88,7 @@ interface TmdbClient {
 
 class TmdbClientImpl(
     private val httpClientFactory: HttpClientFactory,
-    private val preferencesStore: PreferencesStore,
+    private val apiKeyFlow: Flow<String?>,
 ) : TmdbClient {
     private val baseUrl = "https://api.themoviedb.org/3"
 
@@ -102,7 +102,7 @@ class TmdbClientImpl(
 
     init {
         scope.launch {
-            preferencesStore.tmdbApiKey.collect { key ->
+            apiKeyFlow.collect { key ->
                 cachedApiKey = key?.trim()?.takeIf { it.isNotBlank() }
                 hasCollectedApiKey = true
             }
@@ -116,7 +116,7 @@ class TmdbClientImpl(
         if (hasCollectedApiKey) {
             return cachedApiKey
         }
-        val key = preferencesStore.tmdbApiKey.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
+        val key = apiKeyFlow.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
         cachedApiKey = key
         hasCollectedApiKey = true
         return key

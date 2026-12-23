@@ -68,6 +68,7 @@ data class TmdbDetailsData(
     val taglineFallback: String? = null,
     val posterPathFallback: String? = null,
     val backdropPathFallback: String? = null,
+    val hasDetails: Boolean = false,
 )
 
 class GetUnifiedMediaDetailsUseCase(
@@ -198,10 +199,12 @@ class GetUnifiedMediaDetailsUseCase(
                         var voteAverage: Double? = null
                         var voteCount: Int? = null
                         var collection: TmdbCollection? = null
+                        var hasDetails = false
 
                         if (isMovie) {
                             val detailsResult = tmdbRepository.getMovieDetails(resolvedTmdbId, appendFields)
                             if (detailsResult is NetworkResult.Success) {
+                                hasDetails = true
                                 val m = detailsResult.data
                                 reviews = m.reviews?.results ?: emptyList()
                                 images = m.images
@@ -222,6 +225,7 @@ class GetUnifiedMediaDetailsUseCase(
                         } else {
                             val detailsResult = tmdbRepository.getTvDetails(resolvedTmdbId, appendFields)
                             if (detailsResult is NetworkResult.Success) {
+                                hasDetails = true
                                 val t = detailsResult.data
                                 reviews = t.reviews?.results ?: emptyList()
                                 images = t.images
@@ -253,6 +257,7 @@ class GetUnifiedMediaDetailsUseCase(
                                 taglineFallback = taglineFallback,
                                 posterPathFallback = posterPathFallback,
                                 backdropPathFallback = backdropPathFallback,
+                                hasDetails = hasDetails,
                             ),
                         )
                     }.catch { emit(TmdbDetailsData()) }
@@ -312,7 +317,7 @@ class GetUnifiedMediaDetailsUseCase(
         val isArrSuccess = arrState is MediaDetailsUiState.Success
         val isSeerrSuccess = seerrState is SeerrDetailsState.Success
 
-        if (!isArrSuccess && !isSeerrSuccess && tmdbData.overviewFallback == null) {
+        if (!isArrSuccess && !isSeerrSuccess && !tmdbData.hasDetails) {
             if (arrState is MediaDetailsUiState.Error && seerrState is SeerrDetailsState.Error) {
                 return UnifiedMediaDetailsUiState.Error(arrState.message ?: seerrState.message)
             }
