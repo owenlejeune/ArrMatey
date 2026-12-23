@@ -203,6 +203,11 @@ sealed interface UnifiedMediaDetailsUiState {
                             val tmdbUrl = "https://www.themoviedb.org/$tmdbPath/${seerrMedia.id}"
                             add(RatingItem("${(seerrMedia.voteAverage * 10).roundToInt()}%", MR.images.tmdb_primary_short, tmdbUrl))
                         }
+                    } else if (tmdbVoteAverage != null && tmdbVoteAverage > 0.0) {
+                        val tmdbId = seerrMedia?.id ?: tmdbMediaDetails?.id ?: arrMedia?.let { (it as? ArrMovie)?.tmdbId ?: (it as? ArrSeries)?.tmdbId }
+                        val tmdbPath = if (arrMedia is ArrSeries || tmdbMediaDetails is TvDetails) "tv" else "movie"
+                        val tmdbUrl = tmdbId?.let { "https://www.themoviedb.org/$tmdbPath/$it" }
+                        listOf(RatingItem("${(tmdbVoteAverage * 10).roundToInt()}%", MR.images.tmdb_primary_short, tmdbUrl))
                     } else {
                         emptyList()
                     }

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.utils.getSystemLanguageTag
 import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import io.mockk.coEvery
 import io.mockk.every
@@ -237,13 +238,16 @@ class PreferencesStoreTest {
 
         assertEquals(null, preferencesStore.tmdbApiKey.first())
         assertEquals(getSystemRegionCode(), preferencesStore.tmdbRegion.first())
+        assertEquals(getSystemLanguageTag(), preferencesStore.tmdbLanguage.first())
 
         dataStore.edit { prefs ->
             prefs[PreferenceKeys.TMDB_API_KEY] = "test_key_123"
             prefs[PreferenceKeys.TMDB_REGION] = "CA"
+            prefs[PreferenceKeys.TMDB_LANGUAGE] = "fr-FR"
         }
 
         assertEquals("test_key_123", preferencesStore.tmdbApiKey.first())
         assertEquals("CA", preferencesStore.tmdbRegion.first())
+        assertEquals("fr-FR", preferencesStore.tmdbLanguage.first())
     }
 }
