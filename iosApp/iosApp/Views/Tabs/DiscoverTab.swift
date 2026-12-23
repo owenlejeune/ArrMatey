@@ -21,7 +21,7 @@ private struct DiscoverTabContent: View {
 
     var body: some View {
         Group {
-            if instancesViewModel.instancesState.selectedInstance == nil {
+            if !viewModel.isDiscoverConfigured {
                 NoInstanceView(type: .seerr)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -153,7 +153,7 @@ private struct DiscoverTabContent: View {
                     }
                 }
             }
-            if instancesViewModel.instancesState.selectedInstance != nil {
+            if viewModel.isDiscoverConfigured {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button {

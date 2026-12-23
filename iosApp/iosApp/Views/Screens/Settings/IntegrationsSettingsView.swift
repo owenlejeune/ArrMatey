@@ -84,10 +84,53 @@ struct IntegrationsSettingsView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+
+                Picker(selection: Binding(
+                    get: { viewModel.tmdbRegion },
+                    set: { viewModel.setTmdbRegion($0) }
+                )) {
+                    ForEach(TmdbRegions.shared.defaultList, id: \.code) { region in
+                        Text("\(region.name) (\(region.code))").tag(region.code)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(MR.strings().tmdb_watch_provider_region.localized())
+                        Text(MR.strings().tmdb_watch_provider_region_description.localized())
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                Picker(selection: Binding(
+                    get: { viewModel.tmdbLanguage },
+                    set: { viewModel.setTmdbLanguage($0) }
+                )) {
+                    ForEach(TmdbLanguages.shared.defaultList, id: \.code) { language in
+                        Text("\(language.name) (\(language.code))").tag(language.code)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(MR.strings().tmdb_language.localized())
+                        Text(MR.strings().tmdb_language_description.localized())
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
             } header: {
                 Text(MR.strings().tmdb_integration.localized())
             } footer: {
-                Text(MR.strings().tmdb_api_key_description.localized())
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(MR.strings().tmdb_api_key_description.localized())
+                    HStack(spacing: 10) {
+                        MR.images().tmdb_alt.toImage(renderingMode: .original)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(height: 14)
+                        Text(MR.strings().tmdb_attribution.localized())
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
             }
         }
         .navigationTitle(MR.strings().integrations.localized())

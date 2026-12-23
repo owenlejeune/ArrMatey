@@ -2247,7 +2247,7 @@ struct DashboardDiscoverSpotlightSection: View {
         let spotlightItems = state.spotlightMedia
 
         VStack(alignment: .leading, spacing: 12) {
-            if isEditing || state.seerrInstances.isEmpty || spotlightItems.isEmpty {
+            if isEditing || !state.isDiscoverConfigured || spotlightItems.isEmpty {
                 HStack(spacing: 8) {
                     Image(resource: InstanceType.seerr.icon)
                         .resizable()
@@ -2259,7 +2259,7 @@ struct DashboardDiscoverSpotlightSection: View {
                 }
             }
 
-            if state.seerrInstances.isEmpty || spotlightItems.isEmpty {
+            if !state.isDiscoverConfigured || spotlightItems.isEmpty {
                 Text(MR.strings().no_type_instances_message.formatted(args: [InstanceType.seerr.name]))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -2531,7 +2531,7 @@ struct DashboardDiscoverQuickPickSection: View {
         let currentItem = state.quickPickItem ?? state.quickPickMedia.first
 
         VStack(alignment: .leading, spacing: 12) {
-            if isEditing || state.seerrInstances.isEmpty {
+            if isEditing || !state.isDiscoverConfigured {
                 HStack(spacing: 8) {
                     Image(resource: InstanceType.seerr.icon)
                         .resizable()
@@ -2543,7 +2543,7 @@ struct DashboardDiscoverQuickPickSection: View {
                 }
             }
 
-            if state.seerrInstances.isEmpty {
+            if !state.isDiscoverConfigured {
                 Text(MR.strings().no_type_instances_message.formatted(args: [InstanceType.seerr.name]))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -2735,7 +2735,7 @@ struct DashboardDiscoverFeedSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if isEditing || state.seerrInstances.isEmpty {
+            if isEditing || !state.isDiscoverConfigured {
                 HStack(spacing: 8) {
                     Image(resource: InstanceType.seerr.icon)
                         .resizable()
@@ -2747,7 +2747,7 @@ struct DashboardDiscoverFeedSection: View {
                 }
             }
 
-            if state.seerrInstances.isEmpty {
+            if !state.isDiscoverConfigured {
                 Text(MR.strings().no_type_instances_message.formatted(args: [InstanceType.seerr.name]))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
