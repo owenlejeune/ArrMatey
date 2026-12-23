@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
@@ -19,6 +20,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -32,7 +37,9 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.posters
 import com.dnfapps.arrmatey.shared.trailers_and_videos
 import com.dnfapps.arrmatey.shared.wallpapers_and_backdrops
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbImageItem
 import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
+import com.dnfapps.arrmatey.ui.components.FullScreenImageGalleryDialog
 import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
@@ -42,6 +49,7 @@ fun PhotosTabContent(
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
+    var galleryState by remember { mutableStateOf<Pair<List<TmdbImageItem>, Int>?>(null) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -118,11 +126,12 @@ fun PhotosTabContent(
                     contentPadding = PaddingValues(horizontal = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(images.backdrops) { backdrop ->
+                    itemsIndexed(images.backdrops) { index, backdrop ->
                         Card(
                             modifier = Modifier
                                 .width(260.dp)
-                                .aspectRatio(16f / 9f),
+                                .aspectRatio(16f / 9f)
+                                .clickable { galleryState = images.backdrops to index },
                         ) {
                             AsyncImage(
                                 model = backdrop.fullUrl,
@@ -148,11 +157,12 @@ fun PhotosTabContent(
                     contentPadding = PaddingValues(horizontal = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(images.posters) { poster ->
+                    itemsIndexed(images.posters) { index, poster ->
                         Card(
                             modifier = Modifier
                                 .width(140.dp)
-                                .aspectRatio(2f / 3f),
+                                .aspectRatio(2f / 3f)
+                                .clickable { galleryState = images.posters to index },
                         ) {
                             AsyncImage(
                                 model = poster.previewUrl,
@@ -165,5 +175,13 @@ fun PhotosTabContent(
                 }
             }
         }
+    }
+
+    galleryState?.let { (galleryImages, initialIndex) ->
+        FullScreenImageGalleryDialog(
+            images = galleryImages,
+            initialIndex = initialIndex,
+            onDismiss = { galleryState = null },
+        )
     }
 }
