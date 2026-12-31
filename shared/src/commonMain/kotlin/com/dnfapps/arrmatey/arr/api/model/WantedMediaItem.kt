@@ -42,7 +42,7 @@ data class WantedMediaItem(
     val id: Long? get() = media?.id ?: album?.id ?: book?.id
     val title: String? get() = media?.title ?: album?.title ?: book?.title
     val year: Int? get() = media?.year ?: try {
-        album?.releaseDate?.toLocalDateTime(TimeZone.UTC)?.year
+        album?.releaseYear
     } catch (_: Exception) {
         null
     } ?: try {

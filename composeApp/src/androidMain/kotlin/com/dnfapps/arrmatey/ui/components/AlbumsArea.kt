@@ -40,7 +40,6 @@ import com.dnfapps.arrmatey.arr.api.model.LidarrTrack
 import com.dnfapps.arrmatey.arr.api.model.LidarrTrackFile
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlin.time.ExperimentalTime
 
@@ -91,7 +90,7 @@ fun AlbumsArea(
                                 text =
                                 buildString {
                                     append(album.title)
-                                    album.releaseDate?.format("YYYY")?.let { year ->
+                                    album.releaseYear?.let { year ->
                                         append(" ($year)")
                                     }
                                 },

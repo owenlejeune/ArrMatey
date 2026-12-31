@@ -27,9 +27,9 @@ struct AlbumRowView: View {
 
     private var titleLabel: String {
         var result = album.title ?? MR.strings().unknown.localized()
-        if let year = album.releaseDate?.format(pattern: "YYYY"),
+        if let year = album.releaseYear?.stringValue,
            let title = album.title,
-           !title.contains(String(describing: year)) {
+           !title.contains(year) {
             result += " (\(year))"
         }
         return result
