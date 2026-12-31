@@ -70,8 +70,12 @@ fun OverviewTabContent(
             )
         }
 
-        (state.seerrMedia?.credits ?: state.tmdbCredits)?.let { credits ->
-            SeerrCreditsSection(credits) { onPersonClick(it) }
+        state.credits?.let { credits ->
+            SeerrCreditsSection(
+                credits = credits,
+                isPersonDetailsAvailable = state.isPersonDetailsAvailable,
+                onPersonClick = { onPersonClick(it) },
+            )
         }
 
         if (recommendationsState.items.isNotEmpty() || recommendationsState.isLoading) {

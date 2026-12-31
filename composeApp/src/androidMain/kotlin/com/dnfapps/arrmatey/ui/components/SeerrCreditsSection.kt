@@ -41,6 +41,7 @@ import com.dnfapps.arrmatey.utils.mokoString
 fun SeerrCreditsSection(
     credits: Credits,
     modifier: Modifier = Modifier,
+    isPersonDetailsAvailable: Boolean = true,
     onPersonClick: (Long) -> Unit = {},
 ) {
     val cast = remember(credits) { credits.groupedCast }
@@ -67,7 +68,11 @@ fun SeerrCreditsSection(
                             profilePath = castMember.fullProfilePath,
                             name = castMember.name,
                             credit = castMember.character,
-                            modifier = Modifier.clickable { onPersonClick(castMember.id) },
+                            modifier = if (isPersonDetailsAvailable) {
+                                Modifier.clickable { onPersonClick(castMember.id) }
+                            } else {
+                                Modifier
+                            },
                         )
                     }
                 }
@@ -91,7 +96,11 @@ fun SeerrCreditsSection(
                             profilePath = crewMember.fullProfilePath,
                             name = crewMember.name,
                             credit = crewMember.job,
-                            modifier = Modifier.clickable { onPersonClick(crewMember.id) },
+                            modifier = if (isPersonDetailsAvailable) {
+                                Modifier.clickable { onPersonClick(crewMember.id) }
+                            } else {
+                                Modifier
+                            },
                         )
                     }
                 }

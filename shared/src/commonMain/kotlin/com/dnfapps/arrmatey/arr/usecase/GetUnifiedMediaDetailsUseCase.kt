@@ -542,6 +542,8 @@ class GetUnifiedMediaDetailsUseCase(
             tmdbTaglineFallback = tmdbData.taglineFallback,
             tmdbPosterPathFallback = tmdbData.posterPathFallback,
             tmdbBackdropPathFallback = tmdbData.backdropPathFallback,
+            radarrCredits = arrSuccess?.radarrCredits ?: emptyList(),
+            isPersonDetailsAvailable = isSeerrSuccess || (seerrState is SeerrDetailsState.Loading) || tmdbData.hasDetails || (tmdbData.credits != null),
         )
     }
 

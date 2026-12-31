@@ -9,6 +9,7 @@ import com.dnfapps.arrmatey.arr.api.model.Episode
 import com.dnfapps.arrmatey.arr.api.model.ExtraFile
 import com.dnfapps.arrmatey.arr.api.model.LidarrTrack
 import com.dnfapps.arrmatey.arr.api.model.LidarrTrackFile
+import com.dnfapps.arrmatey.arr.api.model.RadarrCredit
 
 sealed interface MediaDetailsUiState {
     object Initial : MediaDetailsUiState
@@ -22,6 +23,7 @@ sealed interface MediaDetailsUiState {
     data class Success(
         val item: ArrMedia,
         val extraFiles: List<ExtraFile> = emptyList(),
+        val radarrCredits: List<RadarrCredit> = emptyList(),
         val episodes: List<Episode> = emptyList(),
         val automaticSearchIds: Set<Long> = emptySet(),
         val lastSearchResult: Boolean? = null,

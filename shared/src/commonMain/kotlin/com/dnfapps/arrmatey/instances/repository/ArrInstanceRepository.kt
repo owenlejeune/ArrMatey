@@ -37,6 +37,7 @@ import com.dnfapps.arrmatey.arr.api.model.ListenarrConfiguration
 import com.dnfapps.arrmatey.arr.api.model.ManualImportFile
 import com.dnfapps.arrmatey.arr.api.model.MetadataProfile
 import com.dnfapps.arrmatey.arr.api.model.QualityProfile
+import com.dnfapps.arrmatey.arr.api.model.RadarrCredit
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
 import com.dnfapps.arrmatey.arr.api.model.ReleaseParams
 import com.dnfapps.arrmatey.arr.api.model.RootFolder
@@ -110,6 +111,10 @@ open class ArrInstanceRepository(
     open val movieExtraFiles: StateFlow<Map<Long, List<ExtraFile>>>
         get() =
             (this as? RadarrRepository)?.movieExtraFiles
+                ?: MutableStateFlow(emptyMap())
+    open val movieCredits: StateFlow<Map<Long, List<RadarrCredit>>>
+        get() =
+            (this as? RadarrRepository)?.movieCredits
                 ?: MutableStateFlow(emptyMap())
     open val artistAlbums: StateFlow<Map<Long, List<ArrAlbum>>>
         get() =
@@ -395,6 +400,9 @@ open class ArrInstanceRepository(
 
     // Radarr forwarded methods
     open suspend fun getMovieExtraFiles(movieId: Long): NetworkResult<List<ExtraFile>> = (this as? RadarrRepository)?.getMovieExtraFiles(movieId)
+        ?: NetworkResult.Error(message = "Not a Radarr instance")
+
+    open suspend fun getMovieCredits(movieId: Long): NetworkResult<List<RadarrCredit>> = (this as? RadarrRepository)?.getMovieCredits(movieId)
         ?: NetworkResult.Error(message = "Not a Radarr instance")
 
     open suspend fun deleteMovieFile(movieFileId: Long): NetworkResult<Unit> = (this as? RadarrRepository)?.deleteMovieFile(movieFileId)

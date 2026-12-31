@@ -104,23 +104,26 @@ class GetMediaDetailsUseCase(
         movieId: Long,
         movie: ArrMedia,
     ): Flow<MediaDetailsUiState> = flow {
-        val movieFileResult = repository.getMovieExtraFiles(movieId)
-        when (movieFileResult) {
-            is NetworkResult.Success -> {
-                repository.movieExtraFiles
-                    .map { it[movieId] ?: emptyList() }
-                    .distinctUntilChanged()
-                    .collect { extraFiles ->
-                        emit(
-                            MediaDetailsUiState.Success(
-                                item = movie,
-                                extraFiles = extraFiles,
-                            ),
-                        )
-                    }
-            }
-            else -> emit(MediaDetailsUiState.Success(item = movie))
+        coroutineScope {
+            launch { runCatching { repository.getMovieExtraFiles(movieId) } }
+            launch { runCatching { repository.getMovieCredits(movieId) } }
         }
+
+        combine(
+            repository.movieExtraFiles,
+            repository.movieCredits,
+        ) { extraFilesMap, creditsMap ->
+            val extraFiles = extraFilesMap[movieId] ?: emptyList()
+            val radarrCredits = creditsMap[movieId] ?: emptyList()
+            MediaDetailsUiState.Success(
+                item = movie,
+                extraFiles = extraFiles,
+                radarrCredits = radarrCredits,
+            )
+        }.distinctUntilChanged()
+            .collect { state ->
+                emit(state)
+            }
     }
 
     private fun loadLidarrDetails(

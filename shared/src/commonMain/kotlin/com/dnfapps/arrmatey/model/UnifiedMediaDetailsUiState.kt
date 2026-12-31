@@ -15,7 +15,9 @@ import com.dnfapps.arrmatey.arr.api.model.HistoryItem
 import com.dnfapps.arrmatey.arr.api.model.LidarrTrack
 import com.dnfapps.arrmatey.arr.api.model.LidarrTrackFile
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
+import com.dnfapps.arrmatey.arr.api.model.RadarrCredit
 import com.dnfapps.arrmatey.arr.api.model.RatingItem
+import com.dnfapps.arrmatey.arr.api.model.toCredits
 import com.dnfapps.arrmatey.arr.api.model.toRatingItems
 import com.dnfapps.arrmatey.bazarr.state.BazarrDetails
 import com.dnfapps.arrmatey.extensions.formatMinutesAsRuntime
@@ -93,7 +95,16 @@ sealed interface UnifiedMediaDetailsUiState {
         val tmdbTaglineFallback: String? = null,
         val tmdbPosterPathFallback: String? = null,
         val tmdbBackdropPathFallback: String? = null,
+        val radarrCredits: List<RadarrCredit> = emptyList(),
+        val isPersonDetailsAvailable: Boolean = true,
     ) : UnifiedMediaDetailsUiState {
+        val credits: Credits?
+            get() = if (radarrCredits.isNotEmpty()) {
+                radarrCredits.toCredits()
+            } else {
+                seerrMedia?.credits ?: tmdbCredits
+            }
+
         val missingInstances: List<Instance>
             get() = instancePresences.filter { !it.isPresent }.map { it.instance }
 
