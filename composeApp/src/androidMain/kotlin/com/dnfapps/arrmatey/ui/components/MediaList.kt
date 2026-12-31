@@ -973,10 +973,10 @@ private fun MovieDetails(
 
     if (isSearch) {
         val instantYears = listOfNotNull(
-            item.inCinemas,
-            item.digitalRelease,
-            item.physicalRelease,
-            item.releaseDate,
+            item.inCinemasDate,
+            item.digitalReleaseDate,
+            item.physicalReleaseDate,
+            item.movieReleaseDate,
         ).mapNotNull { it.format("yyyy").toIntOrNull() }.filter { it > 0 }
 
         val allYears = instantYears + listOfNotNull(
@@ -996,10 +996,10 @@ private fun MovieDetails(
         }
     } else {
         val nextReleaseDate =
-            item.digitalRelease?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.digital_release)}: $it" }
-                ?: item.physicalRelease?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.physical_release)}: $it" }
-                ?: item.inCinemas?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.in_cinemas)}: $it" }
-                ?: item.releaseDate?.format("MMMM d, yyyy")
+            item.digitalReleaseDate?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.digital_release)}: $it" }
+                ?: item.physicalReleaseDate?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.physical_release)}: $it" }
+                ?: item.inCinemasDate?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.in_cinemas)}: $it" }
+                ?: item.movieReleaseDate?.format("MMMM d, yyyy")
                 ?: item.year.takeIf { it > 0 }?.toString()
 
         nextReleaseDate?.let {

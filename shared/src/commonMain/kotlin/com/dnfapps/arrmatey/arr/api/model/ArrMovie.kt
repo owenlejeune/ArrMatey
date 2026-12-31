@@ -14,6 +14,9 @@ import com.dnfapps.arrmatey.ui.theme.ArrGrey
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
 import com.dnfapps.arrmatey.ui.theme.ArrRed
 import dev.icerock.moko.resources.StringResource
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
@@ -82,6 +85,23 @@ data class ArrMovie(
 
     override val calendarId: Long
         get() = tmdbId
+
+    // Radarr sends release dates as midnight UTC
+    val inCinemasDate: LocalDate?
+        get() = inCinemas?.toLocalDateTime(TimeZone.UTC)?.date
+
+    val physicalReleaseDate: LocalDate?
+        get() = physicalRelease?.toLocalDateTime(TimeZone.UTC)?.date
+
+    val digitalReleaseDate: LocalDate?
+        get() = digitalRelease?.toLocalDateTime(TimeZone.UTC)?.date
+
+    val movieReleaseDate: LocalDate?
+        get() = releaseDate?.toLocalDateTime(TimeZone.UTC)?.date
+
+    val releaseYear: Int?
+        get() = (releaseDate ?: digitalRelease ?: physicalRelease ?: inCinemas)
+            ?.toLocalDateTime(TimeZone.UTC)?.year ?: year.takeIf { it > 0 }
 
     override fun getCalendarDates(): List<Instant> = listOfNotNull(digitalRelease, physicalRelease, inCinemas)
 

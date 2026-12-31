@@ -141,13 +141,13 @@ fun movieInfo(
         add(InfoItem(mokoString(MR.strings.minimum_availability), movie.minimumAvailability.name))
         add(InfoItem(mokoString(MR.strings.root_folder), rootFolderPathValue, onClick = onEditPath))
         add(InfoItem(mokoString(MR.strings.path), (movie.path ?: unknown), onClick = onEditPath))
-        movie.inCinemas?.format("MMM d, yyyy")?.let {
+        movie.inCinemasDate?.format("MMM d, yyyy")?.let {
             add(InfoItem(mokoString(MR.strings.in_cinemas), it))
         }
-        movie.physicalRelease?.format("MMM d, yyyy")?.let {
+        movie.physicalReleaseDate?.format("MMM d, yyyy")?.let {
             add(InfoItem(mokoString(MR.strings.physical_release), it))
         }
-        movie.digitalRelease?.format("MMM d, yyyy")?.let {
+        movie.digitalReleaseDate?.format("MMM d, yyyy")?.let {
             add(InfoItem(mokoString(MR.strings.digital_release), it))
         }
         add(InfoItem(mokoString(MR.strings.quality_profile), (qualityProfile?.name ?: unknown)))

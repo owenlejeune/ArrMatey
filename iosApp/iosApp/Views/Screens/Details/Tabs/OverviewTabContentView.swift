@@ -221,13 +221,13 @@ struct OverviewTabContentView: View {
             InfoItem(label: MR.strings().root_folder.localized(), value: rootFolderValue, onClick: onEditPathClick),
             InfoItem(label: MR.strings().path.localized(), value: movie.path ?? unknown, onClick: onEditPathClick)
         ]
-        if let inCinemas = movie.inCinemas?.format(pattern: "MMM d, yyyy") {
+        if let inCinemas = movie.inCinemasDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().in_cinemas.localized(), value: inCinemas))
         }
-        if let physicalRelease = movie.physicalRelease?.format(pattern: "MMM d, yyyy") {
+        if let physicalRelease = movie.physicalReleaseDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().physical_release.localized(), value: physicalRelease))
         }
-        if let digitalRelease = movie.digitalRelease?.format(pattern: "MMM d, yyyy") {
+        if let digitalRelease = movie.digitalReleaseDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().digital_release.localized(), value: digitalRelease))
         }
         info.append(InfoItem(label: MR.strings().quality_profile.localized(), value: qualityLabel))

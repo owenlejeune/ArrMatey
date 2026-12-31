@@ -34,11 +34,11 @@ struct MovieCalendarItem: View {
     }
 
     private var releaseTypeText: String? {
-        if movie.inCinemas?.isEqual(date: date) == true {
+        if movie.inCinemasDate == date {
             MR.strings().in_cinemas.localized()
-        } else if movie.digitalRelease?.isEqual(date: date) == true {
+        } else if movie.digitalReleaseDate == date {
             MR.strings().digital_release.localized()
-        } else if movie.physicalRelease?.isEqual(date: date) == true {
+        } else if movie.physicalReleaseDate == date {
             MR.strings().physical_release.localized()
         } else {
             nil

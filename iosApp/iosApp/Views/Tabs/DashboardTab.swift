@@ -1529,11 +1529,11 @@ struct CalendarItemRow: View {
         } else if let album = item as? ArrAlbum {
             return album.title ?? ""
         } else if let movie = item as? ArrMovie {
-            if let physical = movie.physicalRelease, physical.isEqual(date: dashboardItem.date) {
+            if let physical = movie.physicalReleaseDate, physical == dashboardItem.date {
                 return MR.strings().physical_release.localized()
-            } else if let digital = movie.digitalRelease, digital.isEqual(date: dashboardItem.date) {
+            } else if let digital = movie.digitalReleaseDate, digital == dashboardItem.date {
                 return MR.strings().digital_release.localized()
-            } else if let cinemas = movie.inCinemas, cinemas.isEqual(date: dashboardItem.date) {
+            } else if let cinemas = movie.inCinemasDate, cinemas == dashboardItem.date {
                 return MR.strings().in_cinemas.localized()
             } else {
                 return MR.strings().release_date.localized()

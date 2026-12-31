@@ -40,16 +40,20 @@ fun ArrMedia.getUpcomingDateString(
         } else {
             null
         }
-    is ArrMovie ->
+    is ArrMovie -> {
+        val digital = digitalReleaseDate
+        val physical = physicalReleaseDate
+        val cinemas = inCinemasDate
         when {
-            digitalRelease?.isTodayOrAfter() == true ->
-                mokoStrings.getString(MR.strings.digital_release_on, listOf(digitalRelease.format("MMMM d, yyyy")))
-            physicalRelease?.isTodayOrAfter() == true ->
-                mokoStrings.getString(MR.strings.physical_release_on, listOf(physicalRelease.format("MMMM d, yyyy")))
-            inCinemas?.isTodayOrAfter() == true ->
-                mokoStrings.getString(MR.strings.in_cinemas_on, listOf(inCinemas.format("MMMM d, yyyy")))
+            digital?.isTodayOrAfter() == true ->
+                mokoStrings.getString(MR.strings.digital_release_on, listOf(digital.format("MMMM d, yyyy")))
+            physical?.isTodayOrAfter() == true ->
+                mokoStrings.getString(MR.strings.physical_release_on, listOf(physical.format("MMMM d, yyyy")))
+            cinemas?.isTodayOrAfter() == true ->
+                mokoStrings.getString(MR.strings.in_cinemas_on, listOf(cinemas.format("MMMM d, yyyy")))
             else -> null
         }
+    }
     is Arrtist ->
         if (status == MediaStatus.Continuing) {
             nextAlbum?.releaseDate?.format("MMMM d, yyyy")?.let {

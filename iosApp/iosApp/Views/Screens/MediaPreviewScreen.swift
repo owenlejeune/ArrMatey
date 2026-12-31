@@ -11,45 +11,45 @@ import Shared
 struct MediaPreviewScreen: View {
     private let media: ArrMedia
     private let type: InstanceType
-    
+
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var navigation: NavigationManager
 
     @StateObject private var viewModel: MediaPreviewViewModelS
 
     @State private var sheetPresented: Bool = false
-    
+
     init(json: String, type: InstanceType) {
         self.type = type
         let media = ArrMediaCompanion().fromJson(value: json)
         self.media = media
         self._viewModel = StateObject(wrappedValue: MediaPreviewViewModelS(preview: media, type: type))
     }
-    
+
     private var lastAddedItemId: Int64? {
         viewModel.uiState.lastAddedItemId?.int64Value
     }
-    
+
     private var addItemStatus: OperationStatus {
         viewModel.uiState.addItemStatus
     }
-    
+
     private var qualityProfiles: [QualityProfile] {
         viewModel.uiState.qualityProfiles
     }
-    
+
     private var rootFolders: [RootFolder] {
         viewModel.uiState.rootFolders
     }
-    
+
     private var tags: [Tag] {
         viewModel.uiState.tags
     }
-    
+
     private var currentMedia: ArrMedia {
         viewModel.uiState.media ?? media
     }
-    
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -98,7 +98,7 @@ struct MediaPreviewScreen: View {
             addMediaSheet()
         }
     }
-    
+
     @ViewBuilder
     private func addMediaSheet() -> some View {
         switch currentMedia {
@@ -209,7 +209,7 @@ struct MediaPreviewScreen: View {
                 }
             } else { return nil }
         case let movie as ArrMovie:
-            if let inCinemas = movie.inCinemas?.format(pattern: "HH:mm MMMM d, yyyy"), movie.digitalRelease == nil, movie.physicalRelease == nil {
+            if let inCinemas = movie.inCinemasDate?.format(pattern: "MMMM d, yyyy"), movie.digitalReleaseDate == nil, movie.physicalReleaseDate == nil {
                 return "\(MR.strings().in_cinemas.localized()) \(inCinemas)"
             } else {
                 return nil
@@ -217,5 +217,5 @@ struct MediaPreviewScreen: View {
         default: return nil
         }
     }
-    
+
 }
