@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Credits(
+    val id: Long = 0L,
     val cast: List<CastMember> = emptyList(),
     val crew: List<CrewMember> = emptyList(),
 ) {

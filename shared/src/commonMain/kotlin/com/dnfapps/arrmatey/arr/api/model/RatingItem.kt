@@ -6,7 +6,7 @@ import com.dnfapps.arrmatey.shared.imdb
 import com.dnfapps.arrmatey.shared.rating_star
 import com.dnfapps.arrmatey.shared.rt_fresh
 import com.dnfapps.arrmatey.shared.rt_rotten
-import com.dnfapps.arrmatey.shared.tmdb
+import com.dnfapps.arrmatey.shared.tmdb_primary_short
 import com.dnfapps.arrmatey.shared.trakt
 import dev.icerock.moko.resources.ImageResource
 import io.ktor.http.encodeURLQueryComponent
@@ -29,7 +29,7 @@ fun ArrMedia.toRatingItems(): List<RatingItem> = when (val r = ratings) {
             r.tmdb?.let {
                 RatingItem(
                     "${it.value.times(10).toInt()}%",
-                    MR.images.tmdb,
+                    MR.images.tmdb_primary_short,
                     tmdbId?.let { id ->
                         "https://www.themoviedb.org/movie/$id"
                     },
@@ -56,7 +56,7 @@ fun ArrMedia.toRatingItems(): List<RatingItem> = when (val r = ratings) {
         val url =
             series?.tmdbId?.let { "https://www.themoviedb.org/tv/$it" }
                 ?: series?.tvdbId?.let { "https://thetvdb.com/dereferrer/series/$it" }
-        listOf(RatingItem(r.value.format(), MR.images.tmdb, url))
+        listOf(RatingItem(r.value.format(), MR.images.tmdb_primary_short, url))
     }
     is LidarrRatings -> {
         val url = (this as? Arrtist)?.foreignArtistId?.let { "https://musicbrainz.org/artist/$it" }

@@ -12,6 +12,7 @@ import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
 import com.dnfapps.arrmatey.seerr.usecase.GetRecommendationsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSimilarUseCase
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 class UnifiedMediaDetailsRecommendationsHandler(
     private val getRecommendationsUseCase: GetRecommendationsUseCase,
     private val getSimilarUseCase: GetSimilarUseCase,
+    private val tmdbRepository: TmdbRepository,
 ) {
     private var recommendationsPagingController: PagingController<DiscoverResult>? = null
     private var similarPagingController: PagingController<DiscoverResult>? = null
@@ -44,8 +46,6 @@ class UnifiedMediaDetailsRecommendationsHandler(
     ) {
         scope.launch {
             combine(seerrRepoFlow, uiStateFlow) { repo, state ->
-                if (repo == null) return@combine null
-
                 val success = state as? UnifiedMediaDetailsUiState.Success
                 val targetItem = success?.arrMedia
 
@@ -82,24 +82,38 @@ class UnifiedMediaDetailsRecommendationsHandler(
                 } else if (old == null || new == null) {
                     false
                 } else {
-                    old.first.instance.id == new.first.instance.id && old.second == new.second && old.third == new.third
+                    val sameRepo = (old.first == null && new.first == null) || (old.first?.instance?.id == new.first?.instance?.id)
+                    sameRepo && old.second == new.second && old.third == new.third
                 }
             }.collectLatest { target ->
                 if (target != null) {
                     val (repo, tmdbId, requestType) = target
-                    val recController = getRecommendationsUseCase.createPagingController(repo, requestType, tmdbId, scope)
+                    val recController = runCatching {
+                        getRecommendationsUseCase.createPagingController(repo, tmdbRepository, requestType, tmdbId, scope)
+                    }.getOrNull()
                     recommendationsPagingController = recController
-                    val simController = getSimilarUseCase.createPagingController(repo, requestType, tmdbId, scope)
+
+                    val simController = runCatching {
+                        getSimilarUseCase.createPagingController(repo, tmdbRepository, requestType, tmdbId, scope)
+                    }.getOrNull()
                     similarPagingController = simController
 
-                    recController.loadInitialPage()
-                    simController.loadInitialPage()
-
-                    launch {
-                        recController.state.collect { _recommendationsState.value = it }
+                    recController?.let { controller ->
+                        runCatching { controller.loadInitialPage() }
+                        launch {
+                            runCatching {
+                                controller.state.collect { _recommendationsState.value = it }
+                            }
+                        }
                     }
-                    launch {
-                        simController.state.collect { _similarState.value = it }
+
+                    simController?.let { controller ->
+                        runCatching { controller.loadInitialPage() }
+                        launch {
+                            runCatching {
+                                controller.state.collect { _similarState.value = it }
+                            }
+                        }
                     }
                 } else {
                     recommendationsPagingController = null

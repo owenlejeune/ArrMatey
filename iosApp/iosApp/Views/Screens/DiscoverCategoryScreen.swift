@@ -66,7 +66,7 @@ struct DiscoverCategoryScreen: View {
                         LazyVStack(spacing: 12) {
                             ForEach(data.items as! [DiscoverResult], id: \.id) { item in
                                 SeerrMediaSearchResultView(
-                                    result: SearchResultSeerrMediaResult(result: item, originalRank: 0),
+                                    result: SearchResultSeerrMediaResult(result: item, originalRank: 0, isTmdb: false),
                                     showBannerBackground: true
                                 )
                                 .contentShape(Rectangle())

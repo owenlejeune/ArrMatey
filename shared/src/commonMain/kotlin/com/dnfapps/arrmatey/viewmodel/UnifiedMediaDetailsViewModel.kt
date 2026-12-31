@@ -78,6 +78,7 @@ import com.dnfapps.arrmatey.seerr.usecase.RemoveSeerrMediaFileUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SetRequestApprovalStatusUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SubmitIssueUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SubmitRequestUseCase
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.arrmatey.viewmodel.details.UnifiedMediaDetailsArrActionsHandler
 import com.dnfapps.arrmatey.viewmodel.details.UnifiedMediaDetailsDataObserver
 import com.dnfapps.arrmatey.viewmodel.details.UnifiedMediaDetailsInstanceHandler
@@ -147,6 +148,7 @@ class UnifiedMediaDetailsViewModel(
     getSimilarUseCase: GetSimilarUseCase,
     private val preferencesStore: PreferencesStore,
     private val logger: Logger,
+    private val tmdbRepository: TmdbRepository,
     private val mediaServerManager: MediaServerManager? = null,
 ) : ViewModel() {
     private var seerrMediaId: Long? = null
@@ -231,6 +233,7 @@ class UnifiedMediaDetailsViewModel(
         UnifiedMediaDetailsRecommendationsHandler(
             getRecommendationsUseCase = getRecommendationsUseCase,
             getSimilarUseCase = getSimilarUseCase,
+            tmdbRepository = tmdbRepository,
         )
 
     private val arrActionsHandler =

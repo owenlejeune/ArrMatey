@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -56,7 +57,6 @@ import com.dnfapps.arrmatey.model.IconSource
 import com.dnfapps.arrmatey.model.SettingItem
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
 import com.dnfapps.arrmatey.shared.*
-import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.SettingsGroup
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
@@ -69,6 +69,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun IntegrationsSettingsScreen(
     onBack: () -> Unit,
     onConfigureMediaServer: ((MediaServerType) -> Unit)? = null,
+    onNavigateToTmdb: () -> Unit = {},
     viewModel: MoreScreenViewModel = koinViewModel(),
     mediaServerViewModel: MediaServerSettingsViewModel = koinViewModel(),
 ) {
@@ -76,7 +77,8 @@ fun IntegrationsSettingsScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val configuredServers by mediaServerViewModel.configuredServers.collectAsStateWithLifecycle()
-    val configState by mediaServerViewModel.configState.collectAsStateWithLifecycle()
+
+    val tmdbState by viewModel.tmdbSettingsUiState.collectAsStateWithLifecycle()
 
     val smartAddAction by viewModel.smartAddSeerrAction.collectAsStateWithLifecycle()
     val combineSeerrArrMedia by viewModel.combineSeerrArrMedia.collectAsStateWithLifecycle()
@@ -308,6 +310,37 @@ fun IntegrationsSettingsScreen(
                     ),
                 ),
                 footer = mokoString(MR.strings.unified_media_description),
+            )
+
+            SettingsGroup(
+                title = mokoString(MR.strings.tmdb_integration),
+                items = listOf(
+                    SettingItem(
+                        icon = IconSource.Vector(Icons.Default.Movie),
+                        title = mokoString(MR.strings.tmdb_integration),
+                        subtitle = if (!tmdbState.apiKey.isNullOrBlank()) {
+                            mokoString(MR.strings.tmdb_api_key_configured)
+                        } else {
+                            mokoString(MR.strings.not_configured)
+                        },
+                        onClick = onNavigateToTmdb,
+                        trailingContent = {
+                            if (!tmdbState.apiKey.isNullOrBlank()) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                    ),
+                ),
+                footer = mokoString(MR.strings.tmdb_api_key_description),
             )
 
             SettingsGroup(

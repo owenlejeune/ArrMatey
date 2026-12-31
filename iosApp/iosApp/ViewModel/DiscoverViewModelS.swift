@@ -19,6 +19,7 @@ class DiscoverViewModelS: ObservableObject {
     @Published private(set) var isSearching: Bool = false
     @Published private(set) var isRefreshing: Bool = false
     @Published private(set) var isInitialLoading: Bool = false
+    @Published private(set) var isDiscoverConfigured: Bool = false
     @Published private(set) var searchShowBanners: Bool = true
     @Published private(set) var discoverSectionPreferences = DiscoverSectionPreferences()
     @Published private(set) var categoryFilterStates: [DiscoverCategory: DiscoverFilterState] = [:]
@@ -47,6 +48,9 @@ class DiscoverViewModelS: ObservableObject {
         }
         viewModel.isInitialLoading.observeAsync(on: self) { owner, loading in
             owner.isInitialLoading = loading.boolValue
+        }
+        viewModel.isDiscoverConfigured.observeAsync(on: self) { owner, configured in
+            owner.isDiscoverConfigured = configured.boolValue
         }
         viewModel.searchShowBanners.observeAsync(on: self) { owner, show in
             owner.searchShowBanners = show.boolValue

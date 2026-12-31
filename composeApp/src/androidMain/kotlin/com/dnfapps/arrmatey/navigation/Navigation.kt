@@ -474,6 +474,8 @@ fun Navigator<SettingsScreen>.toUserInterface() = navigateTo(SettingsScreen.User
 
 fun Navigator<SettingsScreen>.toIntegrations() = navigateTo(SettingsScreen.Integrations)
 
+fun Navigator<SettingsScreen>.toTmdb() = navigateTo(SettingsScreen.Tmdb)
+
 fun Navigator<SettingsScreen>.toConfigureMediaServer(serverType: MediaServerType) {
     if (backStack.lastOrNull() != SettingsScreen.Integrations) {
         navigateTo(SettingsScreen.Integrations)

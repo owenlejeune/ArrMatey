@@ -18,6 +18,8 @@ import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.model.AppColor
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
+import com.dnfapps.arrmatey.utils.getSystemLanguageTag
+import com.dnfapps.arrmatey.utils.getSystemRegionCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -47,6 +49,9 @@ interface PreferencesStore {
     val combineSeerrArrMedia: Flow<Boolean>
     val bazarrDetailsIntegration: Flow<Boolean>
     val tracearrDetailsIntegration: Flow<Boolean>
+    val tmdbApiKey: Flow<String?>
+    val tmdbRegion: Flow<String>
+    val tmdbLanguage: Flow<String>
 
     val isFirstLaunch: Flow<Boolean>
     val shouldShowReleaseNotes: Flow<Boolean>
@@ -116,6 +121,12 @@ interface PreferencesStore {
     fun toggleTracearrDetailsIntegration()
 
     fun setTracearrDetailsIntegration(value: Boolean)
+
+    fun setTmdbApiKey(apiKey: String?)
+
+    fun setTmdbRegion(regionCode: String)
+
+    fun setTmdbLanguage(languageCode: String)
 
     fun resetTabPreferences()
 
@@ -284,6 +295,21 @@ class DefaultPreferencesStore(
     override val tracearrDetailsIntegration: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferenceKeys.TRACEARR_DETAILS_INTEGRATION] ?: PreferenceDefaults.TRACEARR_DETAILS_INTEGRATION
+        }
+
+    override val tmdbApiKey: Flow<String?> =
+        dataStore.data.map { preferences ->
+            preferences[PreferenceKeys.TMDB_API_KEY]
+        }
+
+    override val tmdbRegion: Flow<String> =
+        dataStore.data.map { preferences ->
+            preferences[PreferenceKeys.TMDB_REGION] ?: getSystemRegionCode()
+        }
+
+    override val tmdbLanguage: Flow<String> =
+        dataStore.data.map { preferences ->
+            preferences[PreferenceKeys.TMDB_LANGUAGE] ?: getSystemLanguageTag()
         }
 
     private val calendarViewMode: Flow<CalendarViewMode> =
@@ -501,6 +527,42 @@ class DefaultPreferencesStore(
     override fun setTracearrDetailsIntegration(value: Boolean) {
         scope.launch {
             dataStore.edit { it[PreferenceKeys.TRACEARR_DETAILS_INTEGRATION] = value }
+        }
+    }
+
+    override fun setTmdbApiKey(apiKey: String?) {
+        scope.launch {
+            dataStore.edit { preferences ->
+                if (apiKey.isNullOrBlank()) {
+                    preferences.remove(PreferenceKeys.TMDB_API_KEY)
+                } else {
+                    preferences[PreferenceKeys.TMDB_API_KEY] = apiKey.trim()
+                }
+            }
+        }
+    }
+
+    override fun setTmdbRegion(regionCode: String) {
+        scope.launch {
+            dataStore.edit { preferences ->
+                if (regionCode.isBlank()) {
+                    preferences.remove(PreferenceKeys.TMDB_REGION)
+                } else {
+                    preferences[PreferenceKeys.TMDB_REGION] = regionCode.uppercase().trim()
+                }
+            }
+        }
+    }
+
+    override fun setTmdbLanguage(languageCode: String) {
+        scope.launch {
+            dataStore.edit { preferences ->
+                if (languageCode.isBlank()) {
+                    preferences.remove(PreferenceKeys.TMDB_LANGUAGE)
+                } else {
+                    preferences[PreferenceKeys.TMDB_LANGUAGE] = languageCode.trim()
+                }
+            }
         }
     }
 
