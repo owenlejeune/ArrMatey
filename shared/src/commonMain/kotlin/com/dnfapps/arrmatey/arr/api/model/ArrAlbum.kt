@@ -2,6 +2,8 @@ package com.dnfapps.arrmatey.arr.api.model
 
 import com.dnfapps.arrmatey.arr.api.client.HasArrImages
 import com.dnfapps.arrmatey.instances.model.Instance
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -40,6 +42,10 @@ data class ArrAlbum(
 
     override val calendarId: Long
         get() = id
+
+    // Lidarr sends release dates as midnight UTC
+    val releaseYear: Int?
+        get() = releaseDate?.toLocalDateTime(TimeZone.UTC)?.year
 
     override fun getCalendarDates(): List<Instant> = listOfNotNull(releaseDate)
 
