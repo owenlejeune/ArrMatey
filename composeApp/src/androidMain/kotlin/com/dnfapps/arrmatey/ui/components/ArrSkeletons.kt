@@ -76,17 +76,12 @@ private fun SkeletonBlock(
  */
 @Composable
 fun DashboardSkeleton(
-    isCompact: Boolean,
+    columns: Int,
     modifier: Modifier = Modifier,
 ) {
     val pulseColor = rememberSkeletonTone()
     LazyVerticalStaggeredGrid(
-        columns =
-        if (isCompact) {
-            StaggeredGridCells.Fixed(1)
-        } else {
-            StaggeredGridCells.Adaptive(minSize = 360.dp)
-        },
+        columns = StaggeredGridCells.Fixed(columns),
         verticalItemSpacing = 16.dp,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(16.dp),
