@@ -1,9 +1,13 @@
 package com.dnfapps.arrmatey.arr.api.model
 
+import com.dnfapps.arrmatey.database.EncryptedString
+import com.dnfapps.arrmatey.instances.model.Instance
+import com.dnfapps.arrmatey.instances.model.InstanceType
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RadarrCreditTest {
@@ -75,5 +79,37 @@ class RadarrCreditTest {
         assertEquals(10943L, mapped.crew[0].id)
         assertEquals("Francis Lawrence", mapped.crew[0].name)
         assertEquals("Director", mapped.crew[0].job)
+    }
+
+    @Test
+    fun testRadarrCreditWithoutPersonTmdbIdOrUnresolvedLocalPath() {
+        val instance = Instance(
+            id = 1,
+            label = "Radarr",
+            url = "http://192.168.1.50:7878",
+            apiKey = EncryptedString("key"),
+            type = InstanceType.Radarr,
+            enabled = true,
+        )
+        val rawCredit = RadarrCredit(
+            id = 326574L,
+            personName = "Local Actor",
+            personTmdbId = null,
+            type = "cast",
+            character = "Lead",
+            images = listOf(ArrImage(coverType = CoverType.Headshot, url = "/MediaCoverProxy/headshot.jpg")),
+        )
+
+        // Unresolved hostless Radarr path should not leak as a broken TMDB URL
+        assertNull(rawCredit.headshotUrl)
+
+        // Rebuilding with instance URL resolves to full local HTTP URL
+        val rebuilt = rawCredit.withLocalImages(instance)
+        assertEquals("http://192.168.1.50:7878/MediaCoverProxy/headshot.jpg", rebuilt.headshotUrl)
+
+        // Missing personTmdbId maps to a negative ID so UI does not navigate to a bogus TMDB person ID
+        val mapped = listOf(rebuilt).toCredits()
+        assertEquals(-326574L, mapped.cast[0].id)
+        assertEquals("http://192.168.1.50:7878/MediaCoverProxy/headshot.jpg", mapped.cast[0].fullProfilePath)
     }
 }

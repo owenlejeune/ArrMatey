@@ -129,31 +129,20 @@ fun MovieCalendarItem(
                             color = contentColor,
                         )
 
-                        Row(
-                            modifier = Modifier.padding(vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (movie.inCinemasDate == date) {
-                                Text(
-                                    text = mokoString(MR.strings.in_cinemas),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = secondaryContentColor,
-                                )
-                            }
-                            if (movie.digitalReleaseDate == date) {
-                                Text(
-                                    text = mokoString(MR.strings.digital_release),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = secondaryContentColor,
-                                )
-                            }
-                            if (movie.physicalReleaseDate == date) {
-                                Text(
-                                    text = mokoString(MR.strings.physical_release),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = secondaryContentColor,
-                                )
+                        val releaseTypes = movie.releaseTypesOn(date)
+                        if (releaseTypes.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                releaseTypes.forEach { releaseType ->
+                                    Text(
+                                        text = mokoString(releaseType),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = secondaryContentColor,
+                                    )
+                                }
                             }
                         }
 

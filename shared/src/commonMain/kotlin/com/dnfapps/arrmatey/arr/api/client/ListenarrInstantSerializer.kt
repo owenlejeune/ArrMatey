@@ -1,21 +1,37 @@
 package com.dnfapps.arrmatey.arr.api.client
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.nullable
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlin.time.Instant
 
-private fun formatInstantString(string: String): String {
-    if (!string.contains("T")) {
-        return "${string}T00:00:00Z"
+internal fun formatInstantString(string: String): String {
+    val trimmed = string.trim()
+    val normalized =
+        if (!trimmed.contains('T', ignoreCase = true) && trimmed.contains(' ')) {
+            trimmed.replaceFirst(' ', 'T')
+        } else {
+            trimmed
+        }
+    if (!normalized.contains('T', ignoreCase = true)) {
+        return "${normalized}T00:00:00Z"
     }
-    val timePart = string.substringAfter("T")
-    if (!timePart.contains("Z") && !timePart.contains("+") && !timePart.contains("-")) {
-        return "${string}Z"
+    val tIndex = normalized.indexOf('T', ignoreCase = true)
+    val datePart = normalized.substring(0, tIndex)
+    val timePart = normalized.substring(tIndex + 1)
+    val normalizedIso = "${datePart}T$timePart"
+    if (!timePart.contains('Z', ignoreCase = true) && !timePart.contains('+') && !timePart.contains('-')) {
+        return "${normalizedIso}Z"
     }
-    return string
+    return if (normalizedIso.endsWith('z')) {
+        normalizedIso.dropLast(1) + "Z"
+    } else {
+        normalizedIso
+    }
 }
 
 object ListenarrInstantSerializer : KSerializer<Instant> {
@@ -35,10 +51,14 @@ object ListenarrInstantSerializer : KSerializer<Instant> {
     }
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 object ListenarrNullableInstantSerializer : KSerializer<Instant?> {
-    override val descriptor = PrimitiveSerialDescriptor("ListenarrNullableInstant", PrimitiveKind.STRING)
+    override val descriptor = ListenarrInstantSerializer.descriptor.nullable
 
     override fun deserialize(decoder: Decoder): Instant? {
+        if (!decoder.decodeNotNullMark()) {
+            return decoder.decodeNull()
+        }
         val string = decoder.decodeString()
         if (string.isBlank()) return null
 
@@ -54,6 +74,10 @@ object ListenarrNullableInstantSerializer : KSerializer<Instant?> {
         encoder: Encoder,
         value: Instant?,
     ) {
-        value?.let { encoder.encodeString(it.toString()) }
+        if (value != null) {
+            encoder.encodeString(value.toString())
+        } else {
+            encoder.encodeNull()
+        }
     }
 }

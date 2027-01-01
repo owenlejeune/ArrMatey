@@ -71,6 +71,8 @@ data class Episode(
 
     override fun getCalendarDates(): List<Instant> = listOfNotNull(airDateUtc ?: airDate?.atStartOfDayIn(TimeZone.UTC))
 
+    override fun getCalendarLocalDates(timeZone: TimeZone): List<LocalDate> = listOfNotNull(airDateUtc?.toLocalDateTime(timeZone)?.date ?: airDate)
+
     override val notificationScheduledTime: Instant?
         get() = airDateUtc
     override val notificationMessage: String

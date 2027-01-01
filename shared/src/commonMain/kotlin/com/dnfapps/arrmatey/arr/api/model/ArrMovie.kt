@@ -2,23 +2,29 @@ package com.dnfapps.arrmatey.arr.api.model
 
 import androidx.compose.ui.graphics.Color
 import com.dnfapps.arrmatey.arr.api.client.HasArrImages
+import com.dnfapps.arrmatey.arr.api.client.ListenarrNullableInstantSerializer
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR.strings
 import com.dnfapps.arrmatey.shared.digital_release
 import com.dnfapps.arrmatey.shared.in_cinemas
 import com.dnfapps.arrmatey.shared.physical_release
+import com.dnfapps.arrmatey.shared.release_date
 import com.dnfapps.arrmatey.ui.theme.ArrBlue
 import com.dnfapps.arrmatey.ui.theme.ArrGreen
 import com.dnfapps.arrmatey.ui.theme.ArrGrey
 import com.dnfapps.arrmatey.ui.theme.ArrOrange
 import com.dnfapps.arrmatey.ui.theme.ArrRed
+import com.dnfapps.arrmatey.utils.MokoStrings
+import com.dnfapps.arrmatey.utils.format
 import dev.icerock.moko.resources.StringResource
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -46,17 +52,22 @@ data class ArrMovie(
     override val tags: List<Int> = emptyList(),
     override val ratings: MovieRatings? = null,
     override val statistics: MovieStatistics? = null,
-    @Contextual override val added: Instant? = null,
+    @Serializable(with = ListenarrNullableInstantSerializer::class)
+    override val added: Instant? = null,
     val imdbId: String? = null,
     val tmdbId: Long,
     val originalTitle: String? = null,
     val secondaryYear: Int? = null,
     val secondaryYearSourceId: Int = 0,
     val sizeOnDisk: Long = 0,
-    @Contextual val inCinemas: Instant? = null,
-    @Contextual val physicalRelease: Instant? = null,
-    @Contextual val digitalRelease: Instant? = null,
-    @Contextual val releaseDate: Instant? = null,
+    @Serializable(with = ListenarrNullableInstantSerializer::class)
+    val inCinemas: Instant? = null,
+    @Serializable(with = ListenarrNullableInstantSerializer::class)
+    val physicalRelease: Instant? = null,
+    @Serializable(with = ListenarrNullableInstantSerializer::class)
+    val digitalRelease: Instant? = null,
+    @Serializable(with = ListenarrNullableInstantSerializer::class)
+    val releaseDate: Instant? = null,
     val physicalReleaseNote: String? = null,
     val website: String? = null,
     val remotePoster: String? = null,
@@ -86,24 +97,57 @@ data class ArrMovie(
     override val calendarId: Long
         get() = tmdbId
 
-    // Radarr sends release dates as midnight UTC
-    val inCinemasDate: LocalDate?
-        get() = inCinemas?.toLocalDateTime(TimeZone.UTC)?.date
+    // Radarr sends release dates as midnight UTC (e.g. "2026-11-30T00:00:00Z")
+    @Transient
+    val inCinemasDate: LocalDate? = inCinemas?.toUtcReleaseDate()
 
-    val physicalReleaseDate: LocalDate?
-        get() = physicalRelease?.toLocalDateTime(TimeZone.UTC)?.date
+    @Transient
+    val physicalReleaseDate: LocalDate? = physicalRelease?.toUtcReleaseDate()
 
-    val digitalReleaseDate: LocalDate?
-        get() = digitalRelease?.toLocalDateTime(TimeZone.UTC)?.date
+    @Transient
+    val digitalReleaseDate: LocalDate? = digitalRelease?.toUtcReleaseDate()
 
-    val movieReleaseDate: LocalDate?
-        get() = releaseDate?.toLocalDateTime(TimeZone.UTC)?.date
+    @Transient
+    val movieReleaseDate: LocalDate? = releaseDate?.toUtcReleaseDate()
 
-    val releaseYear: Int?
-        get() = (releaseDate ?: digitalRelease ?: physicalRelease ?: inCinemas)
-            ?.toLocalDateTime(TimeZone.UTC)?.year ?: year.takeIf { it > 0 }
+    @Transient
+    val releaseYear: Int? = (movieReleaseDate ?: digitalReleaseDate ?: physicalReleaseDate ?: inCinemasDate)?.year
+        ?: year.takeIf { it > 0 }
+
+    @Transient
+    val earliestReleaseYear: Int? = listOfNotNull(
+        inCinemasDate?.year,
+        digitalReleaseDate?.year,
+        physicalReleaseDate?.year,
+        movieReleaseDate?.year,
+        year.takeIf { it > 0 },
+        secondaryYear?.takeIf { it > 0 },
+    ).filter { it > 0 }.minOrNull()
 
     override fun getCalendarDates(): List<Instant> = listOfNotNull(digitalRelease, physicalRelease, inCinemas)
+
+    override fun getCalendarLocalDates(timeZone: TimeZone): List<LocalDate> = listOfNotNull(digitalReleaseDate, physicalReleaseDate, inCinemasDate).distinct()
+
+    fun releaseTypesOn(date: LocalDate): List<StringResource> = buildList {
+        if (inCinemasDate == date) add(strings.in_cinemas)
+        if (digitalReleaseDate == date) add(strings.digital_release)
+        if (physicalReleaseDate == date) add(strings.physical_release)
+    }
+
+    fun dashboardReleaseTypeOn(date: LocalDate): StringResource = when {
+        physicalReleaseDate == date -> strings.physical_release
+        digitalReleaseDate == date -> strings.digital_release
+        inCinemasDate == date -> strings.in_cinemas
+        else -> strings.release_date
+    }
+
+    fun formatPrimaryReleaseDate(mokoStrings: MokoStrings): String? = digitalReleaseDate?.format("MMM d, yyyy")?.let { "${mokoStrings.getString(strings.digital_release)}: $it" }
+        ?: physicalReleaseDate?.format("MMM d, yyyy")?.let { "${mokoStrings.getString(strings.physical_release)}: $it" }
+        ?: inCinemasDate?.format("MMM d, yyyy")?.let { "${mokoStrings.getString(strings.in_cinemas)}: $it" }
+        ?: movieReleaseDate?.format("MMMM d, yyyy")
+        ?: year.takeIf { it > 0 }?.toString()
+
+    fun formatPrimaryReleaseDate(): String? = formatPrimaryReleaseDate(MokoStrings())
 
     override val notificationScheduledTime: Instant?
         get() = closestFutureRelease?.second
@@ -176,16 +220,20 @@ data class ArrMovie(
     override val isWanted: Boolean
         get() = monitored && movieFile == null
 
+    fun closestFutureRelease(
+        now: Instant = Clock.System.now(),
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Pair<StringResource, Instant>? = listOfNotNull(
+        inCinemasDate?.let { strings.in_cinemas to it },
+        digitalReleaseDate?.let { strings.digital_release to it },
+        physicalReleaseDate?.let { strings.physical_release to it },
+    ).map { (resource, date) ->
+        resource to LocalDateTime(date.year, date.month, date.day, 9, 0).toInstant(timeZone)
+    }.filter { it.second > now }
+        .minByOrNull { it.second }
+
     val closestFutureRelease: Pair<StringResource, Instant>?
-        get() {
-            val now = Clock.System.now()
-            return listOfNotNull(
-                inCinemas?.let { strings.in_cinemas to it },
-                digitalRelease?.let { strings.digital_release to it },
-                physicalRelease?.let { strings.physical_release to it },
-            ).filter { it.second > now }
-                .minByOrNull { it.second }
-        }
+        get() = closestFutureRelease()
 
     fun copyForCreation(
         monitored: Boolean,
@@ -222,3 +270,5 @@ data class ArrMovie(
         currentRootFolderPath: String?,
     ): ArrMedia = copy(rootFolderPath = rootFolderPath)
 }
+
+private fun Instant.toUtcReleaseDate(): LocalDate? = toLocalDateTime(TimeZone.UTC).date.takeIf { it.year > 1 }

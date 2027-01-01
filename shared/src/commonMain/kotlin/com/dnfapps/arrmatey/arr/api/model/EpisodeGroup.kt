@@ -1,5 +1,7 @@
 package com.dnfapps.arrmatey.arr.api.model
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
@@ -18,6 +20,8 @@ data class EpisodeGroup(
         get() = first.calendarId
 
     override fun getCalendarDates(): List<Instant> = first.getCalendarDates()
+
+    override fun getCalendarLocalDates(timeZone: TimeZone): List<LocalDate> = first.getCalendarLocalDates(timeZone)
 
     override val notificationScheduledTime: Instant?
         get() = first.notificationScheduledTime

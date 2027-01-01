@@ -17,6 +17,8 @@ import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.is24Hour
 import kotlinx.datetime.LocalDate
 
+fun ArrMedia.getUpcomingDateString(): String? = getUpcomingDateString(seerrNextAirDate = null)
+
 fun ArrMedia.getUpcomingDateString(
     seerrNextAirDate: LocalDate? = null,
     mokoStrings: MokoStrings = MokoStrings(),

@@ -184,10 +184,10 @@ class GetLibraryUseCase(
                             "secondaryYear" -> (item as? ArrMovie)?.secondaryYear
                             "studio" -> (item as? ArrMovie)?.studio
                             "hasFile" -> (item as? ArrMovie)?.hasFile
-                            "inCinemas" -> (item as? ArrMovie)?.inCinemas
-                            "physicalRelease" -> (item as? ArrMovie)?.physicalRelease
-                            "digitalRelease" -> (item as? ArrMovie)?.digitalRelease
-                            "releaseDate" -> (item as? ArrMovie)?.releaseDate
+                            "inCinemas" -> (item as? ArrMovie)?.inCinemasDate
+                            "physicalRelease" -> (item as? ArrMovie)?.physicalReleaseDate
+                            "digitalRelease" -> (item as? ArrMovie)?.digitalReleaseDate
+                            "releaseDate" -> (item as? ArrMovie)?.movieReleaseDate
                             "seriesType" -> (item as? ArrSeries)?.seriesType?.name?.lowercase()
                             "network" -> (item as? ArrSeries)?.network
                             "ended" -> (item as? ArrSeries)?.ended

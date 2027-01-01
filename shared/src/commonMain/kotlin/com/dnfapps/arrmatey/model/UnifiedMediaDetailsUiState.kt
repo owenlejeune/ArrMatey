@@ -15,9 +15,7 @@ import com.dnfapps.arrmatey.arr.api.model.HistoryItem
 import com.dnfapps.arrmatey.arr.api.model.LidarrTrack
 import com.dnfapps.arrmatey.arr.api.model.LidarrTrackFile
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
-import com.dnfapps.arrmatey.arr.api.model.RadarrCredit
 import com.dnfapps.arrmatey.arr.api.model.RatingItem
-import com.dnfapps.arrmatey.arr.api.model.toCredits
 import com.dnfapps.arrmatey.arr.api.model.toRatingItems
 import com.dnfapps.arrmatey.bazarr.state.BazarrDetails
 import com.dnfapps.arrmatey.extensions.formatMinutesAsRuntime
@@ -95,15 +93,13 @@ sealed interface UnifiedMediaDetailsUiState {
         val tmdbTaglineFallback: String? = null,
         val tmdbPosterPathFallback: String? = null,
         val tmdbBackdropPathFallback: String? = null,
-        val radarrCredits: List<RadarrCredit> = emptyList(),
+        val arrCredits: Credits? = null,
         val isPersonDetailsAvailable: Boolean = true,
     ) : UnifiedMediaDetailsUiState {
         val credits: Credits?
-            get() = if (radarrCredits.isNotEmpty()) {
-                radarrCredits.toCredits()
-            } else {
-                seerrMedia?.credits ?: tmdbCredits
-            }
+            get() = arrCredits?.takeIf { it.isNotEmpty }
+                ?: seerrMedia?.credits?.takeIf { it.isNotEmpty }
+                ?: tmdbCredits?.takeIf { it.isNotEmpty }
 
         val missingInstances: List<Instance>
             get() = instancePresences.filter { !it.isPresent }.map { it.instance }
@@ -241,7 +237,10 @@ sealed interface UnifiedMediaDetailsUiState {
             }
 
         val year: String?
-            get() = seerrMedia?.displayDate?.format("yyyy") ?: arrMedia?.year?.toString() ?: mediaServerItem?.year?.toString()
+            get() = seerrMedia?.displayDate?.format("yyyy")
+                ?: (arrMedia as? ArrMovie)?.releaseYear?.toString()
+                ?: arrMedia?.year?.takeIf { it > 0 }?.toString()
+                ?: mediaServerItem?.year?.toString()
 
         val runtimeString: String?
             get() = (seerrMedia as? MovieDetails)?.runtime?.formatMinutesAsRuntime()

@@ -57,7 +57,7 @@ struct MediaPreviewScreen: View {
                     .frame(height: 400)
 
                 VStack(alignment: .leading, spacing: 12) {
-                    if let airingString = makeAiringString(for: currentMedia) {
+                    if let airingString = currentMedia.getUpcomingDateString() {
                         Text(airingString)
                             .font(.system(size: 20, weight: .medium))
                             .foregroundColor(.themePrimary)
@@ -197,25 +197,4 @@ struct MediaPreviewScreen: View {
         default: EmptyView()
         }
     }
-
-    private func makeAiringString(for item: ArrMedia) -> String? {
-        switch item {
-        case let series as ArrSeries:
-            if series.status == .continuing {
-                if let airing = series.nextAiring?.format(pattern: "HH:mm MMMM d, yyyy") {
-                    return "\(MR.strings().airing_next.localized()) \(airing)"
-                } else {
-                    return MR.strings().continuing_unknown.localized()
-                }
-            } else { return nil }
-        case let movie as ArrMovie:
-            if let inCinemas = movie.inCinemasDate?.format(pattern: "MMMM d, yyyy"), movie.digitalReleaseDate == nil, movie.physicalReleaseDate == nil {
-                return "\(MR.strings().in_cinemas.localized()) \(inCinemas)"
-            } else {
-                return nil
-            }
-        default: return nil
-        }
-    }
-
 }

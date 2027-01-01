@@ -3,6 +3,8 @@ package com.dnfapps.arrmatey.model
 import com.dnfapps.arrmatey.arr.api.model.Audiobook
 import com.dnfapps.arrmatey.arr.api.model.MockMedia
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.seerr.api.model.CastMember
+import com.dnfapps.arrmatey.seerr.api.model.Credits
 import com.dnfapps.arrmatey.seerr.api.model.Season
 import com.dnfapps.arrmatey.seerr.api.model.Video
 import com.dnfapps.arrmatey.shared.MR
@@ -146,5 +148,23 @@ class UnifiedMediaDetailsUiStateTest {
         assertEquals(1, stateWithTmdb.ratings.size)
         assertEquals(MR.images.tmdb_primary_short, stateWithTmdb.ratings.first().icon)
         assertEquals("84%", stateWithTmdb.ratings.first().score)
+    }
+
+    @Test
+    fun testCreditsPrecedenceAndEmptyFallback() {
+        val arrCredits = Credits(cast = listOf(CastMember(id = 1, name = "Radarr Cast")))
+        val tmdbCredits = Credits(cast = listOf(CastMember(id = 2, name = "TMDB Cast")))
+
+        val withArr = UnifiedMediaDetailsUiState.Success(
+            arrCredits = arrCredits,
+            tmdbCredits = tmdbCredits,
+        )
+        assertEquals("Radarr Cast", withArr.credits?.cast?.first()?.name)
+
+        val withEmptyArr = UnifiedMediaDetailsUiState.Success(
+            arrCredits = Credits(),
+            tmdbCredits = tmdbCredits,
+        )
+        assertEquals("TMDB Cast", withEmptyArr.credits?.cast?.first()?.name)
     }
 }

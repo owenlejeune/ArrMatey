@@ -1,6 +1,7 @@
 package com.dnfapps.arrmatey.arr.usecase
 
 import com.dnfapps.arrmatey.arr.api.model.ArrMedia
+import com.dnfapps.arrmatey.arr.api.model.toCredits
 import com.dnfapps.arrmatey.arr.state.MediaDetailsUiState
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.ArrInstanceRepository
@@ -103,26 +104,26 @@ class GetMediaDetailsUseCase(
         repository: ArrInstanceRepository,
         movieId: Long,
         movie: ArrMedia,
-    ): Flow<MediaDetailsUiState> = flow {
-        coroutineScope {
-            launch { runCatching { repository.getMovieExtraFiles(movieId) } }
-            launch { runCatching { repository.getMovieCredits(movieId) } }
-        }
+    ): Flow<MediaDetailsUiState> = channelFlow {
+        launch { repository.getMovieExtraFiles(movieId) }
+        launch { repository.getMovieCredits(movieId) }
 
         combine(
-            repository.movieExtraFiles,
-            repository.movieCredits,
-        ) { extraFilesMap, creditsMap ->
-            val extraFiles = extraFilesMap[movieId] ?: emptyList()
-            val radarrCredits = creditsMap[movieId] ?: emptyList()
+            repository.movieExtraFiles
+                .map { it[movieId] ?: emptyList() }
+                .distinctUntilChanged(),
+            repository.movieCredits
+                .map { creditsMap -> creditsMap[movieId]?.toCredits()?.takeIf { it.isNotEmpty } }
+                .distinctUntilChanged(),
+        ) { extraFiles, credits ->
             MediaDetailsUiState.Success(
                 item = movie,
                 extraFiles = extraFiles,
-                radarrCredits = radarrCredits,
+                credits = credits,
             )
         }.distinctUntilChanged()
             .collect { state ->
-                emit(state)
+                send(state)
             }
     }
 

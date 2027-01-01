@@ -15,6 +15,7 @@ import platform.Foundation.NSTimeZone
 import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.timeIntervalSince1970
+import platform.Foundation.timeZoneForSecondsFromGMT
 import platform.Foundation.timeZoneWithName
 import kotlin.time.Instant
 
@@ -45,8 +46,8 @@ actual fun LocalDate.format(pattern: String): String {
     val date = NSDate.dateWithTimeIntervalSince1970(toEpochDays().toDouble() * 86_400)
     val formatter =
         NSDateFormatter().apply {
-            timeZone = NSTimeZone.timeZoneWithName("GMT", null)!!
-            dateStyle = NSDateFormatterMediumStyle
+            timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+            locale = NSLocale.currentLocale
             dateFormat = pattern
         }
     return formatter.stringFromDate(date)

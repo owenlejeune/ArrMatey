@@ -12,6 +12,7 @@ import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 class RadarrRepository(
     instance: Instance,
@@ -30,17 +31,13 @@ class RadarrRepository(
     override suspend fun getMovieExtraFiles(movieId: Long): NetworkResult<List<ExtraFile>> = radarrClient
         .getMovieExtraFile(movieId)
         .onSuccess { files ->
-            val currentMap = _movieExtraFiles.value.toMutableMap()
-            currentMap[movieId] = files
-            _movieExtraFiles.value = currentMap
+            _movieExtraFiles.update { it + (movieId to files) }
         }
 
     override suspend fun getMovieCredits(movieId: Long): NetworkResult<List<RadarrCredit>> = radarrClient
         .getCredits(movieId)
         .onSuccess { credits ->
-            val currentMap = _movieCredits.value.toMutableMap()
-            currentMap[movieId] = credits
-            _movieCredits.value = currentMap
+            _movieCredits.update { it + (movieId to credits) }
         }
 
     override suspend fun deleteMovieFile(movieFileId: Long): NetworkResult<Unit> = radarrClient.deleteMovieFile(movieFileId)

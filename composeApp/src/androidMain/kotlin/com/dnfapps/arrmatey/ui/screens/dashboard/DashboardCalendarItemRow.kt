@@ -70,16 +70,7 @@ fun DashboardCalendarItemRow(
                     }
                 }
                 is ArrAlbum -> item.title ?: ""
-                is ArrMovie -> {
-                    val label =
-                        when {
-                            item.physicalReleaseDate == dashboardItem.date -> mokoString(MR.strings.physical_release)
-                            item.digitalReleaseDate == dashboardItem.date -> mokoString(MR.strings.digital_release)
-                            item.inCinemasDate == dashboardItem.date -> mokoString(MR.strings.in_cinemas)
-                            else -> mokoString(MR.strings.release_date)
-                        }
-                    label
-                }
+                is ArrMovie -> mokoString(item.dashboardReleaseTypeOn(dashboardItem.date))
                 else -> ""
             }
 

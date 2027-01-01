@@ -19,8 +19,12 @@ struct OverviewTabContentView: View {
                 ItemDescriptionCard(overview: success.overview)
             }
 
-            if let credits = success.seerrMedia?.credits ?? success.tmdbCredits {
-                creditsSection(credits)
+            if let credits = success.credits {
+                SeerrCreditsSection(
+                    credits: credits,
+                    isPersonDetailsAvailable: success.isPersonDetailsAvailable,
+                    onPersonClick: onPersonClick
+                )
             }
 
             if !viewModel.recommendationsState.items.isEmpty || viewModel.recommendationsState.isLoading {
@@ -73,48 +77,6 @@ struct OverviewTabContentView: View {
             }
 
             unifiedInfoArea(success)
-        }
-    }
-
-    @ViewBuilder
-    private func creditsSection(_ credits: Credits) -> some View {
-        let cast = credits.groupedCast
-        let crew = credits.groupedCrew
-
-        VStack(alignment: .leading, spacing: 12) {
-            if !cast.isEmpty {
-                Text(MR.strings().cast.localized())
-                    .font(.title3.bold())
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(cast.prefix(20), id: \.id) { member in
-                            CastMemberView(member: member) { personId in
-                                onPersonClick(personId)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.horizontal, -20)
-            }
-
-            if !crew.isEmpty {
-                Text(MR.strings().crew.localized())
-                    .font(.title3.bold())
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(crew.prefix(20), id: \.id) { member in
-                            CrewMemberView(member: member) { personId in
-                                onPersonClick(personId)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.horizontal, -20)
-            }
         }
     }
 

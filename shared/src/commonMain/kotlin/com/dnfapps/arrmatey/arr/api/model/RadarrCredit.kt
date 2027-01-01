@@ -2,8 +2,8 @@ package com.dnfapps.arrmatey.arr.api.model
 
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.seerr.api.model.CastMember
-import com.dnfapps.arrmatey.seerr.api.model.CrewMember
 import com.dnfapps.arrmatey.seerr.api.model.Credits
+import com.dnfapps.arrmatey.seerr.api.model.CrewMember
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -29,37 +29,47 @@ data class RadarrCredit(
     val isCrew: Boolean get() = type.equals("crew", ignoreCase = true)
 
     val headshotUrl: String?
-        get() = images.firstOrNull { it.coverType == CoverType.Headshot }?.let { it.remoteUrl ?: it.url }
-            ?: images.firstOrNull()?.let { it.remoteUrl ?: it.url }
+        get() = images.firstOrNull { it.coverType == CoverType.Headshot }?.resolvedHttpUrl()
+            ?: images.firstOrNull()?.resolvedHttpUrl()
+}
+
+private fun ArrImage.resolvedHttpUrl(): String? = (remoteUrl ?: url)?.takeIf {
+    it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)
 }
 
 fun List<RadarrCredit>.toCredits(): Credits {
-    val castMembers =
-        filter { it.isCast }
-            .sortedBy { it.order }
-            .map { credit ->
-                CastMember(
-                    id = credit.personTmdbId ?: credit.id,
-                    character = credit.character ?: "",
-                    creditId = credit.creditTmdbId ?: "",
-                    name = credit.personName ?: "",
-                    order = credit.order,
-                    profilePath = credit.headshotUrl,
+    if (isEmpty()) return Credits()
+    val sorted = sortedBy { it.order }
+    val castMembers = ArrayList<CastMember>()
+    val crewMembers = ArrayList<CrewMember>()
+    sorted.forEachIndexed { index, credit ->
+        val resolvedId = credit.personTmdbId?.takeIf { it > 0 }
+            ?: -(credit.id.takeIf { it > 0 } ?: (index + 1L))
+        when {
+            credit.isCast ->
+                castMembers.add(
+                    CastMember(
+                        id = resolvedId,
+                        character = credit.character.orEmpty(),
+                        creditId = credit.creditTmdbId.orEmpty(),
+                        name = credit.personName.orEmpty(),
+                        order = credit.order,
+                        profilePath = credit.headshotUrl,
+                    ),
                 )
-            }
-    val crewMembers =
-        filter { it.isCrew }
-            .sortedBy { it.order }
-            .map { credit ->
-                CrewMember(
-                    id = credit.personTmdbId ?: credit.id,
-                    job = credit.job ?: "",
-                    department = credit.department ?: "",
-                    creditId = credit.creditTmdbId ?: "",
-                    name = credit.personName ?: "",
-                    profilePath = credit.headshotUrl,
+            credit.isCrew ->
+                crewMembers.add(
+                    CrewMember(
+                        id = resolvedId,
+                        job = credit.job.orEmpty(),
+                        department = credit.department.orEmpty(),
+                        creditId = credit.creditTmdbId.orEmpty(),
+                        name = credit.personName.orEmpty(),
+                        profilePath = credit.headshotUrl,
+                    ),
                 )
-            }
+        }
+    }
     return Credits(
         cast = castMembers,
         crew = crewMembers,

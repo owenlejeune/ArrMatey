@@ -13,28 +13,7 @@ struct MovieDetailsView: View {
     let isActive: Bool
 
     private var releaseDateString: String? {
-        if let digital = item.digitalReleaseDate {
-            return "\(MR.strings().digital_release.localized()): \(digital.format(pattern: "MMM d, yyyy"))"
-        }
-        if let physical = item.physicalReleaseDate {
-            return "\(MR.strings().physical_release.localized()): \(physical.format(pattern: "MMM d, yyyy"))"
-        }
-        if let inCinemas = item.inCinemasDate {
-            return "\(MR.strings().in_cinemas.localized()): \(inCinemas.format(pattern: "MMM d, yyyy"))"
-        }
-        if let releaseDate = item.movieReleaseDate {
-            return releaseDate.format(pattern: "MMMM d, yyyy")
-        }
-        let year = item.year.intValue
-        guard year > 0 else { return nil }
-        return String(year)
-    }
-
-    private func formatDate(_ instant: KotlinInstant, format: String) -> String {
-        let date = Date(timeIntervalSince1970: TimeInterval(instant.epochSeconds))
-        let formatter = DateFormatter()
-        formatter.dateFormat = format
-        return formatter.string(from: date)
+        item.formatPrimaryReleaseDate()
     }
 
     private var runtimeString: String? {
