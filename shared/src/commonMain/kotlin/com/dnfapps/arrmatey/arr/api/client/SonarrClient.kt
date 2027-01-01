@@ -70,6 +70,20 @@ private data class SeriesMonitorPayload(
     val monitored: Boolean,
 )
 
+@Serializable
+private data class SonarrV5SearchInfo(
+    val seriesId: Int? = null,
+    val seasonNumber: Int? = null,
+    val episodeId: Long? = null,
+)
+
+@Serializable
+private data class SonarrV5ReleaseGrabPayload(
+    val guid: String,
+    val indexerId: Int,
+    val searchInfo: SonarrV5SearchInfo? = null,
+)
+
 class SonarrClient(
     override val instance: Instance,
     httpClient: HttpClient,
@@ -225,6 +239,23 @@ class SonarrClient(
 
     override suspend fun downloadRelease(payload: DownloadReleasePayload): NetworkResult<Any> {
         ensureApiVersionDetermined()
+        if (isV5 && payload is DownloadReleasePayload.Series) {
+            val searchInfo =
+                SonarrV5SearchInfo(
+                    seriesId = payload.seriesId,
+                    seasonNumber = payload.seasonNumber,
+                    episodeId = payload.episodeId,
+                ).takeIf { it.seriesId != null || it.seasonNumber != null || it.episodeId != null }
+            return post(
+                endpoint = "release",
+                body =
+                SonarrV5ReleaseGrabPayload(
+                    guid = payload.guid,
+                    indexerId = payload.indexerId,
+                    searchInfo = searchInfo,
+                ),
+            )
+        }
         return super.downloadRelease(payload)
     }
 
@@ -502,7 +533,26 @@ class SonarrClient(
                     params.seasonNumber?.let { put("seasonNumber", it) }
                 }
 
-        return get("release", paramsMap)
+        return get<List<SeriesRelease>>("release", paramsMap).map { releases ->
+            releases.map { release ->
+                val resolvedEpisodeId = release.episodeId ?: params.episodeId
+                val resolvedEpisodeIds =
+                    release.episodeIds.ifEmpty {
+                        listOfNotNull(resolvedEpisodeId)
+                    }
+                val resolvedSeasonNumber =
+                    release.mappedSeasonNumber
+                        ?: release.seasonNumber.takeIf { it != 0 }
+                        ?: params.seasonNumber
+                        ?: release.seasonNumber
+                release.copy(
+                    seriesId = release.seriesId ?: params.seriesId?.toInt(),
+                    seasonNumber = resolvedSeasonNumber,
+                    episodeId = resolvedEpisodeId,
+                    episodeIds = resolvedEpisodeIds,
+                )
+            }
+        }
     }
 
     override suspend fun setMonitorStatus(

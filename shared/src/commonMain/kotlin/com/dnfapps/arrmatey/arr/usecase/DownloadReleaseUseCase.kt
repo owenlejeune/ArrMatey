@@ -48,7 +48,7 @@ class DownloadReleaseUseCase(
         guid = release.guid,
         indexerId = release.indexerId,
         seriesId = release.seriesId,
-        seasonNumber = release.seasonNumber,
+        seasonNumber = release.mappedSeasonNumber ?: release.seasonNumber.takeIf { it > 0 || release.seriesId != null },
         episodeId = release.episodeId,
     )
 

@@ -67,7 +67,7 @@ sealed interface ArrRelease {
         get() =
             when {
                 protocol == ReleaseProtocol.Usenet || protocol == ReleaseProtocol.Soulseek -> ArrGreen
-                rejections.any { it.contains("Not enough seeders") } -> ArrRed
+                rejections.any { it.contains("Not enough seeders", ignoreCase = true) || it.equals("minimumSeeders", ignoreCase = true) } -> ArrRed
                 seeders >= 50 -> ArrGreen
                 seeders >= 10 -> ArrBlue
                 seeders >= 1 -> ArrOrange
@@ -78,7 +78,7 @@ sealed interface ArrRelease {
         get() =
             when {
                 protocol == ReleaseProtocol.Usenet || protocol == ReleaseProtocol.Soulseek -> "#01b801"
-                rejections.any { it.contains("Not enough seeders") } -> "#ff3e3e"
+                rejections.any { it.contains("Not enough seeders", ignoreCase = true) || it.equals("minimumSeeders", ignoreCase = true) } -> "#ff3e3e"
                 seeders >= 50 -> "#01b801"
                 seeders >= 10 -> "#00b2ff"
                 seeders >= 1 -> "#FFA505"
@@ -88,6 +88,7 @@ sealed interface ArrRelease {
 
 enum class ReleaseProtocol {
     @SerialName("usenet")
+    @JsonNames("Usenet", "UsenetDownloadProtocol")
     Usenet,
 
     @JsonNames("torrent", "TorrentDownloadProtocol")
@@ -97,6 +98,7 @@ enum class ReleaseProtocol {
     Soulseek,
 
     @SerialName("unknown")
+    @JsonNames("Unknown")
     Unknown,
 }
 

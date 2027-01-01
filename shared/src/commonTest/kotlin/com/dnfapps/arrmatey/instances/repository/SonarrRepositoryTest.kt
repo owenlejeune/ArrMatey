@@ -4,7 +4,10 @@ import com.dnfapps.arrmatey.arr.api.client.ListenarrInstantSerializer
 import com.dnfapps.arrmatey.arr.api.client.SonarrApiVersion
 import com.dnfapps.arrmatey.arr.api.client.SonarrClient
 import com.dnfapps.arrmatey.arr.api.model.CoverType
+import com.dnfapps.arrmatey.arr.api.model.DownloadReleasePayload
 import com.dnfapps.arrmatey.arr.api.model.Language
+import com.dnfapps.arrmatey.arr.api.model.ReleaseParams
+import com.dnfapps.arrmatey.arr.api.model.ReleaseProtocol
 import com.dnfapps.arrmatey.arr.api.model.SeriesMonitorType
 import com.dnfapps.arrmatey.arr.api.model.SeriesRelease
 import com.dnfapps.arrmatey.arr.api.model.SeriesType
@@ -909,5 +912,273 @@ class SonarrRepositoryTest {
             "http://localhost:8989/api/v5/mediacover/42/poster.jpg?lastWrite=9",
             record.getPoster()?.remoteUrl,
         )
+    }
+
+    @Test
+    fun testV5GetReleasesDeserializesNestedSchemaAndEnrichesSearchContext() = runTest {
+        val requests = mutableListOf<Url>()
+        val v5ReleasesJson = """
+        [
+            {
+                "id": 0,
+                "parsedInfo": {
+                    "quality": {
+                        "quality": {"id": 3, "name": "WEBDL-1080p", "source": "web", "resolution": 1080},
+                        "revision": {"version": 1, "real": 0, "isRepack": false}
+                    },
+                    "releaseGroup": "NTb",
+                    "releaseHash": "abc123hash",
+                    "fullSeason": false,
+                    "seasonNumbers": [2],
+                    "airDate": null,
+                    "seriesTitle": "Severance",
+                    "episodeNumbers": [4],
+                    "absoluteEpisodeNumbers": [],
+                    "isDaily": false,
+                    "isAbsoluteNumbering": false,
+                    "isPossibleSpecialEpisode": false,
+                    "special": false
+                },
+                "release": {
+                    "guid": "https://indexer.example/download/111",
+                    "age": 3,
+                    "ageHours": 72.5,
+                    "ageMinutes": 4350.0,
+                    "size": 3221225472,
+                    "indexerId": 7,
+                    "indexer": "Nebulance",
+                    "title": "Severance.S02E04.1080p.ATVP.WEB-DL.DDP5.1.Atmos.H.264-NTb",
+                    "tvdbId": 371980,
+                    "tvRageId": 0,
+                    "imdbId": "tt11280740",
+                    "tmdbId": 95396,
+                    "publishDate": "2026-12-28T08:00:00Z",
+                    "commentUrl": "https://indexer.example/details/111#comments",
+                    "downloadUrl": "https://indexer.example/download/111",
+                    "infoUrl": "https://indexer.example/details/111",
+                    "magnetUrl": null,
+                    "infoHash": "deadbeef111",
+                    "seeders": 84,
+                    "leechers": 5,
+                    "protocol": "torrent",
+                    "indexerFlags": 1
+                },
+                "decision": {
+                    "approved": true,
+                    "temporarilyRejected": false,
+                    "rejected": false,
+                    "rejections": []
+                },
+                "history": {
+                    "grabbed": null,
+                    "failed": null
+                },
+                "qualityWeight": 801,
+                "languages": [{"id": 1, "name": "English"}],
+                "mappedSeasonNumber": 2,
+                "mappedEpisodeNumbers": [4],
+                "mappedAbsoluteEpisodeNumbers": [],
+                "mappedSeriesId": 42,
+                "mappedEpisodeInfo": [
+                    {
+                        "id": 704,
+                        "seasonNumber": 2,
+                        "episodeNumber": 4,
+                        "absoluteEpisodeNumber": null,
+                        "title": "Woe's Hollow"
+                    }
+                ],
+                "episodeRequested": true,
+                "downloadAllowed": true,
+                "releaseWeight": 0,
+                "customFormats": [
+                    {"id": 10, "name": "ATVP", "includeCustomFormatWhenRenaming": false, "specifications": []}
+                ],
+                "customFormatScore": 75,
+                "sceneMapping": null
+            },
+            {
+                "id": 1,
+                "parsedInfo": {
+                    "quality": {
+                        "quality": {"id": 4, "name": "HDTV-720p", "source": "television", "resolution": 720},
+                        "revision": {"version": 1, "real": 0, "isRepack": false}
+                    },
+                    "releaseGroup": "LOL",
+                    "releaseHash": "",
+                    "fullSeason": true,
+                    "seasonNumbers": [2],
+                    "airDate": "",
+                    "seriesTitle": "Severance",
+                    "episodeNumbers": [],
+                    "absoluteEpisodeNumbers": [],
+                    "isDaily": false,
+                    "isAbsoluteNumbering": false,
+                    "isPossibleSpecialEpisode": false,
+                    "special": false
+                },
+                "release": {
+                    "guid": "https://usenet.example/nzb/222",
+                    "age": 10,
+                    "ageHours": 240.0,
+                    "ageMinutes": 14400.0,
+                    "size": 10737418240,
+                    "indexerId": 3,
+                    "indexer": "NZBGeek",
+                    "title": "Severance.S02.720p.HDTV.x264-LOL",
+                    "tvdbId": 0,
+                    "tvRageId": 0,
+                    "imdbId": null,
+                    "tmdbId": 0,
+                    "publishDate": "2026-12-21T00:00:00Z",
+                    "commentUrl": null,
+                    "downloadUrl": "https://usenet.example/nzb/222",
+                    "infoUrl": "https://usenet.example/details/222",
+                    "magnetUrl": null,
+                    "infoHash": null,
+                    "seeders": null,
+                    "leechers": null,
+                    "protocol": "usenet",
+                    "indexerFlags": 0
+                },
+                "decision": {
+                    "approved": false,
+                    "temporarilyRejected": false,
+                    "rejected": true,
+                    "rejections": [
+                        {
+                            "message": "HDTV-720p is not wanted in profile",
+                            "reason": "qualityNotWanted",
+                            "type": "permanent"
+                        },
+                        {
+                            "message": null,
+                            "reason": "fullSeason",
+                            "type": "permanent"
+                        }
+                    ]
+                },
+                "history": null,
+                "qualityWeight": 201,
+                "languages": [{"id": 1, "name": "English"}],
+                "mappedSeasonNumber": null,
+                "mappedEpisodeNumbers": null,
+                "mappedAbsoluteEpisodeNumbers": null,
+                "mappedSeriesId": null,
+                "mappedEpisodeInfo": null,
+                "episodeRequested": false,
+                "downloadAllowed": false,
+                "releaseWeight": 1,
+                "customFormats": null,
+                "customFormatScore": -100,
+                "sceneMapping": null
+            }
+        ]
+        """.trimIndent()
+
+        val httpClient = HttpClient(
+            MockEngine { request ->
+                requests += request.url
+                respond(v5ReleasesJson, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+            },
+        ) {
+            install(ContentNegotiation) {
+                json(testJson)
+            }
+        }
+
+        val client = SonarrClient(fakeV5Instance, httpClient, initialApiVersion = SonarrApiVersion.V5)
+        val result = client.getReleases(ReleaseParams.Series(seriesId = 42L, seasonNumber = 2, episodeId = 704L))
+
+        assertTrue(result is NetworkResult.Success)
+        assertEquals("/api/v5/release", requests.single().encodedPath)
+        assertEquals("704", requests.single().parameters["episodeId"])
+
+        val releases = result.data
+        assertEquals(2, releases.size)
+
+        val first = releases[0]
+        assertEquals("https://indexer.example/download/111", first.guid)
+        assertEquals(7, first.indexerId)
+        assertEquals("Nebulance", first.indexer)
+        assertEquals("Severance.S02E04.1080p.ATVP.WEB-DL.DDP5.1.Atmos.H.264-NTb", first.title)
+        assertEquals(ReleaseProtocol.Torrent, first.protocol)
+        assertEquals(84, first.seeders)
+        assertEquals(5, first.leechers)
+        assertEquals(3221225472L, first.size)
+        assertEquals("NTb", first.releaseGroup)
+        assertEquals("WEBDL-1080p", first.quality?.quality?.name)
+        assertEquals(75f, first.customFormatScore)
+        assertEquals(1, first.customFormats.size)
+        assertEquals(false, first.fullSeason)
+        assertEquals(2, first.seasonNumber)
+        assertEquals(listOf(4L), first.episodeNumbers)
+        assertEquals(42, first.seriesId)
+        assertEquals(704L, first.episodeId)
+        assertEquals(listOf(704L), first.episodeIds)
+        assertTrue(first.approved)
+        assertTrue(first.downloadAllowed)
+        assertTrue(first.rejections.isEmpty())
+
+        val second = releases[1]
+        assertEquals("https://usenet.example/nzb/222", second.guid)
+        assertEquals(3, second.indexerId)
+        assertEquals(ReleaseProtocol.Usenet, second.protocol)
+        assertEquals(0, second.seeders)
+        assertEquals(0, second.leechers)
+        assertTrue(second.fullSeason)
+        assertEquals(false, second.approved)
+        assertTrue(second.rejected)
+        assertEquals(false, second.downloadAllowed)
+        assertEquals(listOf("HDTV-720p is not wanted in profile", "fullSeason"), second.rejections)
+        // Unmatched release inherits search context from ReleaseParams.Series for force-grab support
+        assertEquals(42, second.seriesId)
+        assertEquals(2, second.seasonNumber)
+        assertEquals(704L, second.episodeId)
+        assertEquals(listOf(704L), second.episodeIds)
+    }
+
+    @Test
+    fun testV5DownloadReleaseSendsReleaseGrabResourceWithSearchInfo() = runTest {
+        var requestedPath = ""
+        var postedBody = ""
+        val httpClient = HttpClient(
+            MockEngine { request ->
+                requestedPath = request.url.encodedPath
+                postedBody = request.body.toByteArray().decodeToString()
+                respond(
+                    """{"guid":"https://indexer.example/download/111","indexerId":7}""",
+                    HttpStatusCode.OK,
+                    headersOf("Content-Type", "application/json"),
+                )
+            },
+        ) {
+            install(ContentNegotiation) {
+                json(testJson)
+            }
+        }
+
+        val client = SonarrClient(fakeV5Instance, httpClient, initialApiVersion = SonarrApiVersion.V5)
+        val result = client.downloadRelease(
+            DownloadReleasePayload.Series(
+                guid = "https://indexer.example/download/111",
+                indexerId = 7,
+                seriesId = 42,
+                seasonNumber = 2,
+                episodeId = 704L,
+            ),
+        )
+
+        assertTrue(result is NetworkResult.Success)
+        assertEquals("/api/v5/release", requestedPath)
+        val parsed = testJson.parseToJsonElement(postedBody).jsonObject
+        assertEquals("https://indexer.example/download/111", parsed["guid"]?.jsonPrimitive?.content)
+        assertEquals(7, parsed["indexerId"]?.jsonPrimitive?.int)
+        assertEquals(setOf("guid", "indexerId", "searchInfo"), parsed.keys)
+        val searchInfo = parsed["searchInfo"]?.jsonObject
+        assertNotNull(searchInfo)
+        assertEquals(42, searchInfo["seriesId"]?.jsonPrimitive?.int)
+        assertEquals(2, searchInfo["seasonNumber"]?.jsonPrimitive?.int)
+        assertEquals(704, searchInfo["episodeId"]?.jsonPrimitive?.int)
     }
 }
