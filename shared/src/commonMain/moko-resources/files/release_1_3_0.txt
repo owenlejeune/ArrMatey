@@ -1,0 +1,14 @@
+### New Features
+* TMDB Integration: Configure TMDB in Settings to power the Discover tab, Dashboard Discover cards, and universal search—even without Seerr—with automatic fallback for missing metadata, plus new Photos (with fullscreen gallery) and Reviews tabs on media details.
+* Download Client Enhancements: Add downloads directly from the app, open a dedicated Download Details screen (Overview, Files, Peers, Trackers, and speed sparkline), switch between compact, grid, and table layouts, and use force start, reannounce, recheck, and queue priority controls.
+* Material 3 Expressive Overhaul (Android): Refreshed UI with Material 3 Expressive typography and themes, adaptive navigation rails and dual-pane layouts, predictive back, floating selection toolbars, and reduced-motion-aware loading skeletons.
+* Album Deletion: Added an option to delete an entire album from Lidarr rather than only its files.
+* Radarr Credits & Release Dates: Integrated Radarr cast/crew credits into movie details and preserved UTC release dates to prevent timezone shifts.
+
+### Improvements
+* Large Screen & Edge-to-Edge Layouts: Improved edge-to-edge inset calculation for foldable split-screen handles, enhanced calendar tab split-view handling, and adapted the dashboard to single-column when viewing media details in dual-panel mode.
+
+### Bug Fixes
+* Sonarr v5 Compatibility: Fixed release deserialization errors and calendar items failing to load on Sonarr API v5.
+* Lidarr & Soulseek: Fixed incorrect release year display for albums released around New Year and added support for the `SlskDownloadProtocal` Soulseek protocol variant.
+* Bazarr: Wired the missing subtitle search action.
