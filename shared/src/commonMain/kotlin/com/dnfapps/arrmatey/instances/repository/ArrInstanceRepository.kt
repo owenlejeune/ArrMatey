@@ -412,6 +412,14 @@ open class ArrInstanceRepository(
     open suspend fun getArtistTrackFiles(artistId: Long): NetworkResult<List<LidarrTrackFile>> = (this as? LidarrRepository)?.getArtistTrackFiles(artistId)
         ?: NetworkResult.Error(message = "Not a Lidarr instance")
 
+    open suspend fun deleteAlbum(
+        artistId: Long,
+        albumId: Long,
+        deleteFiles: Boolean = true,
+    ): NetworkResult<Unit> = (this as? LidarrRepository)?.deleteAlbum(artistId, albumId, deleteFiles) ?: NetworkResult.Error(
+        message = "Not a Lidarr instance",
+    )
+
     open suspend fun deleteAlbumFiles(
         artistId: Long,
         albumId: Long,

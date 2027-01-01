@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.arr.api.model.RootFolder
 import com.dnfapps.arrmatey.arr.api.model.Tag
 import com.dnfapps.arrmatey.arr.service.ActivityQueueService
 import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumFilesUseCase
+import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteAudiobookFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteEpisodeFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteMediaUseCase
@@ -131,6 +132,7 @@ class UnifiedMediaDetailsViewModel(
     private val setRequestApprovalStatusUseCase: SetRequestApprovalStatusUseCase,
     deleteSeasonFilesUseCase: DeleteSeasonFilesUseCase,
     deleteAlbumFilesUseCase: DeleteAlbumFilesUseCase,
+    deleteAlbumUseCase: DeleteAlbumUseCase,
     deleteMovieFileUseCase: DeleteMovieFileUseCase,
     deleteAudiobookFileUseCase: DeleteAudiobookFileUseCase,
     deleteEpisodeFileUseCase: DeleteEpisodeFileUseCase,
@@ -244,6 +246,7 @@ class UnifiedMediaDetailsViewModel(
             deleteMediaUseCase = deleteMediaUseCase,
             deleteSeasonFilesUseCase = deleteSeasonFilesUseCase,
             deleteAlbumFilesUseCase = deleteAlbumFilesUseCase,
+            deleteAlbumUseCase = deleteAlbumUseCase,
             deleteMovieFileUseCase = deleteMovieFileUseCase,
             deleteAudiobookFileUseCase = deleteAudiobookFileUseCase,
             deleteEpisodeFileUseCase = deleteEpisodeFileUseCase,
@@ -940,6 +943,20 @@ class UnifiedMediaDetailsViewModel(
             repositoryProvider = { instanceHandler.getActiveArrRepository() },
             effectiveIdProvider = { instanceHandler.getEffectiveArrId(_uiState.value) },
             seasonNumber = seasonNumber,
+            onSuccessRefresh = ::refresh,
+        )
+    }
+
+    fun deleteAlbum(
+        albumId: Long,
+        deleteFiles: Boolean = true,
+    ) {
+        arrActionsHandler.deleteAlbum(
+            scope = viewModelScope,
+            repositoryProvider = { instanceHandler.getActiveArrRepository() },
+            effectiveIdProvider = { instanceHandler.getEffectiveArrId(_uiState.value) },
+            albumId = albumId,
+            deleteFiles = deleteFiles,
             onSuccessRefresh = ::refresh,
         )
     }

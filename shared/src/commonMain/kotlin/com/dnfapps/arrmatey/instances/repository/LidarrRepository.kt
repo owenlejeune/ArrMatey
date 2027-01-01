@@ -58,6 +58,20 @@ class LidarrRepository(
             _artistTrackFiles.value = currentMap
         }
 
+    override suspend fun deleteAlbum(
+        artistId: Long,
+        albumId: Long,
+        deleteFiles: Boolean,
+    ): NetworkResult<Unit> {
+        return lidarrClient
+            .deleteAlbum(albumId, deleteFiles)
+            .onSuccess {
+                getArtistAlbums(artistId)
+                getArtistTracks(artistId)
+                getArtistTrackFiles(artistId)
+            }
+    }
+
     override suspend fun deleteAlbumFiles(
         artistId: Long,
         albumId: Long,

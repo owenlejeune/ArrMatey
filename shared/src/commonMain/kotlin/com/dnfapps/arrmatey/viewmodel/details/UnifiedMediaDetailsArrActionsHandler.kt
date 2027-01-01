@@ -11,6 +11,7 @@ import com.dnfapps.arrmatey.arr.api.model.Book
 import com.dnfapps.arrmatey.arr.api.model.Episode
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
 import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumFilesUseCase
+import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteAudiobookFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteEpisodeFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteMediaUseCase
@@ -53,6 +54,7 @@ class UnifiedMediaDetailsArrActionsHandler(
     private val deleteMediaUseCase: DeleteMediaUseCase,
     private val deleteSeasonFilesUseCase: DeleteSeasonFilesUseCase,
     private val deleteAlbumFilesUseCase: DeleteAlbumFilesUseCase,
+    private val deleteAlbumUseCase: DeleteAlbumUseCase,
     private val deleteMovieFileUseCase: DeleteMovieFileUseCase,
     private val deleteAudiobookFileUseCase: DeleteAudiobookFileUseCase,
     private val deleteEpisodeFileUseCase: DeleteEpisodeFileUseCase,
@@ -380,6 +382,32 @@ class UnifiedMediaDetailsArrActionsHandler(
                     } else if (status is OperationStatus.Error) {
                         delay(2000.milliseconds)
                         _deleteSeasonStatus.value = OperationStatus.Idle
+                    }
+                }
+        }
+    }
+
+    fun deleteAlbum(
+        scope: CoroutineScope,
+        repositoryProvider: suspend () -> ArrInstanceRepository?,
+        effectiveIdProvider: () -> Long?,
+        albumId: Long,
+        deleteFiles: Boolean,
+        onSuccessRefresh: () -> Unit,
+    ) {
+        scope.launch {
+            val repository = repositoryProvider() ?: return@launch
+            val effectiveId = effectiveIdProvider() ?: return@launch
+            deleteAlbumUseCase(effectiveId, albumId, deleteFiles, repository)
+                .collect { status ->
+                    _deleteAlbumStatus.value = status
+                    if (status is OperationStatus.Success) {
+                        delay(500.milliseconds)
+                        _deleteAlbumStatus.value = OperationStatus.Idle
+                        onSuccessRefresh()
+                    } else if (status is OperationStatus.Error) {
+                        delay(2000.milliseconds)
+                        _deleteAlbumStatus.value = OperationStatus.Idle
                     }
                 }
         }
