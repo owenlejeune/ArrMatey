@@ -134,7 +134,12 @@
     <string name="delete_season">Delete season %1$d</string>
     <string name="delete_season_confirm">Are you sure you want to remove all the files for season %1$d? This action cannot be undone.</string>
     <string name="delete_album">Delete album</string>
-    <string name="delete_album_confirm">Are you sure you want to remove all the files for %1$s? This action cannot be undone.</string>
+    <string name="delete_album_confirm">Are you sure you want to delete this album? This action cannot be undone.</string>
+    <string name="delete_album_and_files">Delete album and files</string>
+    <string name="delete_files_only">Delete files only</string>
+    <string name="delete_album_only">Delete album only</string>
+    <string name="remove_album_from_lidarr">Remove album from Lidarr</string>
+    <string name="remove_album_from_lidarr_description">Remove album entry from your Lidarr library</string>
 
     <!-- Actions -->
     <string name="close">Close</string>

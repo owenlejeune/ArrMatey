@@ -266,6 +266,10 @@ class UnifiedMediaDetailsViewModelS: ObservableObject {
         viewModel.deleteSeasonFiles(seasonNumber: seasonNumber)
     }
 
+    func deleteAlbum(albumId: Int64, deleteFiles: Bool) {
+        viewModel.deleteAlbum(albumId: albumId, deleteFiles: deleteFiles)
+    }
+
     func deleteAlbumFiles(albumId: Int64) {
         viewModel.deleteAlbumFiles(albumId: albumId)
     }

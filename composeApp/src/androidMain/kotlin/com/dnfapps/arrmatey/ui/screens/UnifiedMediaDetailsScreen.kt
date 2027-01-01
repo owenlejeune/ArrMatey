@@ -1017,8 +1017,13 @@ fun UnifiedMediaDetailsScreen(
 
                 confirmDeleteAlbum?.let { albumId ->
                     ConfirmDeleteAlbumDialog(
-                        onConfirm = {
-                            viewModel.deleteAlbumFiles(albumId)
+                        deleteInProgress = deleteAlbumStatus is OperationStatus.InProgress,
+                        onDelete = { deleteAlbum, deleteFiles ->
+                            if (deleteAlbum) {
+                                viewModel.deleteAlbum(albumId, deleteFiles)
+                            } else if (deleteFiles) {
+                                viewModel.deleteAlbumFiles(albumId)
+                            }
                             confirmDeleteAlbum = null
                         },
                         onDismiss = { confirmDeleteAlbum = null },

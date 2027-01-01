@@ -14,6 +14,7 @@ import com.dnfapps.arrmatey.arr.service.CalendarService
 import com.dnfapps.arrmatey.arr.usecase.AddMediaItemUseCase
 import com.dnfapps.arrmatey.arr.usecase.ApplyCustomFilterItemUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumFilesUseCase
+import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteAudiobookFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteBookFilesUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteEpisodeFileUseCase
@@ -390,6 +391,7 @@ val useCaseModule =
         factory { ExecuteArrCommandUseCase(get()) }
         factory { GetCalendarUseCase(get()) }
         factory { DeleteAlbumFilesUseCase() }
+        factory { DeleteAlbumUseCase() }
         factory { GetProwlarrIndexersUseCase(get()) }
         factory { PerformProwlarrSearchUseCase(get()) }
         factory { GrabProwlarrReleaseUseCase(get()) }
@@ -566,6 +568,7 @@ val viewModelModule =
                 setRequestApprovalStatusUseCase = get(),
                 deleteSeasonFilesUseCase = get(),
                 deleteAlbumFilesUseCase = get(),
+                deleteAlbumUseCase = get(),
                 deleteMovieFileUseCase = get(),
                 deleteAudiobookFileUseCase = get(),
                 deleteEpisodeFileUseCase = get(),
