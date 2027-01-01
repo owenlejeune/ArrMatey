@@ -93,7 +93,14 @@ sealed interface UnifiedMediaDetailsUiState {
         val tmdbTaglineFallback: String? = null,
         val tmdbPosterPathFallback: String? = null,
         val tmdbBackdropPathFallback: String? = null,
+        val arrCredits: Credits? = null,
+        val isPersonDetailsAvailable: Boolean = true,
     ) : UnifiedMediaDetailsUiState {
+        val credits: Credits?
+            get() = arrCredits?.takeIf { it.isNotEmpty }
+                ?: seerrMedia?.credits?.takeIf { it.isNotEmpty }
+                ?: tmdbCredits?.takeIf { it.isNotEmpty }
+
         val missingInstances: List<Instance>
             get() = instancePresences.filter { !it.isPresent }.map { it.instance }
 
@@ -230,7 +237,10 @@ sealed interface UnifiedMediaDetailsUiState {
             }
 
         val year: String?
-            get() = seerrMedia?.displayDate?.format("yyyy") ?: arrMedia?.year?.toString() ?: mediaServerItem?.year?.toString()
+            get() = seerrMedia?.displayDate?.format("yyyy")
+                ?: (arrMedia as? ArrMovie)?.releaseYear?.toString()
+                ?: arrMedia?.year?.takeIf { it > 0 }?.toString()
+                ?: mediaServerItem?.year?.toString()
 
         val runtimeString: String?
             get() = (seerrMedia as? MovieDetails)?.runtime?.formatMinutesAsRuntime()

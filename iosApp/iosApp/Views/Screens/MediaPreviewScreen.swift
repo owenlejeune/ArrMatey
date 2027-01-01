@@ -11,45 +11,45 @@ import Shared
 struct MediaPreviewScreen: View {
     private let media: ArrMedia
     private let type: InstanceType
-    
+
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var navigation: NavigationManager
 
     @StateObject private var viewModel: MediaPreviewViewModelS
 
     @State private var sheetPresented: Bool = false
-    
+
     init(json: String, type: InstanceType) {
         self.type = type
         let media = ArrMediaCompanion().fromJson(value: json)
         self.media = media
         self._viewModel = StateObject(wrappedValue: MediaPreviewViewModelS(preview: media, type: type))
     }
-    
+
     private var lastAddedItemId: Int64? {
         viewModel.uiState.lastAddedItemId?.int64Value
     }
-    
+
     private var addItemStatus: OperationStatus {
         viewModel.uiState.addItemStatus
     }
-    
+
     private var qualityProfiles: [QualityProfile] {
         viewModel.uiState.qualityProfiles
     }
-    
+
     private var rootFolders: [RootFolder] {
         viewModel.uiState.rootFolders
     }
-    
+
     private var tags: [Tag] {
         viewModel.uiState.tags
     }
-    
+
     private var currentMedia: ArrMedia {
         viewModel.uiState.media ?? media
     }
-    
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -57,7 +57,7 @@ struct MediaPreviewScreen: View {
                     .frame(height: 400)
 
                 VStack(alignment: .leading, spacing: 12) {
-                    if let airingString = makeAiringString(for: currentMedia) {
+                    if let airingString = currentMedia.getUpcomingDateString() {
                         Text(airingString)
                             .font(.system(size: 20, weight: .medium))
                             .foregroundColor(.themePrimary)
@@ -98,7 +98,7 @@ struct MediaPreviewScreen: View {
             addMediaSheet()
         }
     }
-    
+
     @ViewBuilder
     private func addMediaSheet() -> some View {
         switch currentMedia {
@@ -197,25 +197,4 @@ struct MediaPreviewScreen: View {
         default: EmptyView()
         }
     }
-
-    private func makeAiringString(for item: ArrMedia) -> String? {
-        switch item {
-        case let series as ArrSeries:
-            if series.status == .continuing {
-                if let airing = series.nextAiring?.format(pattern: "HH:mm MMMM d, yyyy") {
-                    return "\(MR.strings().airing_next.localized()) \(airing)"
-                } else {
-                    return MR.strings().continuing_unknown.localized()
-                }
-            } else { return nil }
-        case let movie as ArrMovie:
-            if let inCinemas = movie.inCinemas?.format(pattern: "HH:mm MMMM d, yyyy"), movie.digitalRelease == nil, movie.physicalRelease == nil {
-                return "\(MR.strings().in_cinemas.localized()) \(inCinemas)"
-            } else {
-                return nil
-            }
-        default: return nil
-        }
-    }
-    
 }

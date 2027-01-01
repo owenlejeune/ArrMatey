@@ -32,7 +32,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 class CalendarService(
     private val instanceManager: InstanceManager,
@@ -192,8 +191,7 @@ class CalendarService(
         _items.update { current ->
             val next = current.toMutableMap()
             itemsWithId.forEach { item ->
-                item.getCalendarDates().forEach { date ->
-                    val localDate = date.toLocalDate()
+                item.getCalendarLocalDates().forEach { localDate ->
                     affectedDates.add(localDate)
                     upsertItem(next, item, localDate)
                 }
@@ -446,8 +444,6 @@ class CalendarService(
             }
         }
     }
-
-    private fun Instant.toLocalDate(): LocalDate = this.toLocalDateTime(TimeZone.currentSystemDefault()).date
 
     fun reset() {
         reloadJob?.cancel()

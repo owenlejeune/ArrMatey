@@ -19,8 +19,12 @@ struct OverviewTabContentView: View {
                 ItemDescriptionCard(overview: success.overview)
             }
 
-            if let credits = success.seerrMedia?.credits ?? success.tmdbCredits {
-                creditsSection(credits)
+            if let credits = success.credits {
+                SeerrCreditsSection(
+                    credits: credits,
+                    isPersonDetailsAvailable: success.isPersonDetailsAvailable,
+                    onPersonClick: onPersonClick
+                )
             }
 
             if !viewModel.recommendationsState.items.isEmpty || viewModel.recommendationsState.isLoading {
@@ -73,48 +77,6 @@ struct OverviewTabContentView: View {
             }
 
             unifiedInfoArea(success)
-        }
-    }
-
-    @ViewBuilder
-    private func creditsSection(_ credits: Credits) -> some View {
-        let cast = credits.groupedCast
-        let crew = credits.groupedCrew
-
-        VStack(alignment: .leading, spacing: 12) {
-            if !cast.isEmpty {
-                Text(MR.strings().cast.localized())
-                    .font(.title3.bold())
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(cast.prefix(20), id: \.id) { member in
-                            CastMemberView(member: member) { personId in
-                                onPersonClick(personId)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.horizontal, -20)
-            }
-
-            if !crew.isEmpty {
-                Text(MR.strings().crew.localized())
-                    .font(.title3.bold())
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(crew.prefix(20), id: \.id) { member in
-                            CrewMemberView(member: member) { personId in
-                                onPersonClick(personId)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.horizontal, -20)
-            }
         }
     }
 
@@ -221,13 +183,13 @@ struct OverviewTabContentView: View {
             InfoItem(label: MR.strings().root_folder.localized(), value: rootFolderValue, onClick: onEditPathClick),
             InfoItem(label: MR.strings().path.localized(), value: movie.path ?? unknown, onClick: onEditPathClick)
         ]
-        if let inCinemas = movie.inCinemas?.format(pattern: "MMM d, yyyy") {
+        if let inCinemas = movie.inCinemasDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().in_cinemas.localized(), value: inCinemas))
         }
-        if let physicalRelease = movie.physicalRelease?.format(pattern: "MMM d, yyyy") {
+        if let physicalRelease = movie.physicalReleaseDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().physical_release.localized(), value: physicalRelease))
         }
-        if let digitalRelease = movie.digitalRelease?.format(pattern: "MMM d, yyyy") {
+        if let digitalRelease = movie.digitalReleaseDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().digital_release.localized(), value: digitalRelease))
         }
         info.append(InfoItem(label: MR.strings().quality_profile.localized(), value: qualityLabel))

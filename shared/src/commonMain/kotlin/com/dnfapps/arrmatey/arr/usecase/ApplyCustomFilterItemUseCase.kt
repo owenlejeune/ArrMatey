@@ -1,6 +1,14 @@
 package com.dnfapps.arrmatey.arr.usecase
 
+import com.dnfapps.arrmatey.arr.api.client.formatInstantString
 import com.dnfapps.arrmatey.arr.api.model.CustomFilterItem
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -38,6 +46,7 @@ class ApplyCustomFilterItemUseCase {
             "between" -> compareBetween(itemValue, filterValue, inclusive = true)
             "notBetween" -> compareBetween(itemValue, filterValue, inclusive = false)
             "inLast", "notInLast", "inNext", "notInNext" -> compareDate(itemValue, filterValue, filter.type)
+            "before", "after", "on", "notOn" -> compareAbsoluteDate(itemValue, filterValue, filter.type)
             else -> true
         }
     }
@@ -133,15 +142,6 @@ class ApplyCustomFilterItemUseCase {
         filterValue: JsonElement,
         filterType: String,
     ): Boolean {
-        val itemInstant: Instant =
-            when (itemValue) {
-                is Long -> Instant.fromEpochMilliseconds(itemValue)
-                is Instant -> itemValue
-                else -> return false
-            }
-
-        val now = Clock.System.now()
-
         val unwrappedFilter =
             when (filterValue) {
                 is JsonArray -> filterValue.firstOrNull() ?: filterValue
@@ -150,6 +150,36 @@ class ApplyCustomFilterItemUseCase {
         val filterObj = unwrappedFilter as? JsonObject ?: return false
         val value = filterObj["value"]?.jsonPrimitive?.doubleOrNull ?: return false
         val timeUnit = filterObj["time"]?.jsonPrimitive?.content ?: "days"
+
+        if (itemValue is LocalDate) {
+            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val daysOffset =
+                when (timeUnit) {
+                    "weeks" -> (value * 7).toInt()
+                    "months" -> (value * 30).toInt()
+                    "days" -> value.toInt()
+                    "hours" -> (value / 24.0).toInt()
+                    else -> value.toInt()
+                }
+            val pastBound = today.minus(daysOffset, DateTimeUnit.DAY)
+            val futureBound = today.plus(daysOffset, DateTimeUnit.DAY)
+            return when (filterType) {
+                "inLast" -> itemValue in pastBound..today
+                "notInLast" -> itemValue < pastBound || itemValue > today
+                "inNext" -> itemValue in today..futureBound
+                "notInNext" -> itemValue < today || itemValue > futureBound
+                else -> true
+            }
+        }
+
+        val itemInstant: Instant =
+            when (itemValue) {
+                is Long -> Instant.fromEpochMilliseconds(itemValue)
+                is Instant -> itemValue
+                else -> return false
+            }
+
+        val now = Clock.System.now()
 
         val duration: Duration =
             when (timeUnit) {
@@ -170,6 +200,41 @@ class ApplyCustomFilterItemUseCase {
             else -> true
         }
     }
+
+    private fun compareAbsoluteDate(
+        itemValue: Any?,
+        filterValue: JsonElement,
+        filterType: String,
+    ): Boolean {
+        val targetRaw = filterValue.asString().takeIf { it.isNotBlank() } ?: return false
+        if (itemValue is LocalDate) {
+            val targetDate = parseUtcLocalDate(targetRaw) ?: return false
+            return when (filterType) {
+                "before" -> itemValue < targetDate
+                "after" -> itemValue > targetDate
+                "on" -> itemValue == targetDate
+                "notOn" -> itemValue != targetDate
+                else -> true
+            }
+        }
+        val itemInstant =
+            when (itemValue) {
+                is Instant -> itemValue
+                is Long -> Instant.fromEpochMilliseconds(itemValue)
+                else -> return false
+            }
+        val targetInstant = runCatching { Instant.parse(formatInstantString(targetRaw)) }.getOrNull() ?: return false
+        return when (filterType) {
+            "before" -> itemInstant < targetInstant
+            "after" -> itemInstant > targetInstant
+            "on" -> itemInstant.toLocalDateTime(TimeZone.UTC).date == targetInstant.toLocalDateTime(TimeZone.UTC).date
+            "notOn" -> itemInstant.toLocalDateTime(TimeZone.UTC).date != targetInstant.toLocalDateTime(TimeZone.UTC).date
+            else -> true
+        }
+    }
+
+    private fun parseUtcLocalDate(raw: String): LocalDate? = runCatching { LocalDate.parse(raw.trim().take(10)) }.getOrNull()
+        ?: runCatching { Instant.parse(formatInstantString(raw)).toLocalDateTime(TimeZone.UTC).date }.getOrNull()
 
     private fun JsonElement.asString(): String = when (this) {
         is JsonPrimitive -> this.content

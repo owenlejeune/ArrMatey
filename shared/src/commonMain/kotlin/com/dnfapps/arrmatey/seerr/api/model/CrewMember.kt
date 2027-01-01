@@ -17,8 +17,5 @@ data class CrewMember(
     @JsonNames("profile_path") val profilePath: String? = null,
 ) {
     val fullProfilePath: String?
-        get() =
-            profilePath?.let {
-                "https://image.tmdb.org/t/p/w600_and_h900_bestv2/$it"
-            }
+        get() = resolveCreditProfileUrl(profilePath)
 }

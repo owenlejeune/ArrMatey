@@ -10,6 +10,7 @@ import com.dnfapps.arrmatey.arr.api.model.HistoryItem
 import com.dnfapps.arrmatey.arr.api.model.MonitoredResponse
 import com.dnfapps.arrmatey.arr.api.model.MovieEditorBody
 import com.dnfapps.arrmatey.arr.api.model.MovieRelease
+import com.dnfapps.arrmatey.arr.api.model.RadarrCredit
 import com.dnfapps.arrmatey.arr.api.model.RadarrHistoryItem
 import com.dnfapps.arrmatey.arr.api.model.RadarrHistoryResponse
 import com.dnfapps.arrmatey.arr.api.model.RadarrWantedPage
@@ -156,6 +157,11 @@ class RadarrClient(
     ).map { it.map { movie -> movie.copy(instanceId = instance.id) } }
 
     suspend fun getMovieExtraFile(id: Long): NetworkResult<List<ExtraFile>> = get("extrafile", mapOf("movieId" to id))
+
+    suspend fun getCredits(movieId: Long): NetworkResult<List<RadarrCredit>> = get<List<RadarrCredit>>(
+        "credit",
+        mapOf("movieId" to movieId),
+    ).map { list -> list.map { it.withLocalImages(instance) } }
 
     suspend fun deleteMovieFile(id: Long): NetworkResult<Unit> = delete("movieFile/$id")
 

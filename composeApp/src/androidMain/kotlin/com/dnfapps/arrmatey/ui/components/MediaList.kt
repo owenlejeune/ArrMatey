@@ -972,18 +972,7 @@ private fun MovieDetails(
     val secondaryContentColor = if (showBannerBackground) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
     if (isSearch) {
-        val instantYears = listOfNotNull(
-            item.inCinemas,
-            item.digitalRelease,
-            item.physicalRelease,
-            item.releaseDate,
-        ).mapNotNull { it.format("yyyy").toIntOrNull() }.filter { it > 0 }
-
-        val allYears = instantYears + listOfNotNull(
-            item.year.takeIf { it > 0 },
-            item.secondaryYear?.takeIf { it > 0 },
-        )
-        val earliestYear = allYears.minOrNull()?.toString()
+        val earliestYear = item.earliestReleaseYear?.toString()
 
         val secondLine = listOfNotNull(
             earliestYear,
@@ -995,12 +984,7 @@ private fun MovieDetails(
             Text(secondLine, color = contentColor, style = MaterialTheme.typography.bodyMedium)
         }
     } else {
-        val nextReleaseDate =
-            item.digitalRelease?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.digital_release)}: $it" }
-                ?: item.physicalRelease?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.physical_release)}: $it" }
-                ?: item.inCinemas?.format("MMM d, yyyy")?.let { "${mokoString(MR.strings.in_cinemas)}: $it" }
-                ?: item.releaseDate?.format("MMMM d, yyyy")
-                ?: item.year.takeIf { it > 0 }?.toString()
+        val nextReleaseDate = remember(item) { item.formatPrimaryReleaseDate() }
 
         nextReleaseDate?.let {
             Text(it, color = contentColor, style = MaterialTheme.typography.bodyMedium)

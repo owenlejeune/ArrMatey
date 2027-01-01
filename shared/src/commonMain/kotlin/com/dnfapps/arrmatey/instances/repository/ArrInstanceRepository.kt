@@ -38,6 +38,7 @@ import com.dnfapps.arrmatey.arr.api.model.ManualImportFile
 import com.dnfapps.arrmatey.arr.api.model.MetadataProfile
 import com.dnfapps.arrmatey.arr.api.model.QualityProfile
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
+import com.dnfapps.arrmatey.arr.api.model.RadarrCredit
 import com.dnfapps.arrmatey.arr.api.model.ReleaseParams
 import com.dnfapps.arrmatey.arr.api.model.RootFolder
 import com.dnfapps.arrmatey.arr.api.model.SearchAudiobook
@@ -104,13 +105,16 @@ open class ArrInstanceRepository(
     val health: StateFlow<List<ArrHealth>> = metadataRepository.health
     val updates: StateFlow<List<ArrUpdate>> = metadataRepository.updates
 
+    private val emptyMovieExtraFiles: StateFlow<Map<Long, List<ExtraFile>>> = MutableStateFlow(emptyMap())
+    private val emptyMovieCredits: StateFlow<Map<Long, List<RadarrCredit>>> = MutableStateFlow(emptyMap())
+
     // Type-specific state forwarding
     open val episodes: StateFlow<Map<Long, List<Episode>>>
         get() = (this as? SonarrRepository)?.episodes ?: MutableStateFlow(emptyMap())
     open val movieExtraFiles: StateFlow<Map<Long, List<ExtraFile>>>
-        get() =
-            (this as? RadarrRepository)?.movieExtraFiles
-                ?: MutableStateFlow(emptyMap())
+        get() = emptyMovieExtraFiles
+    open val movieCredits: StateFlow<Map<Long, List<RadarrCredit>>>
+        get() = emptyMovieCredits
     open val artistAlbums: StateFlow<Map<Long, List<ArrAlbum>>>
         get() =
             (this as? LidarrRepository)?.artistAlbums
@@ -394,11 +398,11 @@ open class ArrInstanceRepository(
     )
 
     // Radarr forwarded methods
-    open suspend fun getMovieExtraFiles(movieId: Long): NetworkResult<List<ExtraFile>> = (this as? RadarrRepository)?.getMovieExtraFiles(movieId)
-        ?: NetworkResult.Error(message = "Not a Radarr instance")
+    open suspend fun getMovieExtraFiles(movieId: Long): NetworkResult<List<ExtraFile>> = NetworkResult.Error(message = "Not a Radarr instance")
 
-    open suspend fun deleteMovieFile(movieFileId: Long): NetworkResult<Unit> = (this as? RadarrRepository)?.deleteMovieFile(movieFileId)
-        ?: NetworkResult.Error(message = "Not a Radarr instance")
+    open suspend fun getMovieCredits(movieId: Long): NetworkResult<List<RadarrCredit>> = NetworkResult.Error(message = "Not a Radarr instance")
+
+    open suspend fun deleteMovieFile(movieFileId: Long): NetworkResult<Unit> = NetworkResult.Error(message = "Not a Radarr instance")
 
     // Lidarr forwarded methods
     open suspend fun getArtistAlbums(artistId: Long): NetworkResult<List<ArrAlbum>> = (this as? LidarrRepository)?.getArtistAlbums(artistId) ?: NetworkResult.Error(message = "Not a Lidarr instance")

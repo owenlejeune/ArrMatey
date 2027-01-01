@@ -33,16 +33,8 @@ struct MovieCalendarItem: View {
         return nil
     }
 
-    private var releaseTypeText: String? {
-        if movie.inCinemas?.isEqual(date: date) == true {
-            MR.strings().in_cinemas.localized()
-        } else if movie.digitalRelease?.isEqual(date: date) == true {
-            MR.strings().digital_release.localized()
-        } else if movie.physicalRelease?.isEqual(date: date) == true {
-            MR.strings().physical_release.localized()
-        } else {
-            nil
-        }
+    private var releaseTypes: [Shared.StringResource] {
+        movie.releaseTypesOn(date: date)
     }
 
     private var infoString: String {
@@ -73,11 +65,13 @@ struct MovieCalendarItem: View {
                             .font(.headline)
                             .foregroundColor(useFullColorCards ? .black : .primary)
 
-                        if let releaseType = releaseTypeText {
+                        if !releaseTypes.isEmpty {
                             HStack(spacing: 8) {
-                                Text(releaseType)
-                                    .font(.footnote)
-                                    .foregroundColor(useFullColorCards ? .black.opacity(0.85) : .secondary)
+                                ForEach(releaseTypes, id: \.self) { releaseType in
+                                    Text(releaseType.localized())
+                                        .font(.footnote)
+                                        .foregroundColor(useFullColorCards ? .black.opacity(0.85) : .secondary)
+                                }
                             }
                         }
 
