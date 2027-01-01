@@ -39,12 +39,13 @@
 - Live presence detection showing which instances contain a media item
 
 ### Unified Media Details
-- Blends Arr library data, Media Server availability, Seerr metadata, and Bazarr subtitle controls into a single cohesive view
+- Blends Arr library data, Media Server availability, Seerr & TMDB metadata, and Bazarr subtitle controls into a single cohesive view
 - **Instance Switching**: View media presence across multiple instances and switch between them instantly while preserving local instance context
 - **Media Server Availability & Playback**: View media server badges, mark episodes/movies as watched or unwatched, and launch direct playback
 - **Smart Add & Requests**: Add media directly to any configured Arr instance or submit custom Seerr requests with custom profiles, root folders, and tags
 - **Seasons & Episodes**: Full episode monitoring, release search, playback statistics, and integrated Bazarr subtitle tracking
-- **Cast & Crew Filmography**: Browse actor and crew credits with one-tap navigation to detailed filmographies
+- **Cast & Crew Filmography**: Browse actor and crew credits (including Radarr credits) with one-tap navigation to detailed filmographies
+- **Photos & Reviews**: Browse media backdrops and posters in a fullscreen gallery, and read community reviews powered by TMDB
 - **Similar Recommendations**: Browse similar media suggestions directly on media detail pages
 - **Information & Keywords**: Distinct metadata cards with instance indicators and staggered keyword tags
 
@@ -53,8 +54,9 @@
 - Unified search integration with clustered results by title and year, badges, and source chips
 - Sync view customizations across instances with global layout options
 
-### Discover & Requests (Seerr)
-- Dedicated Discover tab to browse trending, popular, and upcoming movies and TV shows
+### Discover & Requests (Seerr & TMDB)
+- Dedicated Discover tab to browse trending, popular, and upcoming movies and TV shows via Seerr or standalone TMDB integration
+- Automatic TMDB fallback for Discover, Dashboard cards, universal search, and missing series/person metadata when Seerr is unavailable
 - Filter and sort Discover category pages by genre, language, library status, popularity, rating, release date, and title
 - Search across movies, shows, and people with full credit filmography and backdrop previews
 - Filter search results by instance, media type, status, and monitoring state
@@ -65,6 +67,7 @@
 - Search and filter by title, quality, and monitored status
 - Sort by name, date added, size, and more
 - View detailed media information, including episode lists, season management, and file status
+- Delete entire albums (not just files) directly from Lidarr
 - Dedicated management for Audiobooks and Comics (Kapowarr) with metadata and file tracking
 
 ### Interactive Search
@@ -104,12 +107,14 @@
 - **Custom Headers**: Add custom HTTP headers per instance
 - **Slow Instance Mode**: Configurable timeout for remote or slower instances
 - **Pull-to-refresh**: Update data across all screens
-- **Material 3/Liquid Glass Design**: Beautiful, modern UI with dynamic theming on Android and Liquid Glass on iOS
+- **Material 3 Expressive / Liquid Glass Design**: Modern UI with Material 3 Expressive theming, adaptive navigation, predictive back, and reduced-motion skeletons on Android, plus Liquid Glass on iOS
 - **Import/Export**: Back up and restore your settings and instances across devices
 - **Credential Encryption**: Securely store API keys and credentials in the local database
 
 ### Download Clients
 - **Multiple Integrations**: Support for Transmission, Deluge, qBittorrent, SABnzbd, NZBGet, and rTorrent
+- **Full Download Management**: Add torrents or NZBs, switch between compact, grid, and table layouts, group and sort queues, and control force start, reannounce, recheck, and queue priorities
+- **Download Details**: Inspect Overview (with speed sparklines), Files, Peers, and Trackers in a dedicated details view
 - Display external IP address for torrent clients
 
 ## Screenshots
