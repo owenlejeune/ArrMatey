@@ -100,6 +100,7 @@ import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
+import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
 import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
 import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.screens.monitoring.PlaybackStreamDetailsSheet
@@ -122,6 +123,11 @@ import com.dnfapps.arrmatey.wol.model.WolDevice
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+
+internal fun resolveDashboardColumnCount(
+    isCompact: Boolean,
+    isInTwoPane: Boolean,
+): Int = if (isCompact || isInTwoPane) 1 else 2
 
 fun navigateCalendarItem(
     onNavigateToMediaDetails: (id: Long, instanceType: InstanceType) -> Unit,
@@ -415,6 +421,8 @@ fun CombinedDashboard(
     onNavigateToDiscoverTab: () -> Unit = {},
 ) {
     val isCompact = windowSizeClass.isCompactWidth
+    val isInTwoPane = LocalIsInTwoPane.current
+    val columnCount = resolveDashboardColumnCount(isCompact = isCompact, isInTwoPane = isInTwoPane)
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -585,7 +593,7 @@ fun CombinedDashboard(
                     when (val currentState = state) {
                         is CombinedDashboardState.Initial -> {}
                         is CombinedDashboardState.Loading -> {
-                            DashboardSkeleton(isCompact = isCompact)
+                            DashboardSkeleton(columns = columnCount)
                         }
 
                         is CombinedDashboardState.Success -> {
@@ -617,12 +625,7 @@ fun CombinedDashboard(
                             } else {
                                 LazyVerticalStaggeredGrid(
                                     state = gridState,
-                                    columns =
-                                    if (isCompact) {
-                                        StaggeredGridCells.Fixed(1)
-                                    } else {
-                                        StaggeredGridCells.Adaptive(minSize = 360.dp)
-                                    },
+                                    columns = StaggeredGridCells.Fixed(columnCount),
                                     verticalItemSpacing = 16.dp,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     contentPadding =
