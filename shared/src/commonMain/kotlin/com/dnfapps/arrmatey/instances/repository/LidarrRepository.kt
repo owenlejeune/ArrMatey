@@ -62,15 +62,13 @@ class LidarrRepository(
         artistId: Long,
         albumId: Long,
         deleteFiles: Boolean,
-    ): NetworkResult<Unit> {
-        return lidarrClient
-            .deleteAlbum(albumId, deleteFiles)
-            .onSuccess {
-                getArtistAlbums(artistId)
-                getArtistTracks(artistId)
-                getArtistTrackFiles(artistId)
-            }
-    }
+    ): NetworkResult<Unit> = lidarrClient
+        .deleteAlbum(albumId, deleteFiles)
+        .onSuccess {
+            getArtistAlbums(artistId)
+            getArtistTracks(artistId)
+            getArtistTrackFiles(artistId)
+        }
 
     override suspend fun deleteAlbumFiles(
         artistId: Long,
