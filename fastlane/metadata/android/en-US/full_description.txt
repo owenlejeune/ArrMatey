@@ -1,4 +1,4 @@
-ArrMatey is an all-in-one mobile companion for your home server media stack. Support for Sonarr, Radarr, Lidarr, Bookshelf, Listenarr, Kapowarr, Prowlarr, Seerr, Bazarr, Tracearr, and Tautulli is included, alongside media server integrations (Plex, Jellyfin, and Emby), Wake-on-LAN management, and download clients (qBittorrent, SABnzbd, Deluge, Transmission, NZBGet, and rTorrent)!
+ArrMatey is an all-in-one mobile companion for your home server media stack. Support for Sonarr, Radarr, Lidarr, Bookshelf, Listenarr, Kapowarr, Prowlarr, Seerr, TMDB, Bazarr, Tracearr, and Tautulli is included, alongside media server integrations (Plex, Jellyfin, and Emby), Wake-on-LAN management, and download clients (qBittorrent, SABnzbd, Deluge, Transmission, NZBGet, and rTorrent)!
 
 <b>Combined Dashboard</b>
 <ul>
@@ -13,7 +13,7 @@ ArrMatey is an all-in-one mobile companion for your home server media stack. Sup
 <ul>
 <li>Manage multiple Sonarr, Radarr, Lidarr, Bookshelf, Listenarr, and Kapowarr instances</li>
 <li>Browse and sync Plex, Jellyfin, and Emby media server libraries with playback controls and watch status</li>
-<li>Seamless integration with Prowlarr for indexers, Seerr for requests, Bazarr for subtitles, Chaptarr for audiobook chapters, and Tracearr/Tautulli for stream monitoring</li>
+<li>Seamless integration with Prowlarr for indexers, Seerr and TMDB for discovery and requests, Bazarr for subtitles, Chaptarr for audiobook chapters, and Tracearr/Tautulli for stream monitoring</li>
 <li>Quick instance switching and custom instance labels</li>
 </ul>
 
@@ -22,7 +22,7 @@ ArrMatey is an all-in-one mobile companion for your home server media stack. Sup
 <li>Browse your entire media library with list and grid views</li>
 <li>Search and filter by title, quality, and monitored status</li>
 <li>Sort by name, date added, size, and more</li>
-<li>View detailed media information, including episode lists, season management, and file status</li>
+<li>View detailed media information, including episode lists, season management, photos, reviews, and file status</li>
 <li>Dedicated management for Audiobooks and Comics with metadata and file tracking</li>
 </ul>
 
@@ -45,6 +45,8 @@ ArrMatey is an all-in-one mobile companion for your home server media stack. Sup
 <b>Activity Queue & Blocklist</b>
 <ul>
 <li>Real-time download monitoring across all download clients (qBittorrent, SABnzbd, Deluge, Transmission, NZBGet, rTorrent)</li>
+<li>Add downloads, inspect Files, Peers, Trackers, and speed sparklines, and control force start, recheck, reannounce, and queue priority</li>
+<li>Switch between compact, grid, and table layouts with flexible sorting and grouping</li>
 <li>View progress, ETA, and detailed status</li>
 <li>Multi-select queue management with bulk removal options</li>
 <li>Inspect and manage blocklisted releases across instances</li>
@@ -60,6 +62,7 @@ ArrMatey is an all-in-one mobile companion for your home server media stack. Sup
 <li><b>Custom Headers:</b> Add custom HTTP headers per instance</li>
 <li><b>Local Network Switching:</b> Automatically use local URLs when connected to home Wi-Fi</li>
 <li><b>Slow Instance Mode:</b> Configurable timeout for remote or slower instances</li>
+<li><b>TMDB Integration:</b> Power the Discover tab, Dashboard cards, and universal search with TMDB even without Seerr, plus automatic metadata fallback</li>
 </ul>
 
 <b>External Metadata</b>

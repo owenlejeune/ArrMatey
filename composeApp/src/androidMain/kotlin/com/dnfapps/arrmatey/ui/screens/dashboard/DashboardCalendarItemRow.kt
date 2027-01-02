@@ -30,7 +30,6 @@ import com.dnfapps.arrmatey.arr.api.model.Book
 import com.dnfapps.arrmatey.arr.api.model.Episode
 import com.dnfapps.arrmatey.arr.api.model.EpisodeGroup
 import com.dnfapps.arrmatey.arr.state.DashboardCalendarItem
-import com.dnfapps.arrmatey.extensions.isEqual
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.utils.format
@@ -71,16 +70,7 @@ fun DashboardCalendarItemRow(
                     }
                 }
                 is ArrAlbum -> item.title ?: ""
-                is ArrMovie -> {
-                    val label =
-                        when {
-                            item.physicalRelease?.isEqual(dashboardItem.date) == true -> mokoString(MR.strings.physical_release)
-                            item.digitalRelease?.isEqual(dashboardItem.date) == true -> mokoString(MR.strings.digital_release)
-                            item.inCinemas?.isEqual(dashboardItem.date) == true -> mokoString(MR.strings.in_cinemas)
-                            else -> mokoString(MR.strings.release_date)
-                        }
-                    label
-                }
+                is ArrMovie -> mokoString(item.dashboardReleaseTypeOn(dashboardItem.date))
                 else -> ""
             }
 

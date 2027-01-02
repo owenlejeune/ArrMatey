@@ -156,6 +156,8 @@ sealed interface SettingsScreen : NavKey {
 
     data object Integrations : SettingsScreen
 
+    data object Tmdb : SettingsScreen
+
     data object BackupRestore : SettingsScreen
 
     data class ArrDashboard(

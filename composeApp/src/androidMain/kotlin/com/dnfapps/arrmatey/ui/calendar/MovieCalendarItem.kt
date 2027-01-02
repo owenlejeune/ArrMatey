@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.api.model.ArrMovie
 import com.dnfapps.arrmatey.compose.utils.breakable
 import com.dnfapps.arrmatey.entensions.BULLET
-import com.dnfapps.arrmatey.extensions.isEqual
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
@@ -130,31 +129,20 @@ fun MovieCalendarItem(
                             color = contentColor,
                         )
 
-                        Row(
-                            modifier = Modifier.padding(vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (movie.inCinemas?.isEqual(date) == true) {
-                                Text(
-                                    text = mokoString(MR.strings.in_cinemas),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = secondaryContentColor,
-                                )
-                            }
-                            if (movie.digitalRelease?.isEqual(date) == true) {
-                                Text(
-                                    text = mokoString(MR.strings.digital_release),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = secondaryContentColor,
-                                )
-                            }
-                            if (movie.physicalRelease?.isEqual(date) == true) {
-                                Text(
-                                    text = mokoString(MR.strings.physical_release),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = secondaryContentColor,
-                                )
+                        val releaseTypes = movie.releaseTypesOn(date)
+                        if (releaseTypes.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                releaseTypes.forEach { releaseType ->
+                                    Text(
+                                        text = mokoString(releaseType),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = secondaryContentColor,
+                                    )
+                                }
                             }
                         }
 

@@ -13,6 +13,7 @@ import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.database.dao.InstanceDao
 import com.dnfapps.arrmatey.datastore.DataStoreFactory
 import com.dnfapps.arrmatey.datastore.PreferencesStore
+import com.dnfapps.arrmatey.discover.model.SearchFilter
 import com.dnfapps.arrmatey.discover.model.SearchResult
 import com.dnfapps.arrmatey.discover.usecase.GlobalSearchUseCase
 import com.dnfapps.arrmatey.downloadclient.database.DownloadClientDao
@@ -20,6 +21,8 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
+import com.dnfapps.arrmatey.tmdb.api.client.TmdbClientImpl
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepositoryImpl
 import com.dnfapps.arrmatey.utils.fakeMokoStrings
 import com.dnfapps.arrmatey.utils.testLogger
 import io.ktor.client.HttpClient
@@ -44,6 +47,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -166,6 +170,15 @@ class GlobalSearchUseCaseTest {
     ) : HttpClientFactory(json, silentLogger) {
         override fun create(instance: Instance): HttpClient {
             val engine = handler(instance)
+            return HttpClient(engine) {
+                install(ContentNegotiation) {
+                    json(json)
+                }
+            }
+        }
+
+        override fun createTmdbClient(): HttpClient {
+            val engine = handler(seerrInstance(0))
             return HttpClient(engine) {
                 install(ContentNegotiation) {
                     json(json)
@@ -524,5 +537,146 @@ class GlobalSearchUseCaseTest {
         assertEquals(InstanceType.Chaptarr, chaptarrResult.instanceType)
         assertTrue(chaptarrResult is SearchResult.ArrMediaResult)
         assertEquals(10L, chaptarrResult.instanceId)
+    }
+
+    @Test
+    fun testTmdbFallbackUsedInUniversalSearchWhenSeerrNotConfigured() = runBlocking {
+        val fakeDao = FakeInstanceDao()
+        val instanceRepo = InstanceRepository(fakeDao)
+
+        val tmdbMultiJson =
+            """
+                {
+                  "page": 1,
+                  "total_pages": 1,
+                  "total_results": 2,
+                  "results": [
+                    {
+                      "id": 550,
+                      "media_type": "movie",
+                      "title": "Fight Club",
+                      "release_date": "1999-10-15",
+                      "vote_count": 28000,
+                      "vote_average": 8.4,
+                      "popularity": 80.0
+                    },
+                    {
+                      "id": 287,
+                      "media_type": "person",
+                      "name": "Brad Pitt",
+                      "popularity": 50.0
+                    }
+                  ]
+                }
+            """.trimIndent()
+
+        val mockFactory =
+            MockHttpClientFactory(json) { _ ->
+                MockEngine { request ->
+                    val path = request.url.encodedPath
+                    val content =
+                        when {
+                            path.contains("search/multi") -> tmdbMultiJson
+                            else -> "{}"
+                        }
+                    respond(content, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+                }
+            }
+
+        val manager = InstanceManager(instanceRepo, mockFactory, fakeMigrationUseCase, logger, fakeMokoStrings).also(managers::add)
+        val tmdbClient = TmdbClientImpl(
+            httpClientFactory = mockFactory,
+            apiKeyFlow = MutableStateFlow<String?>("tmdb_test_key"),
+            languageFlow = MutableStateFlow("en-US"),
+            regionFlow = MutableStateFlow("US"),
+        )
+        val tmdbRepo = TmdbRepositoryImpl(tmdbClient)
+
+        val useCase = GlobalSearchUseCase(manager, tmdbRepository = tmdbRepo)
+        val emissions = useCase("Fight").toList()
+
+        assertTrue(emissions.isNotEmpty())
+        val finalResult = emissions.last()
+
+        val movieResult = finalResult.filterIsInstance<SearchResult.SeerrMediaResult>().firstOrNull { it.title == "Fight Club" }
+        assertTrue(movieResult != null, "TMDB movie result should be present")
+        assertTrue(movieResult.isTmdb, "Result should be marked as TMDB")
+        assertTrue(movieResult.id.startsWith("tmdb_media_"))
+        assertEquals(SearchFilter.Tmdb, movieResult.searchFilter)
+        assertTrue(SearchFilter.Tmdb.matches(movieResult))
+        assertFalse(SearchFilter.Instance(InstanceType.Seerr).matches(movieResult))
+
+        val personResult = finalResult.filterIsInstance<SearchResult.SeerrPersonResult>().firstOrNull { it.title == "Brad Pitt" }
+        assertTrue(personResult != null, "TMDB person result should be present")
+        assertTrue(personResult.isTmdb, "Person result should be marked as TMDB")
+        assertTrue(personResult.id.startsWith("tmdb_person_"))
+        assertEquals(SearchFilter.Tmdb, personResult.searchFilter)
+        assertTrue(SearchFilter.Tmdb.matches(personResult))
+        assertFalse(SearchFilter.Instance(InstanceType.Seerr).matches(personResult))
+    }
+
+    @Test
+    fun testTmdbNotUsedInUniversalSearchWhenSeerrIsConfigured() = runBlocking {
+        val fakeDao = FakeInstanceDao(listOf<Instance>(seerrInstance(3)))
+        val instanceRepo = InstanceRepository(fakeDao)
+
+        val seerrSearchJson =
+            """
+                {
+                  "page": 1,
+                  "totalPages": 1,
+                  "totalResults": 1,
+                  "results": [
+                    {
+                      "id": 550,
+                      "mediaType": "movie",
+                      "title": "Fight Club",
+                      "voteCount": 28000,
+                      "voteAverage": 8.4
+                    }
+                  ]
+                }
+            """.trimIndent()
+
+        var tmdbCalled = false
+        val mockFactory =
+            MockHttpClientFactory(json) { instance ->
+                MockEngine { request ->
+                    val path = request.url.encodedPath
+                    if (request.url.host.contains("themoviedb.org")) {
+                        tmdbCalled = true
+                    }
+                    val content =
+                        when {
+                            instance.type == InstanceType.Seerr && path.contains("search") -> seerrSearchJson
+                            else -> "{}"
+                        }
+                    respond(content, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+                }
+            }
+
+        val manager = InstanceManager(instanceRepo, mockFactory, fakeMigrationUseCase, logger, fakeMokoStrings).also(managers::add)
+        manager.awaitRepos(1)
+
+        val tmdbClient = TmdbClientImpl(
+            httpClientFactory = mockFactory,
+            apiKeyFlow = MutableStateFlow<String?>("tmdb_test_key"),
+            languageFlow = MutableStateFlow("en-US"),
+            regionFlow = MutableStateFlow("US"),
+        )
+        val tmdbRepo = TmdbRepositoryImpl(tmdbClient)
+
+        val useCase = GlobalSearchUseCase(manager, tmdbRepository = tmdbRepo)
+        val emissions = useCase("Fight").toList()
+
+        assertFalse(tmdbCalled, "TMDB should not be called when Seerr is configured")
+        val finalResult = emissions.last()
+        val movieResult = finalResult.filterIsInstance<SearchResult.SeerrMediaResult>().firstOrNull { it.title == "Fight Club" }
+        assertTrue(movieResult != null)
+        assertFalse(movieResult.isTmdb)
+        assertTrue(movieResult.id.startsWith("seerr_media_"))
+        assertEquals(SearchFilter.Instance(InstanceType.Seerr), movieResult.searchFilter)
+        assertTrue(SearchFilter.Instance(InstanceType.Seerr).matches(movieResult))
+        assertFalse(SearchFilter.Tmdb.matches(movieResult))
     }
 }

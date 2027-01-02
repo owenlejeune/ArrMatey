@@ -1,6 +1,7 @@
 package com.dnfapps.arrmatey.arr.usecase
 
 import com.dnfapps.arrmatey.arr.api.model.ArrMedia
+import com.dnfapps.arrmatey.arr.api.model.toCredits
 import com.dnfapps.arrmatey.arr.state.MediaDetailsUiState
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.ArrInstanceRepository
@@ -103,24 +104,27 @@ class GetMediaDetailsUseCase(
         repository: ArrInstanceRepository,
         movieId: Long,
         movie: ArrMedia,
-    ): Flow<MediaDetailsUiState> = flow {
-        val movieFileResult = repository.getMovieExtraFiles(movieId)
-        when (movieFileResult) {
-            is NetworkResult.Success -> {
-                repository.movieExtraFiles
-                    .map { it[movieId] ?: emptyList() }
-                    .distinctUntilChanged()
-                    .collect { extraFiles ->
-                        emit(
-                            MediaDetailsUiState.Success(
-                                item = movie,
-                                extraFiles = extraFiles,
-                            ),
-                        )
-                    }
+    ): Flow<MediaDetailsUiState> = channelFlow {
+        launch { repository.getMovieExtraFiles(movieId) }
+        launch { repository.getMovieCredits(movieId) }
+
+        combine(
+            repository.movieExtraFiles
+                .map { it[movieId] ?: emptyList() }
+                .distinctUntilChanged(),
+            repository.movieCredits
+                .map { creditsMap -> creditsMap[movieId]?.toCredits()?.takeIf { it.isNotEmpty } }
+                .distinctUntilChanged(),
+        ) { extraFiles, credits ->
+            MediaDetailsUiState.Success(
+                item = movie,
+                extraFiles = extraFiles,
+                credits = credits,
+            )
+        }.distinctUntilChanged()
+            .collect { state ->
+                send(state)
             }
-            else -> emit(MediaDetailsUiState.Success(item = movie))
-        }
     }
 
     private fun loadLidarrDetails(

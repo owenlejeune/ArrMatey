@@ -228,4 +228,32 @@ open class HttpClientFactory(
             storage = AcceptAllCookiesStorage()
         }
     }
+
+    open fun createTmdbClient(): HttpClient = HttpClient {
+        expectSuccess = true
+
+        install(ContentNegotiation) {
+            json(json)
+        }
+
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 15_000
+            socketTimeoutMillis = 15_000
+        }
+
+        install(HttpRequestRetry) {
+            retryOnExceptionOrServerErrors(maxRetries = 1)
+            exponentialDelay()
+        }
+
+        install(Logging) {
+            this.logger = this@HttpClientFactory.logger
+            level = (this@HttpClientFactory.logger as? DynamicLogger)?.level ?: LogLevel.HEADERS
+        }
+
+        install(HttpCookies) {
+            storage = AcceptAllCookiesStorage()
+        }
+    }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -58,6 +59,7 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.add
 import com.dnfapps.arrmatey.shared.add_download
 import com.dnfapps.arrmatey.shared.open_navigation_drawer
+import com.dnfapps.arrmatey.ui.helpers.startSafeDrawing
 import com.dnfapps.arrmatey.utils.mokoString
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -91,6 +93,7 @@ fun HomeNavigationRail(
             onClick = {},
             onLongClick = handleLongPress,
         ),
+        windowInsets = WindowInsets.startSafeDrawing,
         header = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

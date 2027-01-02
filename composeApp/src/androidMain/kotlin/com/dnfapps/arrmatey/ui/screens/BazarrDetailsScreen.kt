@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,6 +71,7 @@ import com.dnfapps.arrmatey.bazarr.api.model.BazarrSubtitle
 import com.dnfapps.arrmatey.bazarr.api.model.BazarrSubtitleLanguage
 import com.dnfapps.arrmatey.bazarr.state.BazarrMediaTarget
 import com.dnfapps.arrmatey.bazarr.viewmodel.BazarrDetailsViewModel
+import com.dnfapps.arrmatey.entensions.copy
 import com.dnfapps.arrmatey.entensions.headerBarColors
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.model.toInfoList
@@ -85,6 +87,7 @@ import com.dnfapps.arrmatey.ui.components.bazarr.BazarrMediaSubtitlesSheet
 import com.dnfapps.arrmatey.ui.components.bazarr.BazarrSubtitleSearchSheet
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
 import com.dnfapps.arrmatey.ui.helpers.rememberRemoteImageData
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.utils.AspectRatio
 import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoPlural
@@ -148,6 +151,7 @@ fun BazarrDetailsScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets.topSafeDrawing,
         topBar = {
             OverlayTopAppBar(
                 scrollState = scrollState,
@@ -197,6 +201,7 @@ fun BazarrDetailsScreen(
         Column(
             modifier =
             Modifier
+                .padding(paddingValues.copy(top = 0.dp, bottom = 0.dp))
                 .fillMaxSize()
                 .verticalScroll(scrollState),
         ) {

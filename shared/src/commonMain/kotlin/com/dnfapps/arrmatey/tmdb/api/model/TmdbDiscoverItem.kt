@@ -1,0 +1,40 @@
+package com.dnfapps.arrmatey.tmdb.api.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class TmdbDiscoverItem(
+    val id: Long,
+    @SerialName("media_type")
+    val mediaType: String? = null,
+    val title: String? = null,
+    val name: String? = null,
+    @SerialName("original_title")
+    val originalTitle: String? = null,
+    @SerialName("original_name")
+    val originalName: String? = null,
+    @SerialName("original_language")
+    val originalLanguage: String? = null,
+    val overview: String? = null,
+    @SerialName("poster_path")
+    val posterPath: String? = null,
+    @SerialName("backdrop_path")
+    val backdropPath: String? = null,
+    @SerialName("profile_path")
+    val profilePath: String? = null,
+    @SerialName("release_date")
+    val releaseDate: String? = null,
+    @SerialName("first_air_date")
+    val firstAirDate: String? = null,
+    @SerialName("vote_average")
+    val voteAverage: Double = 0.0,
+    @SerialName("vote_count")
+    val voteCount: Int = 0,
+    val popularity: Double = 0.0,
+    @SerialName("genre_ids")
+    val genreIds: List<Int> = emptyList(),
+    val character: String? = null,
+    val job: String? = null,
+    val adult: Boolean = false,
+)

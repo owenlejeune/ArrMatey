@@ -66,6 +66,7 @@ import com.dnfapps.arrmatey.ui.components.downloads.SpeedSparklineCanvas
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.utils.MokoStrings
 import com.dnfapps.arrmatey.utils.mokoString
 import com.dnfapps.arrmatey.utils.navigationBarBottomInset
@@ -169,9 +170,15 @@ fun DownloadClientDashboard(
                     }
                 },
                 scrollBehavior = scrollBehavior,
+                windowInsets = WindowInsets.topSafeDrawing,
+                colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
             )
         },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { contentPadding ->
         if (confirmDelete) {
             AlertDialog(
@@ -204,7 +211,7 @@ fun DownloadClientDashboard(
             onRefresh = { viewModel.refresh() },
             modifier =
             Modifier
-                .padding(top = contentPadding.calculateTopPadding())
+                .padding(contentPadding)
                 .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {

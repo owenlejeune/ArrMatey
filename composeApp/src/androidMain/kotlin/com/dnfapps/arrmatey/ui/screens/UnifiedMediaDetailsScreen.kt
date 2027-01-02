@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -109,11 +110,14 @@ import com.dnfapps.arrmatey.ui.components.unifiedmedia.sheets.SeerrReportIssueSh
 import com.dnfapps.arrmatey.ui.components.unifiedmedia.sheets.SeerrViewRequestSheetHost
 import com.dnfapps.arrmatey.ui.components.unifiedmedia.sheets.SeriesMonitoringSheet
 import com.dnfapps.arrmatey.ui.components.unifiedmedia.tabs.OverviewTabContent
+import com.dnfapps.arrmatey.ui.components.unifiedmedia.tabs.PhotosTabContent
+import com.dnfapps.arrmatey.ui.components.unifiedmedia.tabs.ReviewsTabContent
 import com.dnfapps.arrmatey.ui.components.unifiedmedia.tabs.SeasonsFilesTabContent
 import com.dnfapps.arrmatey.ui.helpers.FoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.screens.tracearr.TracearrStreamDetailsSheet
 import com.dnfapps.arrmatey.ui.sheets.ConfirmDeleteItemSheet
 import com.dnfapps.arrmatey.ui.sheets.MediaRequestOrAddSheet
@@ -372,6 +376,7 @@ fun UnifiedMediaDetailsScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets.topSafeDrawing,
         topBar = {
             OverlayTopAppBar(
                 scrollState = scrollState,
@@ -655,6 +660,8 @@ fun UnifiedMediaDetailsScreen(
                                                                                 mokoString(MR.strings.files)
                                                                         }
                                                                     UnifiedMediaDetailsTab.Overview -> mokoString(MR.strings.overview)
+                                                                    UnifiedMediaDetailsTab.Reviews -> mokoString(MR.strings.reviews)
+                                                                    UnifiedMediaDetailsTab.Photos -> mokoString(MR.strings.photos_and_videos)
                                                                     UnifiedMediaDetailsTab.Activity -> mokoString(MR.strings.activity)
                                                                     UnifiedMediaDetailsTab.Analytics -> mokoString(MR.strings.statistics)
                                                                     UnifiedMediaDetailsTab.Steams -> mokoString(MR.strings.streams_label)
@@ -773,6 +780,14 @@ fun UnifiedMediaDetailsScreen(
                                                 viewModel.refreshMediaServerItem(serverType, itemId)
                                             },
                                         )
+                                    }
+
+                                    UnifiedMediaDetailsTab.Reviews -> {
+                                        ReviewsTabContent(reviews = successState.tmdbReviews)
+                                    }
+
+                                    UnifiedMediaDetailsTab.Photos -> {
+                                        PhotosTabContent(images = successState.tmdbImages, videos = successState.tmdbVideos)
                                     }
 
                                     UnifiedMediaDetailsTab.Activity -> {
@@ -1002,8 +1017,13 @@ fun UnifiedMediaDetailsScreen(
 
                 confirmDeleteAlbum?.let { albumId ->
                     ConfirmDeleteAlbumDialog(
-                        onConfirm = {
-                            viewModel.deleteAlbumFiles(albumId)
+                        deleteInProgress = deleteAlbumStatus is OperationStatus.InProgress,
+                        onDelete = { deleteAlbum, deleteFiles ->
+                            if (deleteAlbum) {
+                                viewModel.deleteAlbum(albumId, deleteFiles)
+                            } else if (deleteFiles) {
+                                viewModel.deleteAlbumFiles(albumId)
+                            }
                             confirmDeleteAlbum = null
                         },
                         onDismiss = { confirmDeleteAlbum = null },

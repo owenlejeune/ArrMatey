@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,60 +40,81 @@ import com.dnfapps.arrmatey.utils.mokoString
 fun SeerrCreditsSection(
     credits: Credits,
     modifier: Modifier = Modifier,
+    isPersonDetailsAvailable: Boolean = true,
     onPersonClick: (Long) -> Unit = {},
 ) {
-    val cast = remember(credits) { credits.groupedCast }
-    val crew = remember(credits) { credits.groupedCrew }
+    val cast = credits.groupedCast
+    val crew = credits.groupedCrew
 
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier,
     ) {
         if (cast.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = mokoString(MR.strings.cast),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                ) {
-                    items(cast, key = { it.id }) { castMember ->
-                        CastCrewItem(
-                            profilePath = castMember.fullProfilePath,
-                            name = castMember.name,
-                            credit = castMember.character,
-                            modifier = Modifier.clickable { onPersonClick(castMember.id) },
-                        )
-                    }
-                }
-            }
+            CreditsRowSection(
+                title = mokoString(MR.strings.cast),
+                items = cast,
+                keySelector = { "${it.id}_${it.name}" },
+                idSelector = { it.id },
+                profilePathSelector = { it.fullProfilePath },
+                nameSelector = { it.name },
+                roleSelector = { it.character },
+                isPersonDetailsAvailable = isPersonDetailsAvailable,
+                onPersonClick = onPersonClick,
+            )
         }
 
         if (crew.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = mokoString(MR.strings.crew),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+            CreditsRowSection(
+                title = mokoString(MR.strings.crew),
+                items = crew,
+                keySelector = { "${it.id}_${it.name}" },
+                idSelector = { it.id },
+                profilePathSelector = { it.fullProfilePath },
+                nameSelector = { it.name },
+                roleSelector = { it.job },
+                isPersonDetailsAvailable = isPersonDetailsAvailable,
+                onPersonClick = onPersonClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun <T> CreditsRowSection(
+    title: String,
+    items: List<T>,
+    keySelector: (T) -> Any,
+    idSelector: (T) -> Long,
+    profilePathSelector: (T) -> String?,
+    nameSelector: (T) -> String,
+    roleSelector: (T) -> String,
+    isPersonDetailsAvailable: Boolean,
+    onPersonClick: (Long) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp),
+        ) {
+            items(items, key = keySelector) { member ->
+                val personId = idSelector(member)
+                CastCrewItem(
+                    profilePath = profilePathSelector(member),
+                    name = nameSelector(member),
+                    credit = roleSelector(member),
+                    modifier = if (isPersonDetailsAvailable && personId > 0) {
+                        Modifier.clickable { onPersonClick(personId) }
+                    } else {
+                        Modifier
+                    },
                 )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                ) {
-                    items(crew, key = { it.id }) { crewMember ->
-                        CastCrewItem(
-                            profilePath = crewMember.fullProfilePath,
-                            name = crewMember.name,
-                            credit = crewMember.job,
-                            modifier = Modifier.clickable { onPersonClick(crewMember.id) },
-                        )
-                    }
-                }
             }
         }
     }

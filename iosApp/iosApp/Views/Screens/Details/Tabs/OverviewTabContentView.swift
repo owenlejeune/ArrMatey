@@ -19,8 +19,12 @@ struct OverviewTabContentView: View {
                 ItemDescriptionCard(overview: success.overview)
             }
 
-            if let credits = success.seerrMedia?.credits {
-                creditsSection(credits)
+            if let credits = success.credits {
+                SeerrCreditsSection(
+                    credits: credits,
+                    isPersonDetailsAvailable: success.isPersonDetailsAvailable,
+                    onPersonClick: onPersonClick
+                )
             }
 
             if !viewModel.recommendationsState.items.isEmpty || viewModel.recommendationsState.isLoading {
@@ -51,49 +55,28 @@ struct OverviewTabContentView: View {
                 .padding(.horizontal, -20)
             }
 
+            if let collection = success.tmdbCollection {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(MR.strings().franchise_collection.localized())
+                        .font(.title3.bold())
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(collection.name)
+                            .font(.subheadline.bold())
+                        if let overview = collection.overview, !overview.isEmpty {
+                            Text(overview)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Color(.secondarySystemBackground))
+                    .cornerRadius(12)
+                }
+            }
+
             unifiedInfoArea(success)
-        }
-    }
-
-    @ViewBuilder
-    private func creditsSection(_ credits: Credits) -> some View {
-        let cast = credits.groupedCast
-        let crew = credits.groupedCrew
-
-        VStack(alignment: .leading, spacing: 12) {
-            if !cast.isEmpty {
-                Text(MR.strings().cast.localized())
-                    .font(.title3.bold())
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(cast.prefix(20), id: \.id) { member in
-                            CastMemberView(member: member) { personId in
-                                onPersonClick(personId)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.horizontal, -20)
-            }
-
-            if !crew.isEmpty {
-                Text(MR.strings().crew.localized())
-                    .font(.title3.bold())
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(crew.prefix(20), id: \.id) { member in
-                            CrewMemberView(member: member) { personId in
-                                onPersonClick(personId)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.horizontal, -20)
-            }
         }
     }
 
@@ -101,15 +84,21 @@ struct OverviewTabContentView: View {
     private func unifiedInfoArea(_ success: UnifiedMediaDetailsUiStateSuccess) -> some View {
         let arrItems = buildArrInfoItems(success: success)
         let seerrItems = buildSeerrInfoItems(success: success)
+        let regionProviders = success.tmdbWatchProviders?.results[success.tmdbRegion]
+        let allProviders = (regionProviders?.flatrate ?? []) + (regionProviders?.rent ?? []) + (regionProviders?.buy ?? [])
+        var seenProviderIds = Set<Int64>()
+        let watchProviders = allProviders.filter { seenProviderIds.insert($0.providerId).inserted }
         let arrInstance = success.availableInstances.first(where: { $0.id == success.selectedInstanceId?.int64Value }) ?? viewModel.activeInstance
         let seerrInstance = viewModel.activeSeerrInstance
-        if !arrItems.isEmpty || !seerrItems.isEmpty || !success.keywords.isEmpty {
+        if !arrItems.isEmpty || !seerrItems.isEmpty || !watchProviders.isEmpty || !success.keywords.isEmpty {
             MediaInfoArea(
                 arrItems: arrItems,
                 seerrItems: seerrItems,
+                watchProviders: watchProviders,
                 keywords: success.keywords,
                 arrInstance: arrInstance,
-                seerrInstance: seerrInstance
+                seerrInstance: seerrInstance,
+                showTmdbFooter: seerrInstance == nil
             )
         }
     }
@@ -127,21 +116,21 @@ struct OverviewTabContentView: View {
 
     private func buildSeerrInfoItems(success: UnifiedMediaDetailsUiStateSuccess) -> [InfoItem] {
         var items: [InfoItem] = []
-        if let seerrMedia = success.seerrMedia {
-            items.append(InfoItem(label: MR.strings().status.localized(), value: seerrMedia.status))
+        if let mediaDetails = success.seerrMedia ?? success.tmdbMediaDetails {
+            items.append(InfoItem(label: MR.strings().status.localized(), value: mediaDetails.status))
 
-            if let movie = seerrMedia as? MovieDetails {
+            if let movie = mediaDetails as? MovieDetails {
                 if let releaseDate = movie.releaseDate {
                     items.append(InfoItem(label: MR.strings().release_date.localized(), value: releaseDate.format(pattern: "MMM dd, yyyy")))
                 }
             }
 
-            let countries = seerrMedia.productionCountries.map { $0.name }.joined(separator: "\n")
+            let countries = mediaDetails.productionCountries.map { $0.name }.joined(separator: "\n")
             if !countries.isEmpty {
                 items.append(InfoItem(label: MR.strings().production_countries.localized(), value: countries))
             }
 
-            let studios = seerrMedia.productionCompanies.map { $0.name }.joined(separator: "\n")
+            let studios = mediaDetails.productionCompanies.map { $0.name }.joined(separator: "\n")
             if !studios.isEmpty {
                 items.append(InfoItem(label: MR.strings().studios.localized(), value: studios))
             }
@@ -194,13 +183,13 @@ struct OverviewTabContentView: View {
             InfoItem(label: MR.strings().root_folder.localized(), value: rootFolderValue, onClick: onEditPathClick),
             InfoItem(label: MR.strings().path.localized(), value: movie.path ?? unknown, onClick: onEditPathClick)
         ]
-        if let inCinemas = movie.inCinemas?.format(pattern: "MMM d, yyyy") {
+        if let inCinemas = movie.inCinemasDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().in_cinemas.localized(), value: inCinemas))
         }
-        if let physicalRelease = movie.physicalRelease?.format(pattern: "MMM d, yyyy") {
+        if let physicalRelease = movie.physicalReleaseDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().physical_release.localized(), value: physicalRelease))
         }
-        if let digitalRelease = movie.digitalRelease?.format(pattern: "MMM d, yyyy") {
+        if let digitalRelease = movie.digitalReleaseDate?.format(pattern: "MMM d, yyyy") {
             info.append(InfoItem(label: MR.strings().digital_release.localized(), value: digitalRelease))
         }
         info.append(InfoItem(label: MR.strings().quality_profile.localized(), value: qualityLabel))

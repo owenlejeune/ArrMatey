@@ -91,10 +91,22 @@ struct UnifiedMediaDetailsArrAlertsModifier: ViewModifier {
                     Text(MR.strings().delete_season_confirm.formatted(args: [season]))
                 }
             }
-            .confirmationDialog("", isPresented: deleteAlbumBinding) {
-                Button(MR.strings().confirm.localized(), role: .destructive) {
+            .confirmationDialog(MR.strings().delete_album.localized(), isPresented: deleteAlbumBinding, titleVisibility: .visible) {
+                Button(MR.strings().delete_album_and_files.localized(), role: .destructive) {
+                    if let albumId = confirmDeleteAlbumId {
+                        viewModel.deleteAlbum(albumId: albumId, deleteFiles: true)
+                    }
+                    confirmDeleteAlbumId = nil
+                }
+                Button(MR.strings().delete_files_only.localized(), role: .destructive) {
                     if let albumId = confirmDeleteAlbumId {
                         viewModel.deleteAlbumFiles(albumId: albumId)
+                    }
+                    confirmDeleteAlbumId = nil
+                }
+                Button(MR.strings().delete_album_only.localized(), role: .destructive) {
+                    if let albumId = confirmDeleteAlbumId {
+                        viewModel.deleteAlbum(albumId: albumId, deleteFiles: false)
                     }
                     confirmDeleteAlbumId = nil
                 }

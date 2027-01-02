@@ -147,4 +147,24 @@ class CreditsGroupingTest {
         assertEquals("Jane Doe", grouped[0].name)
         assertEquals("Producer/Executive Producer", grouped[0].job)
     }
+
+    @Test
+    fun testFullProfilePathResolvesTmdbLeadingSlashAndPreservesHttpUrls() {
+        val tmdbLeadingSlash = CastMember(id = 1, name = "A", profilePath = "/A16CxGKlkQYryoxGpxzKj4Wxk83.jpg")
+        val tmdbNoSlash = CrewMember(id = 2, name = "B", profilePath = "saC2CiD6PUazSJEeKJODHoI5VWE.jpg")
+        val fullHttpUrl = CastMember(id = 3, name = "C", profilePath = "http://192.168.1.10:7878/MediaCoverProxy/headshot.jpg")
+
+        assertEquals(
+            "https://image.tmdb.org/t/p/w600_and_h900_bestv2/A16CxGKlkQYryoxGpxzKj4Wxk83.jpg",
+            tmdbLeadingSlash.fullProfilePath,
+        )
+        assertEquals(
+            "https://image.tmdb.org/t/p/w600_and_h900_bestv2/saC2CiD6PUazSJEeKJODHoI5VWE.jpg",
+            tmdbNoSlash.fullProfilePath,
+        )
+        assertEquals(
+            "http://192.168.1.10:7878/MediaCoverProxy/headshot.jpg",
+            fullHttpUrl.fullProfilePath,
+        )
+    }
 }

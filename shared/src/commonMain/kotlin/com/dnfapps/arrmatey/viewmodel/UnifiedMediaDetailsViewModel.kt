@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.arr.api.model.RootFolder
 import com.dnfapps.arrmatey.arr.api.model.Tag
 import com.dnfapps.arrmatey.arr.service.ActivityQueueService
 import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumFilesUseCase
+import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteAudiobookFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteEpisodeFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteMediaUseCase
@@ -78,6 +79,7 @@ import com.dnfapps.arrmatey.seerr.usecase.RemoveSeerrMediaFileUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SetRequestApprovalStatusUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SubmitIssueUseCase
 import com.dnfapps.arrmatey.seerr.usecase.SubmitRequestUseCase
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
 import com.dnfapps.arrmatey.viewmodel.details.UnifiedMediaDetailsArrActionsHandler
 import com.dnfapps.arrmatey.viewmodel.details.UnifiedMediaDetailsDataObserver
 import com.dnfapps.arrmatey.viewmodel.details.UnifiedMediaDetailsInstanceHandler
@@ -130,6 +132,7 @@ class UnifiedMediaDetailsViewModel(
     private val setRequestApprovalStatusUseCase: SetRequestApprovalStatusUseCase,
     deleteSeasonFilesUseCase: DeleteSeasonFilesUseCase,
     deleteAlbumFilesUseCase: DeleteAlbumFilesUseCase,
+    deleteAlbumUseCase: DeleteAlbumUseCase,
     deleteMovieFileUseCase: DeleteMovieFileUseCase,
     deleteAudiobookFileUseCase: DeleteAudiobookFileUseCase,
     deleteEpisodeFileUseCase: DeleteEpisodeFileUseCase,
@@ -147,6 +150,7 @@ class UnifiedMediaDetailsViewModel(
     getSimilarUseCase: GetSimilarUseCase,
     private val preferencesStore: PreferencesStore,
     private val logger: Logger,
+    private val tmdbRepository: TmdbRepository,
     private val mediaServerManager: MediaServerManager? = null,
 ) : ViewModel() {
     private var seerrMediaId: Long? = null
@@ -231,6 +235,7 @@ class UnifiedMediaDetailsViewModel(
         UnifiedMediaDetailsRecommendationsHandler(
             getRecommendationsUseCase = getRecommendationsUseCase,
             getSimilarUseCase = getSimilarUseCase,
+            tmdbRepository = tmdbRepository,
         )
 
     private val arrActionsHandler =
@@ -241,6 +246,7 @@ class UnifiedMediaDetailsViewModel(
             deleteMediaUseCase = deleteMediaUseCase,
             deleteSeasonFilesUseCase = deleteSeasonFilesUseCase,
             deleteAlbumFilesUseCase = deleteAlbumFilesUseCase,
+            deleteAlbumUseCase = deleteAlbumUseCase,
             deleteMovieFileUseCase = deleteMovieFileUseCase,
             deleteAudiobookFileUseCase = deleteAudiobookFileUseCase,
             deleteEpisodeFileUseCase = deleteEpisodeFileUseCase,
@@ -937,6 +943,20 @@ class UnifiedMediaDetailsViewModel(
             repositoryProvider = { instanceHandler.getActiveArrRepository() },
             effectiveIdProvider = { instanceHandler.getEffectiveArrId(_uiState.value) },
             seasonNumber = seasonNumber,
+            onSuccessRefresh = ::refresh,
+        )
+    }
+
+    fun deleteAlbum(
+        albumId: Long,
+        deleteFiles: Boolean = true,
+    ) {
+        arrActionsHandler.deleteAlbum(
+            scope = viewModelScope,
+            repositoryProvider = { instanceHandler.getActiveArrRepository() },
+            effectiveIdProvider = { instanceHandler.getEffectiveArrId(_uiState.value) },
+            albumId = albumId,
+            deleteFiles = deleteFiles,
             onSuccessRefresh = ::refresh,
         )
     }

@@ -4,7 +4,11 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.VerticalDivider
@@ -38,6 +42,7 @@ import com.dnfapps.arrmatey.navigation.Navigator
 import com.dnfapps.arrmatey.ui.helpers.FoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.LocalFoldablePosture
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import kotlinx.coroutines.CancellationException
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
@@ -145,7 +150,15 @@ fun TwoPaneMasterDetailNavDisplay(
                     layout(totalWidth, totalHeight) {
                         placeable.placeRelative(0, 0)
                     }
-                },
+                }.then(
+                    if (showRightPane) {
+                        Modifier.consumeWindowInsets(
+                            WindowInsets.topSafeDrawing.only(WindowInsetsSides.End),
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
             ) {
                 CompositionLocalProvider(LocalIsInTwoPane provides showRightPane) {
                     NavDisplay(
@@ -165,7 +178,14 @@ fun TwoPaneMasterDetailNavDisplay(
                     thickness = dividerThickness,
                 )
 
-                Box(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+                Box(
+                    modifier =
+                    Modifier
+                        .background(MaterialTheme.colorScheme.surface)
+                        .consumeWindowInsets(
+                            WindowInsets.topSafeDrawing.only(WindowInsetsSides.Start),
+                        ),
+                ) {
                     CompositionLocalProvider(LocalIsInTwoPane provides true) {
                         NavDisplay(
                             backStack = lastValidDetailBackStack.value,

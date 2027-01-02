@@ -146,6 +146,12 @@ object ReleaseNotes {
                 androidContentFile = MR.files.release_1_2_3_txt,
                 iosContentFile = MR.files.release_1_2_3_ios_txt,
             ),
+            FeatureUpdate(
+                buildCode = 26,
+                version = "1.3.0",
+                title = MR.strings.v24_title,
+                androidContentFile = MR.files.release_1_3_0_txt,
+            ),
         ).sortedByDescending { it.buildCode }
 
     val latestUpdate = updates.maxBy { it.buildCode }

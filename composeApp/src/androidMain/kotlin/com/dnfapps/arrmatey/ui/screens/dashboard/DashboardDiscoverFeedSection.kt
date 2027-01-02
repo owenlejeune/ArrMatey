@@ -71,6 +71,8 @@ fun DashboardDiscoverFeedSection(
     preferencesStore: PreferencesStore = koinInject(),
     onLoadMore: (DiscoverCategory) -> Unit = {},
 ) {
+    val rowState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+
     val sectionPreferences by preferencesStore.discoverSectionPreferences.collectAsStateWithLifecycle(
         initialValue = DiscoverSectionPreferences(),
     )
@@ -86,6 +88,13 @@ fun DashboardDiscoverFeedSection(
 
     val activeCategory = (selectedCategory?.takeIf { it in categories }) ?: categories.firstOrNull() ?: DiscoverCategory.TRENDING
 
+    LaunchedEffect(activeCategory, categories) {
+        val index = categories.indexOf(activeCategory)
+        if (index >= 0) {
+            rowState.animateScrollToItem(index)
+        }
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -99,7 +108,7 @@ fun DashboardDiscoverFeedSection(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AnimatedVisibility(
-                visible = isEditing || state.seerrInstances.isEmpty(),
+                visible = isEditing || !state.isDiscoverConfigured,
             ) {
                 Row(
                     modifier =
@@ -122,7 +131,7 @@ fun DashboardDiscoverFeedSection(
                 }
             }
 
-            if (state.seerrInstances.isEmpty()) {
+            if (!state.isDiscoverConfigured) {
                 Text(
                     text = mokoString(MR.strings.no_type_instances_message, InstanceType.Seerr.name),
                     modifier =
@@ -135,6 +144,7 @@ fun DashboardDiscoverFeedSection(
                 )
             } else {
                 LazyRow(
+                    state = rowState,
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     userScrollEnabled = enabled,

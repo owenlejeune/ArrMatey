@@ -1529,15 +1529,7 @@ struct CalendarItemRow: View {
         } else if let album = item as? ArrAlbum {
             return album.title ?? ""
         } else if let movie = item as? ArrMovie {
-            if let physical = movie.physicalRelease, physical.isEqual(date: dashboardItem.date) {
-                return MR.strings().physical_release.localized()
-            } else if let digital = movie.digitalRelease, digital.isEqual(date: dashboardItem.date) {
-                return MR.strings().digital_release.localized()
-            } else if let cinemas = movie.inCinemas, cinemas.isEqual(date: dashboardItem.date) {
-                return MR.strings().in_cinemas.localized()
-            } else {
-                return MR.strings().release_date.localized()
-            }
+            return movie.dashboardReleaseTypeOn(date: dashboardItem.date).localized()
         }
         return ""
     }
@@ -2247,7 +2239,7 @@ struct DashboardDiscoverSpotlightSection: View {
         let spotlightItems = state.spotlightMedia
 
         VStack(alignment: .leading, spacing: 12) {
-            if isEditing || state.seerrInstances.isEmpty || spotlightItems.isEmpty {
+            if isEditing || !state.isDiscoverConfigured || spotlightItems.isEmpty {
                 HStack(spacing: 8) {
                     Image(resource: InstanceType.seerr.icon)
                         .resizable()
@@ -2259,7 +2251,7 @@ struct DashboardDiscoverSpotlightSection: View {
                 }
             }
 
-            if state.seerrInstances.isEmpty || spotlightItems.isEmpty {
+            if !state.isDiscoverConfigured || spotlightItems.isEmpty {
                 Text(MR.strings().no_type_instances_message.formatted(args: [InstanceType.seerr.name]))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -2531,7 +2523,7 @@ struct DashboardDiscoverQuickPickSection: View {
         let currentItem = state.quickPickItem ?? state.quickPickMedia.first
 
         VStack(alignment: .leading, spacing: 12) {
-            if isEditing || state.seerrInstances.isEmpty {
+            if isEditing || !state.isDiscoverConfigured {
                 HStack(spacing: 8) {
                     Image(resource: InstanceType.seerr.icon)
                         .resizable()
@@ -2543,7 +2535,7 @@ struct DashboardDiscoverQuickPickSection: View {
                 }
             }
 
-            if state.seerrInstances.isEmpty {
+            if !state.isDiscoverConfigured {
                 Text(MR.strings().no_type_instances_message.formatted(args: [InstanceType.seerr.name]))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -2737,7 +2729,7 @@ struct DashboardDiscoverFeedSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if isEditing || state.seerrInstances.isEmpty {
+            if isEditing || !state.isDiscoverConfigured {
                 HStack(spacing: 8) {
                     Image(resource: InstanceType.seerr.icon)
                         .resizable()
@@ -2749,7 +2741,7 @@ struct DashboardDiscoverFeedSection: View {
                 }
             }
 
-            if state.seerrInstances.isEmpty {
+            if !state.isDiscoverConfigured {
                 Text(MR.strings().no_type_instances_message.formatted(args: [InstanceType.seerr.name]))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)

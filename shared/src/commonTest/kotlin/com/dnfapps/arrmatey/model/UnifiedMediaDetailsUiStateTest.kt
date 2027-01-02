@@ -3,7 +3,15 @@ package com.dnfapps.arrmatey.model
 import com.dnfapps.arrmatey.arr.api.model.Audiobook
 import com.dnfapps.arrmatey.arr.api.model.MockMedia
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.seerr.api.model.CastMember
+import com.dnfapps.arrmatey.seerr.api.model.Credits
 import com.dnfapps.arrmatey.seerr.api.model.Season
+import com.dnfapps.arrmatey.seerr.api.model.Video
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.tmdb_primary_short
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbImageItem
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbImages
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbReview
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -112,5 +120,51 @@ class UnifiedMediaDetailsUiStateTest {
             listOf(UnifiedMediaDetailsTab.SeasonsFiles, UnifiedMediaDetailsTab.Overview, UnifiedMediaDetailsTab.Activity),
             stateWithArrId.getAvailableTabs(isTracearrConfigured = false),
         )
+    }
+
+    @Test
+    fun testTmdbTabsAndFallbacks() {
+        val stateWithTmdb =
+            UnifiedMediaDetailsUiState.Success(
+                tmdbReviews = listOf(TmdbReview(id = "r1", author = "Alice", content = "Great!")),
+                tmdbImages = TmdbImages(backdrops = listOf(TmdbImageItem(filePath = "/bg.jpg"))),
+                tmdbVideos = listOf(Video(id = "v1", key = "abc", site = "YouTube")),
+                tmdbVoteAverage = 8.4,
+                tmdbOverviewFallback = "TMDB overview",
+                tmdbTaglineFallback = "TMDB tagline",
+                tmdbBackdropPathFallback = "/backdrop.jpg",
+            )
+        assertEquals(
+            listOf(
+                UnifiedMediaDetailsTab.Overview,
+                UnifiedMediaDetailsTab.Reviews,
+                UnifiedMediaDetailsTab.Photos,
+            ),
+            stateWithTmdb.getAvailableTabs(isTracearrConfigured = false),
+        )
+        assertEquals("TMDB overview", stateWithTmdb.overview)
+        assertEquals("TMDB tagline", stateWithTmdb.tagline)
+        assertEquals("https://image.tmdb.org/t/p/original/backdrop.jpg", stateWithTmdb.bannerUrl)
+        assertEquals(1, stateWithTmdb.ratings.size)
+        assertEquals(MR.images.tmdb_primary_short, stateWithTmdb.ratings.first().icon)
+        assertEquals("84%", stateWithTmdb.ratings.first().score)
+    }
+
+    @Test
+    fun testCreditsPrecedenceAndEmptyFallback() {
+        val arrCredits = Credits(cast = listOf(CastMember(id = 1, name = "Radarr Cast")))
+        val tmdbCredits = Credits(cast = listOf(CastMember(id = 2, name = "TMDB Cast")))
+
+        val withArr = UnifiedMediaDetailsUiState.Success(
+            arrCredits = arrCredits,
+            tmdbCredits = tmdbCredits,
+        )
+        assertEquals("Radarr Cast", withArr.credits?.cast?.first()?.name)
+
+        val withEmptyArr = UnifiedMediaDetailsUiState.Success(
+            arrCredits = Credits(),
+            tmdbCredits = tmdbCredits,
+        )
+        assertEquals("TMDB Cast", withEmptyArr.credits?.cast?.first()?.name)
     }
 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -78,6 +77,7 @@ import com.dnfapps.arrmatey.ui.components.downloads.details.PeersTabContent
 import com.dnfapps.arrmatey.ui.components.downloads.details.TrackersTabContent
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.utils.effectiveBottomInset
 import com.dnfapps.arrmatey.utils.mokoString
 import org.koin.compose.viewmodel.koinViewModel
@@ -139,7 +139,7 @@ fun DownloadDetailsScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.topSafeDrawing,
         topBar = {
             TopAppBar(
                 title = {
@@ -313,6 +313,7 @@ fun DownloadDetailsScreen(
                         }
                     }
                 },
+                windowInsets = WindowInsets.topSafeDrawing,
             )
         },
     ) { paddingValues ->

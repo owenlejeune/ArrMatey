@@ -1,0 +1,8 @@
+### New Features
+* TMDB Integration: Discover & Dashboard support (even without Seerr), plus Photos & Reviews tabs.
+* Download Enhancements: Add downloads, view Files/Peers/Trackers & speed sparklines, plus force start & queue priority.
+* Material 3 Expressive: Refreshed Android UI, adaptive layouts, and predictive back.
+* Lidarr: Option to delete entire albums instead of just files.
+
+### Bug Fixes
+* Sonarr v5 releases & calendar loading, Radarr UTC release dates, and Bazarr search.

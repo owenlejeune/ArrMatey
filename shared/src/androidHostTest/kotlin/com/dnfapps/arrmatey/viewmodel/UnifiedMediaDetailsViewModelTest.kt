@@ -78,6 +78,7 @@ class UnifiedMediaDetailsViewModelTest {
                 setRequestApprovalStatusUseCase = mockk(),
                 deleteSeasonFilesUseCase = mockk(),
                 deleteAlbumFilesUseCase = mockk(),
+                deleteAlbumUseCase = mockk(),
                 deleteMovieFileUseCase = mockk(),
                 deleteAudiobookFileUseCase = mockk(),
                 submitIssueUseCase = mockk(),
@@ -94,6 +95,7 @@ class UnifiedMediaDetailsViewModelTest {
                 getRecommendationsUseCase = mockk(relaxed = true),
                 getSimilarUseCase = mockk(relaxed = true),
                 logger = mockk(relaxed = true),
+                tmdbRepository = mockk(relaxed = true),
                 preferencesStore =
                 mockk {
                     every { combineSeerrArrMedia } returns flowOf(true)
@@ -141,6 +143,7 @@ class UnifiedMediaDetailsViewModelTest {
                 setRequestApprovalStatusUseCase = mockk(),
                 deleteSeasonFilesUseCase = mockk(),
                 deleteAlbumFilesUseCase = mockk(),
+                deleteAlbumUseCase = mockk(),
                 deleteMovieFileUseCase = mockk(),
                 deleteAudiobookFileUseCase = mockk(),
                 submitIssueUseCase = mockk(),
@@ -157,6 +160,7 @@ class UnifiedMediaDetailsViewModelTest {
                 getRecommendationsUseCase = mockk(relaxed = true),
                 getSimilarUseCase = mockk(relaxed = true),
                 logger = mockk(relaxed = true),
+                tmdbRepository = mockk(relaxed = true),
                 preferencesStore = mockk {
                     every { combineSeerrArrMedia } returns flowOf(true)
                     every { bazarrDetailsIntegration } returns flowOf(true)

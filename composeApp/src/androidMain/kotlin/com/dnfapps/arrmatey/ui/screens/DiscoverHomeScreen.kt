@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +69,7 @@ import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.sheets.DiscoverSectionCustomizationSheet
 import com.dnfapps.arrmatey.ui.tabs.DiscoverSearchOverlay
 import com.dnfapps.arrmatey.utils.mokoString
@@ -88,6 +88,7 @@ fun DiscoverHomeScreen(
     val isFloatingBarVisible = LocalFloatingBarVisible.current
 
     val selectedInstance by viewModel.selectedInstance.collectAsStateWithLifecycle()
+    val isDiscoverConfigured by viewModel.isDiscoverConfigured.collectAsStateWithLifecycle()
     val trendingState by viewModel.trendingState.collectAsStateWithLifecycle()
     val moviesState by viewModel.moviesState.collectAsStateWithLifecycle()
     val tvState by viewModel.tvState.collectAsStateWithLifecycle()
@@ -122,7 +123,7 @@ fun DiscoverHomeScreen(
         viewModel.updateSearchQuery(textFieldState.text.toString())
     }
 
-    val showFab = !wideRailIsVisible && selectedInstance != null && !searchBarState.isExpanded()
+    val showFab = !wideRailIsVisible && isDiscoverConfigured && !searchBarState.isExpanded()
 
     ProvideFloatingBarAction(
         visible = isFloatingBarVisible && showFab,
@@ -157,7 +158,7 @@ fun DiscoverHomeScreen(
                     }
                 },
                 actions = {
-                    if (selectedInstance != null) {
+                    if (isDiscoverConfigured) {
                         Box {
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(
@@ -215,7 +216,7 @@ fun DiscoverHomeScreen(
                 }
             }
         },
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { paddingValues ->
         Box(
             modifier =
@@ -224,7 +225,7 @@ fun DiscoverHomeScreen(
                 .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            if (selectedInstance == null && !hasProwlarr) {
+            if (!isDiscoverConfigured && !hasProwlarr) {
                 NoInstanceView(InstanceType.Seerr)
             } else if (searchBarState.isExpanded()) {
                 DiscoverSearchOverlay(

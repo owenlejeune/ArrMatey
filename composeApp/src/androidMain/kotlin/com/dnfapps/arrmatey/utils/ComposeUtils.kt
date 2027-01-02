@@ -1,15 +1,15 @@
 package com.dnfapps.arrmatey.utils
 
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
+import com.dnfapps.arrmatey.ui.helpers.bottomSafeDrawing
 
 @Composable
-fun navigationBarBottomInset() = WindowInsets.navigationBars.getBottom(LocalDensity.current).dp()
+fun navigationBarBottomInset() = WindowInsets.bottomSafeDrawing.getBottom(LocalDensity.current).dp()
 
 @Composable
 fun effectiveBottomInset(): Dp = maxOf(LocalFloatingBarBottomPadding.current, navigationBarBottomInset())

@@ -57,6 +57,7 @@ import com.dnfapps.arrmatey.ui.components.UpdateCard
 import com.dnfapps.arrmatey.ui.components.navigation.BackButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.isCompactWidth
+import com.dnfapps.arrmatey.ui.helpers.topSafeDrawing
 import com.dnfapps.arrmatey.ui.sheets.DirectoryManualImportSheet
 import com.dnfapps.arrmatey.utils.MokoStrings
 import com.dnfapps.arrmatey.utils.mokoString
@@ -149,9 +150,15 @@ fun ArrInstanceDashboard(
                     )
                 },
                 scrollBehavior = scrollBehavior,
+                windowInsets = WindowInsets.topSafeDrawing,
+                colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
             )
         },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { contentPadding ->
         if (confirmDelete) {
             AlertDialog(
@@ -192,7 +199,7 @@ fun ArrInstanceDashboard(
             onRefresh = { viewModel.refresh() },
             modifier =
             Modifier
-                .padding(top = contentPadding.calculateTopPadding())
+                .padding(contentPadding)
                 .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {

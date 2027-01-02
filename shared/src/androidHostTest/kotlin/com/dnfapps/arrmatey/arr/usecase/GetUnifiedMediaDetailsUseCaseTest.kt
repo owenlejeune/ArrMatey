@@ -1,5 +1,6 @@
 package com.dnfapps.arrmatey.arr.usecase
 
+import com.dnfapps.arrmatey.arr.api.model.ArrMovie
 import com.dnfapps.arrmatey.arr.api.model.ArrSeries
 import com.dnfapps.arrmatey.arr.api.model.Episode
 import com.dnfapps.arrmatey.arr.api.model.Language
@@ -19,10 +20,20 @@ import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.ArrInstanceRepository
 import com.dnfapps.arrmatey.model.UnifiedMediaDetailsUiState
+import com.dnfapps.arrmatey.seerr.api.model.CastMember
+import com.dnfapps.arrmatey.seerr.api.model.Credits
+import com.dnfapps.arrmatey.tmdb.api.model.TmdbMovieDetails
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRepository
+import com.dnfapps.networking.NetworkResult
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -134,6 +145,7 @@ class GetUnifiedMediaDetailsUseCaseTest {
                 getSeerrMovieRatingsUseCase = mockk(),
                 getSeerrTvRatingsUseCase = mockk(),
                 getActivityTasksUseCase = getActivityTasksUseCase,
+                tmdbRepository = mockk(relaxed = true),
             )
 
         val state = useCase(arrId = 10L, arrRepository = arrRepository).first()
@@ -253,5 +265,93 @@ class GetUnifiedMediaDetailsUseCaseTest {
 
         assertEquals(0, season2.activeEpisodeCount)
         assertTrue(season2.episodes.all { !it.isActive && it.activityProgress == null })
+    }
+
+    @Test
+    fun progressiveArrUpdatesDoNotRefetchTmdbDetails() = runTest {
+        val radarrInstance = Instance(
+            id = 2L,
+            label = "Radarr",
+            url = "http://localhost:7878",
+            apiKey = EncryptedString("key"),
+            type = InstanceType.Radarr,
+            enabled = true,
+        )
+        val movie = ArrMovie(
+            id = 42L,
+            tmdbId = 999L,
+            title = "Test Movie",
+            originalLanguage = Language(id = 1, name = "English"),
+            year = 2024,
+            qualityProfileId = 1,
+            monitored = true,
+            runtime = 120,
+            status = MediaStatus.Released,
+            minimumAvailability = MediaStatus.Released,
+        )
+        val arrFlow = MutableStateFlow<MediaDetailsUiState>(MediaDetailsUiState.Success(item = movie))
+        val getMediaDetailsUseCase = mockk<GetMediaDetailsUseCase> {
+            every { this@mockk.invoke(42L, 2L) } returns arrFlow
+        }
+        val tmdbRepository = mockk<TmdbRepository>(relaxed = true) {
+            coEvery { getMovieDetails(999L, any()) } returns NetworkResult.Success(
+                TmdbMovieDetails(id = 999L, title = "Test Movie"),
+            )
+        }
+        val arrRepository = mockk<ArrInstanceRepository> {
+            every { instance } returns radarrInstance
+        }
+        val useCase = GetUnifiedMediaDetailsUseCase(
+            getMediaDetailsUseCase = getMediaDetailsUseCase,
+            getSeerrMediaDetailsUseCase = mockk(),
+            getBazarrMediaDetailsUseCase = mockk(),
+            getBazarrEpisodesUseCase = mockk(),
+            getSeerrMovieRatingsUseCase = mockk(),
+            getSeerrTvRatingsUseCase = mockk(),
+            getActivityTasksUseCase = mockk { every { this@mockk.invoke() } returns flowOf(emptyList()) },
+            tmdbRepository = tmdbRepository,
+        )
+
+        val states = mutableListOf<UnifiedMediaDetailsUiState>()
+        val firstState = useCase(arrId = 42L, arrRepository = arrRepository).first()
+        states.add(firstState)
+
+        arrFlow.value = MediaDetailsUiState.Success(
+            item = movie,
+            credits = Credits(cast = listOf(CastMember(id = 77L, name = "Lead Actor"))),
+        )
+        val updatedStates = useCase(arrId = 42L, arrRepository = arrRepository).take(1).toList()
+        val updatedSuccess = assertIs<UnifiedMediaDetailsUiState.Success>(updatedStates.single())
+        assertEquals("Lead Actor", updatedSuccess.credits?.cast?.single()?.name)
+
+        // Verify a single subscription emitting two progressive Arr states only calls TMDB once
+        val progressiveFlow = flowOf(
+            MediaDetailsUiState.Success(item = movie),
+            MediaDetailsUiState.Success(
+                item = movie,
+                credits = Credits(cast = listOf(CastMember(id = 88L, name = "Progressive Actor"))),
+            ),
+        )
+        val singleSubTmdb = mockk<TmdbRepository>(relaxed = true) {
+            coEvery { getMovieDetails(999L, any()) } returns NetworkResult.Success(
+                TmdbMovieDetails(id = 999L, title = "Test Movie"),
+            )
+        }
+        val progressiveUseCase = GetUnifiedMediaDetailsUseCase(
+            getMediaDetailsUseCase = mockk { every { this@mockk.invoke(42L, 2L) } returns progressiveFlow },
+            getSeerrMediaDetailsUseCase = mockk(),
+            getBazarrMediaDetailsUseCase = mockk(),
+            getBazarrEpisodesUseCase = mockk(),
+            getSeerrMovieRatingsUseCase = mockk(),
+            getSeerrTvRatingsUseCase = mockk(),
+            getActivityTasksUseCase = mockk { every { this@mockk.invoke() } returns flowOf(emptyList()) },
+            tmdbRepository = singleSubTmdb,
+        )
+        val finalState = assertIs<UnifiedMediaDetailsUiState.Success>(
+            progressiveUseCase(arrId = 42L, arrRepository = arrRepository)
+                .first { (it as? UnifiedMediaDetailsUiState.Success)?.credits != null },
+        )
+        assertEquals("Progressive Actor", finalState.credits?.cast?.single()?.name)
+        coVerify(exactly = 1) { singleSubTmdb.getMovieDetails(999L, any()) }
     }
 }

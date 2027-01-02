@@ -5,6 +5,7 @@ import com.dnfapps.arrmatey.arr.api.model.ArrMovie
 import com.dnfapps.arrmatey.arr.api.model.ArrSeries
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
 import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumFilesUseCase
+import com.dnfapps.arrmatey.arr.usecase.DeleteAlbumUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteAudiobookFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteEpisodeFileUseCase
 import com.dnfapps.arrmatey.arr.usecase.DeleteMediaUseCase
@@ -58,6 +59,7 @@ class UnifiedMediaDetailsArrActionsHandlerTest {
     private val deleteMediaUseCase: DeleteMediaUseCase = mockk()
     private val deleteSeasonFilesUseCase: DeleteSeasonFilesUseCase = mockk()
     private val deleteAlbumFilesUseCase: DeleteAlbumFilesUseCase = mockk()
+    private val deleteAlbumUseCase: DeleteAlbumUseCase = mockk()
     private val deleteMovieFileUseCase: DeleteMovieFileUseCase = mockk()
     private val deleteAudiobookFileUseCase: DeleteAudiobookFileUseCase = mockk()
     private val deleteEpisodeFileUseCase: DeleteEpisodeFileUseCase = mockk()
@@ -72,6 +74,7 @@ class UnifiedMediaDetailsArrActionsHandlerTest {
             deleteMediaUseCase = deleteMediaUseCase,
             deleteSeasonFilesUseCase = deleteSeasonFilesUseCase,
             deleteAlbumFilesUseCase = deleteAlbumFilesUseCase,
+            deleteAlbumUseCase = deleteAlbumUseCase,
             deleteMovieFileUseCase = deleteMovieFileUseCase,
             deleteAudiobookFileUseCase = deleteAudiobookFileUseCase,
             deleteEpisodeFileUseCase = deleteEpisodeFileUseCase,
@@ -108,6 +111,23 @@ class UnifiedMediaDetailsArrActionsHandlerTest {
         )
 
         assertTrue(handler.deleteStatus.value is OperationStatus.Success)
+    }
+
+    @Test
+    fun testDeleteAlbum() = runTest(UnconfinedTestDispatcher()) {
+        val mockRepo = mockk<ArrInstanceRepository>()
+        every { deleteAlbumUseCase(123L, 456L, true, mockRepo) } returns flowOf(OperationStatus.Success())
+
+        handler.deleteAlbum(
+            scope = this,
+            repositoryProvider = { mockRepo },
+            effectiveIdProvider = { 123L },
+            albumId = 456L,
+            deleteFiles = true,
+            onSuccessRefresh = {},
+        )
+
+        assertTrue(handler.deleteAlbumStatus.value is OperationStatus.Success)
     }
 
     @Test

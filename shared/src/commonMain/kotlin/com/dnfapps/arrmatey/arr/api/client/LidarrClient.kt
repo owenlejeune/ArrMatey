@@ -170,7 +170,10 @@ class LidarrClient(
 
     suspend fun getAlbum(foreignAlbumId: String): NetworkResult<ArrAlbum> = get("album", mapOf("foreignAlbumId" to foreignAlbumId))
 
-    suspend fun deleteAlbum(albumId: Long): NetworkResult<Unit> = delete("album/$albumId")
+    suspend fun deleteAlbum(
+        albumId: Long,
+        deleteFiles: Boolean = true,
+    ): NetworkResult<Unit> = delete("album/$albumId", mapOf("deleteFiles" to deleteFiles))
 
     suspend fun editAlbum(album: ArrAlbum): NetworkResult<ArrAlbum> = put("album/${album.id}", album)
 
