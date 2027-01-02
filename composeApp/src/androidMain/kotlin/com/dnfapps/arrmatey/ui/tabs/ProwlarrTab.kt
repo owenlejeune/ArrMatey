@@ -149,7 +149,7 @@ fun ProwlarrTab(
                 )
             }
         },
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.topSafeDrawing,
     ) { paddingValues ->
         Column(
             modifier =
