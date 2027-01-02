@@ -818,6 +818,8 @@ class CombinedDashboardViewModel(
         DiscoverCategory.POPULAR_SERIES -> _popularTvDiscover
         DiscoverCategory.UPCOMING_MOVIES -> _upcomingMoviesDiscover
         DiscoverCategory.UPCOMING_SERIES -> _upcomingTvDiscover
+        DiscoverCategory.PROWLARR_MOVIES, DiscoverCategory.PROWLARR_SERIES ->
+            throw IllegalArgumentException("Prowlarr rows are not Seerr discover categories")
     }
 
     private suspend fun fetchDiscoverCategoryPage(
@@ -832,6 +834,7 @@ class CombinedDashboardViewModel(
             DiscoverCategory.POPULAR_SERIES -> seerrRepo?.client?.getDiscoverTv(page = page)
             DiscoverCategory.UPCOMING_MOVIES -> seerrRepo?.client?.getUpcomingMovies(page = page, today = today)
             DiscoverCategory.UPCOMING_SERIES -> seerrRepo?.client?.getUpcomingTv(page = page, today = today)
+            DiscoverCategory.PROWLARR_MOVIES, DiscoverCategory.PROWLARR_SERIES -> null
         }
         if (seerrRes is NetworkResult.Success) return seerrRes
 
@@ -841,6 +844,8 @@ class CombinedDashboardViewModel(
             DiscoverCategory.POPULAR_SERIES -> tmdbRepository.getDiscoverTv(page = page).toDiscoverResultResponse(RequestType.Tv)
             DiscoverCategory.UPCOMING_MOVIES -> tmdbRepository.getUpcomingMovies(page = page).toDiscoverResultResponse(RequestType.Movie)
             DiscoverCategory.UPCOMING_SERIES -> tmdbRepository.getUpcomingTv(page = page).toDiscoverResultResponse(RequestType.Tv)
+            DiscoverCategory.PROWLARR_MOVIES, DiscoverCategory.PROWLARR_SERIES ->
+                throw IllegalArgumentException("Prowlarr rows are not Seerr discover categories")
         }
     }
 
@@ -862,7 +867,7 @@ class CombinedDashboardViewModel(
             DiscoverCategory.POPULAR_SERIES to 5,
         )
 
-        DiscoverCategory.entries.forEach { category ->
+        DiscoverCategory.entries.filterNot { it.isProwlarr }.forEach { category ->
             try {
                 val res = fetchDiscoverCategoryPage(category, page = 1, seerrRepo = seerrRepo, today = today)
                 if (res is NetworkResult.Success) {
@@ -900,6 +905,7 @@ class CombinedDashboardViewModel(
     }
 
     fun loadNextDiscoverPage(category: DiscoverCategory) {
+        if (category.isProwlarr) return
         if (_isDiscoverLoadingMore.value[category] == true) return
         if (discoverHasMoreMap[category] == false) return
 
